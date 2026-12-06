@@ -7,6 +7,7 @@ from typing import Any, Callable
 import numpy as np
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from cadmetrics.gui.flow_layout import FlowLayout
 from cadmetrics.gui.gui_formatters import default_export_path, overlay_text
 from cadmetrics.gui.gui_types import SectionDisplay, ViewerOptions
 from cadmetrics.gui.jobs import CalculationRequest
@@ -395,12 +396,10 @@ class ModelViewer(QtWidgets.QWidget):
     def _build_toolbar(self) -> QtWidgets.QWidget:
         toolbar = QtWidgets.QWidget()
         toolbar.setObjectName("viewerToolbar")
-        # The toolbar's natural width depends on the platform's fonts and button padding. Do not
-        # let it set the viewer's minimum width: a narrow window squeezes the buttons instead.
-        toolbar.setSizePolicy(
-            QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Fixed
-        )
-        row = QtWidgets.QHBoxLayout(toolbar)
+        # The toolbar's natural width depends on the platform's fonts and button padding. When the
+        # buttons do not fit on one row they wrap onto another instead of being squeezed, and the
+        # toolbar only needs the widest button's width, so it never blocks narrowing the viewer.
+        row = FlowLayout(toolbar)
         row.setContentsMargins(8, 4, 8, 4)
         row.setSpacing(4)
         label = QtWidgets.QLabel("View")
@@ -413,10 +412,6 @@ class ModelViewer(QtWidgets.QWidget):
             button.setObjectName("viewButton")
             button.setText(text)
             button.setToolTip(tooltip)
-            # Keep labels whole on narrow windows; the stretch absorbs the spare width.
-            button.setSizePolicy(
-                QtWidgets.QSizePolicy.Policy.Minimum, QtWidgets.QSizePolicy.Policy.Fixed
-            )
             button.clicked.connect(
                 lambda _checked=False, direction=direction: self.set_view_direction(direction)
             )
@@ -427,9 +422,6 @@ class ModelViewer(QtWidgets.QWidget):
         self.fit_button.setObjectName("viewButton")
         self.fit_button.setText("Fit")
         self.fit_button.setToolTip(f"Fit the model in the view.\n{MOUSE_HINT}")
-        self.fit_button.setSizePolicy(
-            QtWidgets.QSizePolicy.Policy.Minimum, QtWidgets.QSizePolicy.Policy.Fixed
-        )
         self.fit_button.clicked.connect(self.fit_view)
         row.addWidget(self.fit_button)
         self.auto_align_button = QtWidgets.QToolButton()
@@ -438,11 +430,8 @@ class ModelViewer(QtWidgets.QWidget):
         self.auto_align_button.setCheckable(True)
         self.auto_align_button.setChecked(True)
         self.auto_align_button.setToolTip(AUTO_ALIGN_TOOLTIP)
-        self.auto_align_button.setSizePolicy(
-            QtWidgets.QSizePolicy.Policy.Minimum, QtWidgets.QSizePolicy.Policy.Fixed
-        )
         row.addWidget(self.auto_align_button)
-        row.addStretch(1)
+        row.addStretch()
         self.save_image_button = QtWidgets.QPushButton("Save Image…")
         self.save_image_button.setObjectName("viewerSaveButton")
         self.save_image_button.setToolTip("Save the current 3D view as a PNG image.")

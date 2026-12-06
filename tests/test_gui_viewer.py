@@ -392,18 +392,55 @@ def test_viewer_toolbar_owns_camera_presets_and_image_export(viewer_window) -> N
     assert _view_direction(plotter) == pytest.approx((0.0, 0.0, 1.0))
 
 
+def _toolbar_buttons(viewer) -> list:
+    return [
+        *viewer.view_buttons,
+        viewer.fit_button,
+        viewer.auto_align_button,
+        viewer.save_image_button,
+    ]
+
+
+def _assert_toolbar_buttons_fit(viewer) -> None:
+    toolbar = viewer.save_image_button.parentWidget()
+    for button in _toolbar_buttons(viewer):
+        assert button.width() >= button.sizeHint().width(), button.text()
+        assert toolbar.rect().contains(button.geometry()), button.text()
+
+
 def test_viewer_toolbar_buttons_fit_at_the_default_window_size(viewer_window, qtbot) -> None:
     window, _ = viewer_window
     window.resize(1320, 820)
     window.show()
+    qtbot.waitExposed(window)
     viewer = window.viewer
-    qtbot.waitUntil(lambda: viewer.width() > 0)
     toolbar = viewer.save_image_button.parentWidget()
-    buttons = [*viewer.view_buttons, viewer.fit_button, viewer.auto_align_button]
-    buttons.append(viewer.save_image_button)
-    for button in buttons:
-        assert button.width() >= button.sizeHint().width(), button.text()
-        assert button.geometry().right() <= toolbar.width()
+    qtbot.waitUntil(lambda: toolbar.width() == viewer.width() > 0)
+    _assert_toolbar_buttons_fit(viewer)
+    if toolbar.sizeHint().width() <= toolbar.width():
+        # Everything fits on one row, with "Save Image…" at the right edge.
+        geometries = [button.geometry() for button in _toolbar_buttons(viewer)]
+        assert max(rect.top() for rect in geometries) < min(rect.bottom() for rect in geometries)
+        margin = toolbar.layout().contentsMargins().right()
+        assert viewer.save_image_button.geometry().right() == toolbar.width() - 1 - margin
+
+
+def test_viewer_toolbar_wraps_instead_of_squeezing_wide_buttons(viewer_window, qtbot) -> None:
+    window, plotter = viewer_window
+    viewer = window.viewer
+    toolbar = viewer.save_image_button.parentWidget()
+    # Platform fonts can be much wider than the developer's (for example on Windows CI).
+    toolbar.setStyleSheet("#viewButton, #viewerSaveButton { font-size: 26px; }")
+    window.resize(1320, 820)
+    window.show()
+    qtbot.waitExposed(window)
+    qtbot.waitUntil(lambda: toolbar.width() == viewer.width() > 0)
+    assert toolbar.sizeHint().width() > toolbar.width()
+    _assert_toolbar_buttons_fit(viewer)
+    rows = {button.geometry().top() for button in _toolbar_buttons(viewer)}
+    assert len(rows) > 1
+    # The 3D view sits below the taller toolbar.
+    assert plotter.geometry().top() > toolbar.geometry().bottom()
 
 
 def test_fit_keeps_the_view_direction_and_auto_align_can_be_turned_off(viewer_window) -> None:
