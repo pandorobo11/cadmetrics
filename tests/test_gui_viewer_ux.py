@@ -526,6 +526,21 @@ def test_subtract_preview_notice_and_overlay_name_the_applied_values(viewer) -> 
     assert not any("Values: applied" in text for text in texts)
 
 
+def test_preview_notice_names_the_run_button_of_the_mode(viewer) -> None:
+    widget, plotter = viewer
+    widget.set_model(_component_model((1, 2)))
+    widget.set_component_selection(((1,), "filter"))
+
+    def notice() -> str:
+        return " ".join(
+            text for _, text, _ in plotter.active("text").values() if "Approximate" in text
+        )
+
+    assert "Run Sweep" in notice()
+    widget.set_section_mode(True)
+    assert "Run Sections" in notice() and "Run Sweep" not in notice()
+
+
 def test_highlighted_component_is_drawn_and_cleared(viewer) -> None:
     widget, plotter = viewer
     widget.set_model(_component_model((1, 2)))

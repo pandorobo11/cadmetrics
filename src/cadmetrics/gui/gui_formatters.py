@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 
 from cadmetrics.gui.jobs import CalculationRequest
@@ -32,6 +33,19 @@ def format_model_file_label(path: Path) -> str:
     if len(names) <= 3:
         return " + ".join(names)
     return f"{names[0]} + {len(names) - 1} more"
+
+
+def default_export_path(model_paths: Sequence[str | Path], name: str) -> str:
+    """Suggest ``<stem>_<name>`` next to the first model file, else ``cadmetrics_<name>``.
+
+    A combined model path such as ``a.step;b.step`` names the first file.
+    """
+    for raw in model_paths:
+        first = next((part.strip() for part in str(raw).split(";") if part.strip()), "")
+        path = Path(first)
+        if first and path.stem:
+            return str(path.with_name(f"{path.stem}_{name}"))
+    return f"cadmetrics_{name}"
 
 
 def component_display_groups(
@@ -173,7 +187,9 @@ def _detailed_overlay_text(
         )
         if model.is_assembly:
             lines.insert(2, "assembly: True")
-    if request is not None:
+    if request is not None and request.analysis == "sections":
+        lines.extend(_section_request_lines(request))
+    elif request is not None:
         lines.append(f"input: {request.attitude_mode}")
         if request.attitude_mode == "roll_pitch":
             lines.extend(
@@ -196,6 +212,19 @@ def _detailed_overlay_text(
                 ]
             )
     return "\n".join(lines)
+
+
+def _section_request_lines(request: CalculationRequest) -> list[str]:
+    lines = [
+        "analysis: sections",
+        f"sections: {request.section_count}",
+        f"mach: {request.mach:g}",
+        "alpha/beta: "
+        f"{_format_angle(request.section_alpha)}, {_format_angle(request.section_beta)} deg",
+    ]
+    if request.mach > 1.0:
+        lines.extend([f"roll_angles: {request.theta_count}", f"symmetric: {request.symmetric}"])
+    return lines
 
 
 def _compact_result_attitude(row: MeasurementRow, request: CalculationRequest | None) -> str:

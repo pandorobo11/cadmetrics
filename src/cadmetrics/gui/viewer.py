@@ -7,7 +7,7 @@ from typing import Any, Callable
 import numpy as np
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from cadmetrics.gui.gui_formatters import overlay_text
+from cadmetrics.gui.gui_formatters import default_export_path, overlay_text
 from cadmetrics.gui.gui_types import SectionDisplay, ViewerOptions
 from cadmetrics.gui.jobs import CalculationRequest
 from cadmetrics.gui.viewer_geometry import (
@@ -58,8 +58,13 @@ HIGHLIGHT_COMPONENT_COLOR = "#7c3aed"
 HIGHLIGHT_COMPONENT_OPACITY = 0.6
 ComponentSelection = tuple[tuple[int, ...], str]
 
+MOUSE_HINT = "Drag to rotate · Shift-drag to pan · Scroll to zoom"
 EMPTY_STATE_TEXT = (
     "Open an STL or STEP file to begin\nChoose a file on the left or drag and drop it here"
+    f"\n\n{MOUSE_HINT}"
+)
+AUTO_ALIGN_TOOLTIP = (
+    "Automatically point the camera along each selected result's projection direction."
 )
 
 # Text sizes are logical pixels so the overlay, grid labels, and empty-state hint keep
@@ -246,13 +251,43 @@ class ModelViewer(QtWidgets.QWidget):
         self._request = request
         self._update_projection(align_camera=align_camera)
 
+    @property
+    def auto_align_enabled(self) -> bool:
+        """Whether selecting a result turns the camera to its projection direction."""
+        return self.auto_align_button.isChecked()
+
+    def fit_view(self) -> None:
+        """Fit the model in the view, keeping the current viewing direction."""
+        if self._plotter is None or self._model is None or self._model.vertex_count == 0:
+            return
+        try:
+            position, focal_point, view_up = self._plotter.camera_position
+        except (AttributeError, TypeError, ValueError):
+            self.set_camera(self._camera_direction)
+            return
+        direction = np.asarray(position, dtype=float) - np.asarray(focal_point, dtype=float)
+        if not np.isfinite(direction).all() or np.linalg.norm(direction) == 0.0:
+            self.set_camera(self._camera_direction)
+            return
+        self._set_camera(
+            np.asarray(position, dtype=float),
+            np.asarray(focal_point, dtype=float),
+            np.asarray(view_up, dtype=float),
+        )
+        self._plotter.render()
+
     def set_section_mode(self, enabled: bool) -> None:
         """Show cross sections instead of the projection arrow and centroid."""
         if enabled == self._section_mode:
             return
         self._section_mode = enabled
+        # Sections have no projection direction to align the camera with.
+        self.auto_align_button.setVisible(not enabled)
         if not enabled:
             self._section = None
+        if self._component_preview_shown:
+            # The notice names the run button of this mode.
+            self._update_component_preview_notice()
         self._update_section(render=False)
         self._update_projection()
 
@@ -303,8 +338,12 @@ class ModelViewer(QtWidgets.QWidget):
         return output
 
     def choose_and_save_image(self) -> None:
+        model_paths = [self._model.path] if self._model is not None else []
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Save View Image", "cadmetrics_view.png", "PNG Images (*.png);;All Files (*)"
+            self,
+            "Save View Image",
+            default_export_path(model_paths, "view.png"),
+            "PNG Images (*.png);;All Files (*)",
         )
         if not path:
             return
@@ -361,6 +400,7 @@ class ModelViewer(QtWidgets.QWidget):
         row.setSpacing(4)
         label = QtWidgets.QLabel("View")
         label.setObjectName("viewerToolbarLabel")
+        label.setToolTip(MOUSE_HINT)
         row.addWidget(label)
         self.view_buttons: list[QtWidgets.QToolButton] = []
         for text, tooltip, direction in CAMERA_VIEWS:
@@ -377,6 +417,26 @@ class ModelViewer(QtWidgets.QWidget):
             )
             row.addWidget(button)
             self.view_buttons.append(button)
+        row.addSpacing(8)
+        self.fit_button = QtWidgets.QToolButton()
+        self.fit_button.setObjectName("viewButton")
+        self.fit_button.setText("Fit")
+        self.fit_button.setToolTip(f"Fit the model in the view.\n{MOUSE_HINT}")
+        self.fit_button.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Minimum, QtWidgets.QSizePolicy.Policy.Fixed
+        )
+        self.fit_button.clicked.connect(self.fit_view)
+        row.addWidget(self.fit_button)
+        self.auto_align_button = QtWidgets.QToolButton()
+        self.auto_align_button.setObjectName("viewButton")
+        self.auto_align_button.setText("Auto-align")
+        self.auto_align_button.setCheckable(True)
+        self.auto_align_button.setChecked(True)
+        self.auto_align_button.setToolTip(AUTO_ALIGN_TOOLTIP)
+        self.auto_align_button.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Minimum, QtWidgets.QSizePolicy.Policy.Fixed
+        )
+        row.addWidget(self.auto_align_button)
         row.addStretch(1)
         self.save_image_button = QtWidgets.QPushButton("Save Image…")
         self.save_image_button.setObjectName("viewerSaveButton")
@@ -391,6 +451,7 @@ class ModelViewer(QtWidgets.QWidget):
         )
         for button in self.view_buttons:
             button.setEnabled(ready)
+        self.fit_button.setEnabled(ready)
         self.save_image_button.setEnabled(ready)
 
     def _reset_actors(self) -> None:
@@ -1021,6 +1082,8 @@ class ModelViewer(QtWidgets.QWidget):
             and len(selection[0]) < len(self._model.component_meshes)
         )
         text = COMPONENT_SUBTRACT_PREVIEW_TEXT if subtract else COMPONENT_PREVIEW_TEXT
+        if self._section_mode:
+            text = text.replace("Run Sweep", "Run Sections")
         if self._options.mesh_edges:
             text += f"\n{COMPONENT_PREVIEW_MESH_EDGES_TEXT}"
         return text
