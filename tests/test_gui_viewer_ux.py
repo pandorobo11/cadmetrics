@@ -454,6 +454,21 @@ def test_component_preview_updates_render_once_regardless_of_component_count(vie
     assert plotter.render_requests == 1
 
 
+def test_toolbar_does_not_set_the_viewer_minimum_width(viewer, qtbot) -> None:
+    widget, _ = viewer
+    # Platform fonts and button padding vary; a wide toolbar must never block a resize.
+    toolbar = widget.save_image_button.parentWidget()
+    font = toolbar.font()
+    font.setPointSizeF(font.pointSizeF() * 1.5)
+    toolbar.setFont(font)
+    widget.show()
+    assert toolbar.sizeHint().width() > 700
+    assert widget.minimumSizeHint().width() <= 600
+    for width in (800, 700, 600):
+        widget.resize(width, 500)
+        qtbot.waitUntil(lambda width=width: widget.width() == width)
+
+
 def test_resizing_during_a_component_preview_only_moves_the_notice(viewer, qtbot) -> None:
     widget, plotter = viewer
     count = 40

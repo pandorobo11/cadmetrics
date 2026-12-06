@@ -605,8 +605,12 @@ def test_saving_reports_the_path_and_suggests_the_model_name(
 
 
 def test_default_export_path_names_the_first_model() -> None:
-    assert default_export_path([Path("/data/wing.step")], "chart.png") == "/data/wing_chart.png"
-    assert default_export_path(["/data/a.step;/data/b.step"], "view.png") == "/data/a_view.png"
+    assert default_export_path([Path("/data/wing.step")], "chart.png") == str(
+        Path("/data/wing_chart.png")
+    )
+    assert default_export_path(["/data/a.step;/data/b.step"], "view.png") == str(
+        Path("/data/a_view.png")
+    )
     assert default_export_path([], "results.csv") == "cadmetrics_results.csv"
 
 

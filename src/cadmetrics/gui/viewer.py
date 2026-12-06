@@ -395,6 +395,11 @@ class ModelViewer(QtWidgets.QWidget):
     def _build_toolbar(self) -> QtWidgets.QWidget:
         toolbar = QtWidgets.QWidget()
         toolbar.setObjectName("viewerToolbar")
+        # The toolbar's natural width depends on the platform's fonts and button padding. Do not
+        # let it set the viewer's minimum width: a narrow window squeezes the buttons instead.
+        toolbar.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Fixed
+        )
         row = QtWidgets.QHBoxLayout(toolbar)
         row.setContentsMargins(8, 4, 8, 4)
         row.setSpacing(4)

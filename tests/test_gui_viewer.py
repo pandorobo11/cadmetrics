@@ -392,6 +392,20 @@ def test_viewer_toolbar_owns_camera_presets_and_image_export(viewer_window) -> N
     assert _view_direction(plotter) == pytest.approx((0.0, 0.0, 1.0))
 
 
+def test_viewer_toolbar_buttons_fit_at_the_default_window_size(viewer_window, qtbot) -> None:
+    window, _ = viewer_window
+    window.resize(1320, 820)
+    window.show()
+    viewer = window.viewer
+    qtbot.waitUntil(lambda: viewer.width() > 0)
+    toolbar = viewer.save_image_button.parentWidget()
+    buttons = [*viewer.view_buttons, viewer.fit_button, viewer.auto_align_button]
+    buttons.append(viewer.save_image_button)
+    for button in buttons:
+        assert button.width() >= button.sizeHint().width(), button.text()
+        assert button.geometry().right() <= toolbar.width()
+
+
 def test_fit_keeps_the_view_direction_and_auto_align_can_be_turned_off(viewer_window) -> None:
     window, plotter = viewer_window
     viewer = window.viewer
@@ -438,7 +452,7 @@ def test_view_image_name_suggests_the_model_name(viewer_window, monkeypatch) -> 
     window.viewer.choose_and_save_image()
     window.viewer.set_model(replace(_model(), path=Path("/models/wing.step")))
     window.viewer.choose_and_save_image()
-    assert suggested == ["cadmetrics_view.png", "/models/wing_view.png"]
+    assert suggested == ["cadmetrics_view.png", str(Path("/models/wing_view.png"))]
 
 
 def test_save_view_image_menu_action_follows_model_loading(viewer_window, monkeypatch) -> None:
