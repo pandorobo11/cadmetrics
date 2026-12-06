@@ -47,6 +47,7 @@ class _FakeViewer(QtWidgets.QWidget):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self.result_calls = []
+        self.sections = []
         self.auto_align_enabled = True
 
     def set_options(self, options) -> None:
@@ -71,7 +72,7 @@ class _FakeViewer(QtWidgets.QWidget):
         pass
 
     def set_section(self, section) -> None:
-        pass
+        self.sections.append(section)
 
     def choose_and_save_image(self) -> None:
         pass
@@ -411,8 +412,21 @@ def test_section_roll_angle_controls_explain_and_step_by_two(qtbot, tmp_path: Pa
     panel.mach.setValue(2.0)
     assert "above Mach 1" not in panel.theta_count.toolTip()
     assert panel.theta_count.singleStep() == 1
+    panel.theta_count.setValue(7)
     panel.section_symmetric.setChecked(True)
     assert panel.theta_count.singleStep() == 2
+    assert not panel.run_button.isEnabled()
+
+    # Stepping from an odd count snaps onto an adjacent valid even count.
+    panel.theta_count.stepBy(1)
+    assert panel.theta_count.value() == 8
+    assert panel.run_button.isEnabled()
+    panel.theta_count.setValue(7)
+    panel.theta_count.stepBy(-1)
+    assert panel.theta_count.value() == 6
+    panel.theta_count.setValue(2)
+    panel.theta_count.stepBy(-1)
+    assert panel.theta_count.value() == 2
 
 
 def test_projection_only_annotations_are_disabled_for_sections(qtbot) -> None:
@@ -795,3 +809,55 @@ def test_result_selection_follows_the_viewer_auto_align(window, tmp_path: Path) 
     window.viewer.auto_align_enabled = False
     window._show_result(window.results.rows[0])
     assert window.viewer.result_calls[-1][2] is False
+
+
+def test_overwritten_file_reload_marks_other_analysis_results_stale(
+    window, qtbot, tmp_path: Path
+) -> None:
+    model_path = tmp_path / "model.stl"
+    model_path.write_bytes(CUBE.read_bytes())
+    window.controls.set_file_paths((model_path,))
+    window.controls.section_count.setValue(11)
+
+    def run() -> None:
+        window.controls.run_button.click()
+        qtbot.waitUntil(lambda: window.controller.state is OperationState.IDLE, timeout=10000)
+
+    run()
+    assert window.results.rows and not window.results.is_stale
+
+    # Overwrite the STL with different size/timestamp so Sections reloads from disk.
+    model_path.write_bytes(CUBE.read_bytes() + b"\n")
+    window.controls.sections_mode_button.click()
+    run()
+
+    assert window.sections.rows and not window.sections.is_stale
+    assert window.results.is_stale
+    assert window.status.text() == "Done: 11 section(s)"
+
+    # Overwrite again and rerun Projected area: Sections must become stale too.
+    model_path.write_bytes(CUBE.read_bytes() + b"\n\n")
+    window.controls.projection_mode_button.click()
+    run()
+
+    assert window.results.rows and not window.results.is_stale
+    assert window.sections.is_stale
+
+
+def test_selecting_stale_section_uses_its_original_request_in_display(window, qtbot) -> None:
+    window.controls.set_file_paths((CUBE,))
+    window.controls.sections_mode_button.click()
+    window.controls.section_count.setValue(11)
+    window.controls.mach.setValue(1.5)
+    window.controls.theta_count.setValue(4)
+    window.controls.run_button.click()
+    qtbot.waitUntil(lambda: window.controller.state is OperationState.IDLE, timeout=10000)
+
+    window.controls.mach.setValue(2.0)
+    assert window.sections.is_stale
+
+    window.sections.select_row(2)
+    shown = window.viewer.sections[-1]
+    assert shown is not None
+    assert shown.request is not None
+    assert shown.request.mach == pytest.approx(1.5)

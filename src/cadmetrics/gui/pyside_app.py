@@ -349,6 +349,7 @@ if QtWidgets is not None:
                     x0=row.x,
                     overlay_lines=(place, f"Section area  {row.area:.6g} {unit}²"),
                     axes=mesh[2].axes,
+                    request=self._section_results_request,
                 )
             )
 
@@ -578,11 +579,18 @@ if QtWidgets is not None:
             self._sync_stale_sections()
             if not self.results.rows:
                 return
-            stale = _inputs(self._request, "projection") != _inputs(
+            model_changed = (
+                self._results_model is not None
+                and self.controller.model is not None
+                and self._results_model is not self.controller.model
+            )
+            stale = model_changed or _inputs(self._request, "projection") != _inputs(
                 self._results_request, "projection"
             )
             was_stale = self.results.is_stale
             self.results.mark_stale(stale)
+            if self.controls.analysis_mode != "projection":
+                return
             if stale and not was_stale:
                 # The preview follows the edited inputs; stale rows re-render with their
                 # own request only when the user selects one.
@@ -594,7 +602,12 @@ if QtWidgets is not None:
         def _sync_stale_sections(self) -> None:
             if not self.sections.rows:
                 return
-            stale = _inputs(self._request, "sections") != _inputs(
+            model_changed = (
+                self.sections.result is not None
+                and self.controller.model is not None
+                and self.sections.result.model is not self.controller.model
+            )
+            stale = model_changed or _inputs(self._request, "sections") != _inputs(
                 self._section_results_request, "sections"
             )
             was_stale = self.sections.is_stale

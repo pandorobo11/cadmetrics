@@ -746,17 +746,22 @@ class ModelViewer(QtWidgets.QWidget):
         if self._plotter is None:
             return
         self._remove_actor("_overlay_actor", render=render)
+        section = self.section
+        overlay_request = (
+            section.request
+            if section is not None and section.request is not None
+            else self._request
+        )
         text = (
             overlay_text(
                 self._row,
                 model=self._model,
-                request=self._request,
+                request=overlay_request,
                 detailed=self._options.detailed_overlay,
             )
             if self._options.show_overlay
             else ""
         )
-        section = self.section
         if text and section is not None and section.overlay_lines:
             text += "\n" + "\n".join(section.overlay_lines)
         if text and self._component_preview_pending():

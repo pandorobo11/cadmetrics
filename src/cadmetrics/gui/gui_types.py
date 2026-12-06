@@ -71,3 +71,5 @@ class SectionDisplay:
     overlay_lines: tuple[str, ...] = ()
     # Rows are the wind axes in model coordinates; None for the model axes.
     axes: np.ndarray | None = None
+    # The request that produced this section, so stale selections render their own inputs.
+    request: CalculationRequest | None = None

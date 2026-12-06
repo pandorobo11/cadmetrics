@@ -627,3 +627,25 @@ def test_nearest_component_keeps_subtraction_cutters_as_candidates(viewer) -> No
     widget, _ = viewer
     widget.set_model(_component_model((1,), mode="subtract"))
     assert widget._nearest_component(np.array([2.9, 0.5, 0.0])) == 2
+
+
+def test_detailed_overlay_uses_selected_sections_own_request(viewer) -> None:
+    from cadmetrics.gui.gui_types import SectionDisplay
+
+    widget, plotter = viewer
+    widget.set_model(_model())
+    widget.set_section_mode(True)
+    widget.set_options(ViewerOptions(detailed_overlay=True))
+    widget.set_request(CalculationRequest(file=Path("model.stl"), analysis="sections", mach=2.0))
+    stale_request = CalculationRequest(file=Path("model.stl"), analysis="sections", mach=1.5)
+    widget.set_section(
+        SectionDisplay(
+            loops=(),
+            direction=(1.0, 0.0, 0.0),
+            x0=0.5,
+            overlay_lines=("Section x 0.5 m · Mach 1.5, θ 0°", "Section area 1 m²"),
+            request=stale_request,
+        )
+    )
+    texts = [entry[1] for entry in plotter.active("text").values()]
+    assert any("mach: 1.5" in text and "mach: 2" not in text for text in texts)

@@ -90,8 +90,28 @@ class PanelSpinBox(QtWidgets.QSpinBox):
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
         super().__init__(parent)
+        self._even_only = False
         self.setButtonSymbols(QtWidgets.QAbstractSpinBox.ButtonSymbols.NoButtons)
         self.setFocusPolicy(QtCore.Qt.FocusPolicy.StrongFocus)
+
+    def set_even_only(self, enabled: bool) -> None:
+        self._even_only = enabled
+        self.setSingleStep(2 if enabled else 1)
+
+    def stepBy(self, steps: int) -> None:  # noqa: N802
+        if self._even_only and steps:
+            value = self.value()
+            direction = 1 if steps > 0 else -1
+            if value % 2:
+                target = value + direction + (steps - direction) * 2
+            else:
+                target = value + steps * 2
+            low = self.minimum() + (self.minimum() % 2)
+            high = self.maximum() - (self.maximum() % 2)
+            if low <= high:
+                self.setValue(max(low, min(high, target)))
+                return
+        super().stepBy(steps)
 
     def wheelEvent(self, event: QtGui.QWheelEvent) -> None:  # noqa: N802
         if not self.hasFocus():
@@ -1253,7 +1273,7 @@ class ControlPanel(QtWidgets.QWidget):
             self._section_symmetric_tooltip if supersonic else SUPERSONIC_ONLY_TOOLTIP
         )
         # A mirror-symmetric model needs an even number of roll angles.
-        self.theta_count.setSingleStep(2 if self.section_symmetric.isChecked() else 1)
+        self.theta_count.set_even_only(self.section_symmetric.isChecked())
         sections = self.section_count.value()
         if not supersonic:
             along_x = not self.section_alpha.value() and not self.section_beta.value()
