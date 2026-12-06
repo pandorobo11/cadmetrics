@@ -222,6 +222,7 @@ QLabel#resultsStaleLabel {
     color: #925c12; background: #fff4d8; border-radius: 5px; padding: 5px 7px;
 }
 QLabel#validationMessageLabel { color: #a23b32; font-size: 12px; }
+QLabel#validationMessageLabel[severity="hint"] { color: #5f6b78; }
 QLabel#fieldHint { color: #5f6b78; font-size: 12px; }
 QWidget#viewerToolbar { background: #f7f9fb; border-bottom: 1px solid #d9dee4; }
 QLabel#viewerToolbarLabel { color: #4a5663; font-size: 12px; font-weight: 600; padding-right: 4px; }
@@ -248,10 +249,25 @@ QLabel#sectionWarningLabel {
     color: #925c12; background: #fff4d8; border-radius: 5px; padding: 4px 7px; font-size: 12px;
 }
 QWidget#resultToolbar { background: #f7f9fb; border-top: 1px solid #d9dee4; }
+QWidget#staleBanner { background: #f7f9fb; }
 QWidget#chartOptions { background: #f7f9fb; }
 QLabel#resultCountLabel { color: #5f6872; font-weight: 500; }
 QLabel#emptyStateTitle { color: #344150; font-size: 16px; font-weight: 600; }
 QLabel#emptyStateMessage { color: #58636f; font-size: 13px; }
+/* Menus and tooltips stay light in macOS Dark Mode, matching the rest of the window. */
+QMenu {
+    background: #ffffff; color: #202832; border: 1px solid #c7d0da; border-radius: 6px;
+    padding: 4px;
+}
+QMenu::item {
+    background: transparent; color: #202832; padding: 5px 20px 5px 12px; border-radius: 4px;
+}
+QMenu::item:selected { background: #dcebfb; color: #10263d; }
+QMenu::item:disabled { background: transparent; color: #8a949f; }
+QMenu::separator { height: 1px; background: #e2e7ec; margin: 4px 6px; }
+QToolTip {
+    background: #ffffff; color: #202832; border: 1px solid #c7d0da; padding: 4px 6px;
+}
 """
 
 

@@ -211,8 +211,9 @@ class CalculationController(QtCore.QObject):
     def model(self) -> ModelData | None:
         return self._model
 
-    def load_only(self, request: CalculationRequest) -> None:
-        self._start(request, calculate=False)
+    def load_only(self, request: CalculationRequest, *, force: bool = False) -> None:
+        """Load the model; ``force`` reads the files again even if they look unchanged."""
+        self._start(request, calculate=False, force_reload=force)
 
     def calculate(self, request: CalculationRequest) -> None:
         self._start(request, calculate=True)
@@ -234,7 +235,9 @@ class CalculationController(QtCore.QObject):
             self._set_state(OperationState.CANCELLING)
             self._operation.cancel()
 
-    def _start(self, request: CalculationRequest, *, calculate: bool) -> None:
+    def _start(
+        self, request: CalculationRequest, *, calculate: bool, force_reload: bool = False
+    ) -> None:
         if self._thread is not None:
             self.message.emit("Another model operation is already running.")
             return
@@ -245,7 +248,7 @@ class CalculationController(QtCore.QObject):
         except Exception as exc:
             self.failed.emit(str(exc))
             return
-        cached_model = self._model if self._model_key == key else None
+        cached_model = self._model if self._model_key == key and not force_reload else None
         self._pending_key = key
         self._set_state(
             OperationState.CALCULATING
