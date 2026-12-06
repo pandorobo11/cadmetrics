@@ -102,7 +102,8 @@ if QtWidgets is not None:
             self.results_stack.addWidget(self.results)
             self.results_stack.addWidget(self.sections)
             right.addWidget(self.results_stack)
-            right.setSizes([560, 260])
+            # The results area gets enough height for the Sections chart and its banners.
+            right.setSizes([480, 340])
             root.addWidget(right)
             root.setSizes([440, 880])
 
@@ -126,6 +127,10 @@ if QtWidgets is not None:
             self.open_action.triggered.connect(self._open_file)
             self.open_sample_action = QtGui.QAction("Open Sample…", self)
             self.open_sample_action.triggered.connect(self._open_sample)
+            self.reload_action = QtGui.QAction("Reload", self)
+            self.reload_action.setShortcut(QtGui.QKeySequence("Ctrl+Shift+R"))
+            self.reload_action.setToolTip("Read the model files again from disk.")
+            self.reload_action.triggered.connect(self._reload_model)
             self.run_action = QtGui.QAction("Run Sweep", self)
             # Qt maps Ctrl to Command on macOS.
             self.run_action.setShortcut(QtGui.QKeySequence("Ctrl+R"))
@@ -142,6 +147,7 @@ if QtWidgets is not None:
             self.save_image_action.setEnabled(False)
             file_menu.addAction(self.open_action)
             file_menu.addAction(self.open_sample_action)
+            file_menu.addAction(self.reload_action)
             file_menu.addSeparator()
             file_menu.addAction(self.run_action)
             file_menu.addAction(self.cancel_action)
@@ -173,9 +179,11 @@ if QtWidgets is not None:
             self.results.selected_row_changed.connect(self._show_result)
             self.results.rows_changed.connect(self._sync_actions)
             self.results.error.connect(self._show_error)
+            self.results.message.connect(self.status.setText)
             self.sections.selected_row_changed.connect(self._show_section)
             self.sections.rows_changed.connect(self._sync_actions)
             self.sections.error.connect(self._show_error)
+            self.sections.message.connect(self.status.setText)
             self.controls.analysis_changed.connect(self._on_analysis_changed)
             self.controller.sections_ready.connect(self._on_sections_ready)
             self.controller.model_loaded.connect(self._on_model_loaded)
@@ -216,12 +224,31 @@ if QtWidgets is not None:
             self.viewer.set_request(request)
             self.controller.load_only(request)
 
+        def _reload_model(self) -> None:
+            """Read the model files again, even when they look unchanged on disk."""
+            if self.controller.state is not OperationState.IDLE:
+                return
+            if not self.controls.can_reload_model():
+                return
+            try:
+                request = self.controls.request()
+            except Exception as exc:
+                self._show_error(str(exc))
+                return
+            self.controls.mark_model_changes_applied()
+            self._request = request
+            self._invalidate_results()
+            self._invalidate_section_results()
+            self.viewer.set_request(request)
+            self.controller.load_only(request, force=True)
+
         @QtCore.Slot(object)
         def _preview_request(self, request: CalculationRequest | None) -> None:
             if request != self._request:
                 self._request = request
                 self._sync_stale_results()
             self.viewer.set_request(request)
+            self._sync_actions()
 
         @QtCore.Slot(object)
         def _on_model_loaded(self, model: ModelData) -> None:
@@ -366,7 +393,11 @@ if QtWidgets is not None:
                 self._hide_reloaded_result("results")
                 return
             # Rows always render with the request that produced them, even when stale.
-            self.viewer.set_result(row, self._results_request, align_camera=True)
+            self.viewer.set_result(
+                row,
+                self._results_request,
+                align_camera=getattr(self.viewer, "auto_align_enabled", True),
+            )
 
         def _hide_reloaded_result(self, kind: str) -> None:
             # The shown model was reloaded with other units, components, or axes, so the
@@ -418,6 +449,7 @@ if QtWidgets is not None:
             idle = self.controller.state is OperationState.IDLE
             self.open_action.setEnabled(idle)
             self.open_sample_action.setEnabled(idle)
+            self.reload_action.setEnabled(idle and self.controls.can_reload_model())
             self.run_action.setEnabled(idle)
             self.cancel_action.setEnabled(self.controller.state is OperationState.CALCULATING)
             sections = self.controls.analysis_mode == "sections"
@@ -494,12 +526,19 @@ if QtWidgets is not None:
 
         @QtCore.Slot(bool)
         def _set_newly_exposed_surface_available(self, available: bool) -> None:
-            self.controls.show_newly_exposed_surface.setEnabled(available)
-            self.controls.show_newly_exposed_surface.setToolTip(
+            checkbox = self.controls.show_newly_exposed_surface
+            was_available = checkbox.isEnabled()
+            checkbox.setEnabled(available)
+            checkbox.setToolTip(
                 "Highlight surfaces newly exposed by subtraction."
                 if available
                 else "No newly exposed subtraction surfaces found."
             )
+            if not available:
+                checkbox.setChecked(False)
+            elif not was_available:
+                # A subtraction that newly exposes surfaces highlights them at once.
+                checkbox.setChecked(True)
 
         def _show_documentation(self) -> None:
             if self._documentation_index is None:
