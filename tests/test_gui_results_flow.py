@@ -347,6 +347,7 @@ def test_file_menu_actions_and_shortcuts(window, monkeypatch) -> None:
     assert texts == [
         "Open…",
         "Open Sample…",
+        "Reload",
         "Run Sweep",
         "Cancel",
         "Save CSV…",
@@ -358,6 +359,7 @@ def test_file_menu_actions_and_shortcuts(window, monkeypatch) -> None:
         QtGui.QKeySequence.StandardKey.Save
     )
     assert window.cancel_action.shortcut() == QtGui.QKeySequence("Ctrl+.")
+    assert window.reload_action.shortcut() == QtGui.QKeySequence("Ctrl+Shift+R")
 
     monkeypatch.setattr(QtWidgets.QFileDialog, "getOpenFileNames", lambda *args, **kwargs: ([], ""))
     opened = []

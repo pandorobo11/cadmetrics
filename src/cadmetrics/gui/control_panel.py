@@ -4,7 +4,7 @@ from pathlib import Path
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from cadmetrics.coordinates import AXIS_CHOICES
+from cadmetrics.coordinates import AXIS_CHOICES, parse_axis_map
 from cadmetrics.gui.gui_formatters import (
     component_display_groups,
     format_file_selection,
@@ -30,7 +30,7 @@ from cadmetrics.load_options import (
     DEFAULT_ANGULAR_DEFLECTION,
     resolve_angular_deflection,
 )
-from cadmetrics.sweep import SweepRange
+from cadmetrics.sweep import MAX_SWEEP_COMBINATIONS, SweepRange
 from cadmetrics.types import ModelData
 
 UNIT_OPTIONS = ["auto", "m", "mm", "cm", "in", "ft"]
@@ -41,9 +41,18 @@ COMPONENT_FILTER_MIN_COUNT = 9
 # "&&" shows one ampersand; a single "&" would mark a keyboard mnemonic.
 APPLY_BUTTON_TEXT = "Apply && Reload"
 APPLY_BUTTON_TOOLTIP = (
-    "Reload the model now with every pending Components and Advanced change. "
+    "Reload the model now with every pending Setup, Components, and Advanced change. "
     "Run Sweep also applies them."
 )
+SECTIONS_APPLY_BUTTON_TOOLTIP = APPLY_BUTTON_TOOLTIP.replace("Run Sweep", "Run Sections")
+EMPTY_FILE_MESSAGE = "Select one or more model files."
+AXIS_MAP_MESSAGE = "Axis map must use each model axis (X, Y, Z) exactly once."
+STL_ONLY_TOOLTIP = "STEP only: an STL model is already a mesh, so this setting does not apply."
+SUPERSONIC_ONLY_TOOLTIP = (
+    "Applies above Mach 1 (supersonic area rule), where the planes are cut at each roll "
+    "angle. Set Mach above 1 to use it."
+)
+SECTIONS_ARROW_TOOLTIP = "Projected area only: Sections show cutting planes instead."
 COMPONENT_PENDING_TEXT = "Not applied yet — the 3D view shows an approximate preview."
 COMPONENT_PENDING_SUBTRACT_TEXT = (
     "Not applied yet — the 3D view marks the parts to cut, not the cut shape."
@@ -81,8 +90,28 @@ class PanelSpinBox(QtWidgets.QSpinBox):
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
         super().__init__(parent)
+        self._even_only = False
         self.setButtonSymbols(QtWidgets.QAbstractSpinBox.ButtonSymbols.NoButtons)
         self.setFocusPolicy(QtCore.Qt.FocusPolicy.StrongFocus)
+
+    def set_even_only(self, enabled: bool) -> None:
+        self._even_only = enabled
+        self.setSingleStep(2 if enabled else 1)
+
+    def stepBy(self, steps: int) -> None:  # noqa: N802
+        if self._even_only and steps:
+            value = self.value()
+            direction = 1 if steps > 0 else -1
+            if value % 2:
+                target = value + direction + (steps - direction) * 2
+            else:
+                target = value + steps * 2
+            low = self.minimum() + (self.minimum() % 2)
+            high = self.maximum() - (self.maximum() % 2)
+            if low <= high:
+                self.setValue(max(low, min(high, target)))
+                return
+        super().stepBy(steps)
 
     def wheelEvent(self, event: QtGui.QWheelEvent) -> None:  # noqa: N802
         if not self.hasFocus():
@@ -145,6 +174,14 @@ class ControlPanel(QtWidgets.QWidget):
         self._section_toggles: dict[str, QtWidgets.QToolButton] = {}
         self._model_loaded = False
         self._advanced_dirty = False
+        # Setup units and Advanced values the loaded model was read with.
+        self._applied_setup: tuple[str, str] | None = None
+        self._applied_advanced: tuple[object, ...] | None = None
+        # Format and files of the loaded model, for STEP-only settings.
+        self._loaded_format: str | None = None
+        self._loaded_paths: tuple[Path, ...] = ()
+        self._last_directory = ""
+        self._step_controls_enabled = True
         self._bulk_component_change = False
         self._busy = False
         self.setMinimumWidth(430)
@@ -208,6 +245,23 @@ class ControlPanel(QtWidgets.QWidget):
         self.output_unit = PanelComboBox()
         self.output_unit.addItems(OUTPUT_UNIT_OPTIONS)
         self._add_row(setup, "Output unit", self.output_unit)
+        # Unit edits reload the model; they are shown as pending until applied.
+        self.setup_pending_box = QtWidgets.QWidget()
+        setup_pending_layout = QtWidgets.QVBoxLayout(self.setup_pending_box)
+        setup_pending_layout.setContentsMargins(0, 0, 0, 0)
+        setup_pending_layout.setSpacing(ROW_GAP)
+        self.setup_status = QtWidgets.QLabel()
+        self.setup_status.setObjectName("dirtyStatusLabel")
+        self.setup_status.setWordWrap(True)
+        self.setup_apply_button = QtWidgets.QPushButton(APPLY_BUTTON_TEXT)
+        self.setup_apply_button.setObjectName("applyButton")
+        self.setup_apply_button.setProperty("emphasis", True)
+        self.setup_apply_button.clicked.connect(self._apply_advanced_settings)
+        setup_pending_layout.addWidget(self.setup_status)
+        setup_pending_layout.addWidget(self.setup_apply_button)
+        for widget in (self.setup_pending_box, self.setup_status, self.setup_apply_button):
+            widget.setVisible(False)
+        setup.addRow(self.setup_pending_box)
 
         self.attitude_box = QtWidgets.QGroupBox("Attitude")
         attitude_layout = QtWidgets.QVBoxLayout(self.attitude_box)
@@ -291,6 +345,8 @@ class ControlPanel(QtWidgets.QWidget):
             decimal_field.valueChanged.connect(self._sync_section_controls)
             decimal_field.valueChanged.connect(self._emit_preview_request)
             decimal_field.valueChanged.connect(self._refresh_validation)
+        self._theta_count_tooltip = self.theta_count.toolTip()
+        self._section_symmetric_tooltip = self.section_symmetric.toolTip()
         self.section_symmetric.toggled.connect(self._sync_section_controls)
         self.section_symmetric.toggled.connect(self._emit_preview_request)
         self.section_symmetric.toggled.connect(self._refresh_validation)
@@ -435,18 +491,24 @@ class ControlPanel(QtWidgets.QWidget):
             self.detailed_overlay,
         ):
             widget.toggled.connect(self._emit_viewer_options)
-        display_layout.addWidget(self._subheading("Rendering"), 0, 0, 1, 3)
+        self._projection_arrow_tooltip = "Show the projection direction of the selected result."
+        self.show_projection_arrow.setToolTip(self._projection_arrow_tooltip)
+        self._centroid_tooltip = self.show_centroid.toolTip()
+        # One two-column grid, so both groups share their column edges.
+        display_layout.addWidget(self._subheading("Rendering"), 0, 0, 1, 2)
         display_layout.addWidget(self.transparent_shape, 1, 0)
         display_layout.addWidget(self.mesh_edges, 1, 1)
-        display_layout.addWidget(self.feature_edges, 1, 2)
-        display_layout.addWidget(self._subheading("Annotations"), 2, 0, 1, 3)
-        display_layout.addWidget(self.show_overlay, 3, 0)
-        display_layout.addWidget(self.detailed_overlay, 3, 1, 1, 2)
-        display_layout.addWidget(self.show_grid, 4, 0)
-        display_layout.addWidget(self.show_projection_arrow, 4, 1, 1, 2)
-        display_layout.addWidget(self.show_centroid, 5, 0)
-        display_layout.addWidget(self.show_base_face, 5, 1, 1, 2)
-        display_layout.addWidget(self.show_newly_exposed_surface, 6, 0, 1, 3)
+        display_layout.addWidget(self.feature_edges, 2, 0)
+        display_layout.addWidget(self._subheading("Annotations"), 3, 0, 1, 2)
+        display_layout.addWidget(self.show_overlay, 4, 0)
+        display_layout.addWidget(self.detailed_overlay, 4, 1)
+        display_layout.addWidget(self.show_grid, 5, 0)
+        display_layout.addWidget(self.show_projection_arrow, 5, 1)
+        display_layout.addWidget(self.show_centroid, 6, 0)
+        display_layout.addWidget(self.show_base_face, 6, 1)
+        display_layout.addWidget(self.show_newly_exposed_surface, 7, 0, 1, 2)
+        display_layout.setColumnStretch(0, 1)
+        display_layout.setColumnStretch(1, 1)
 
         advanced = self._collapsible(layout, "Advanced")
         self.axis_x = self._axis_combo("x")
@@ -526,7 +588,19 @@ class ControlPanel(QtWidgets.QWidget):
         self.apply_advanced_button.clicked.connect(self._apply_advanced_settings)
         self.advanced_status = QtWidgets.QLabel("Changes will apply on the next Run Sweep")
         self.advanced_status.setObjectName("dirtyStatusLabel")
+        self.advanced_status.setWordWrap(True)
         self.advanced_status.setVisible(False)
+        self._step_only_widgets: tuple[QtWidgets.QWidget, ...] = (
+            self.step_metrics,
+            self.mesh_quality,
+            self.mesh_deflection,
+            self.mesh_deflection_auto,
+            self.angular_deflection,
+            self.angular_deflection_auto,
+        )
+        self._step_only_tooltips: dict[QtWidgets.QWidget, str] = {
+            widget: widget.toolTip() for widget in self._step_only_widgets
+        }
         advanced.addRow(self.advanced_status)
         advanced.addRow(self.apply_advanced_button)
 
@@ -578,8 +652,9 @@ class ControlPanel(QtWidgets.QWidget):
         self.file_edit.textChanged.connect(self._refresh_validation)
         self.file_edit.returnPressed.connect(self._reload_from_edit)
         self.attitude_mode.currentIndexChanged.connect(self._refresh_validation)
-        self.input_unit.currentIndexChanged.connect(self._emit_preview_request)
-        self.output_unit.currentIndexChanged.connect(self._emit_preview_request)
+        for unit in (self.input_unit, self.output_unit):
+            unit.currentIndexChanged.connect(self._emit_preview_request)
+            unit.currentIndexChanged.connect(self._sync_pending_state)
 
     @property
     def file_paths(self) -> tuple[Path, ...]:
@@ -590,7 +665,7 @@ class ControlPanel(QtWidgets.QWidget):
         ):
             return self._file_paths
         if not text:
-            raise ValueError("Select one or more model files.")
+            raise ValueError(EMPTY_FILE_MESSAGE)
         return (Path(text).expanduser(),)
 
     def set_file_paths(self, paths: tuple[Path, ...]) -> None:
@@ -647,9 +722,7 @@ class ControlPanel(QtWidgets.QWidget):
                 else self.angular_deflection.value()
             ),
             base_tolerance=self.base_tolerance.value(),
-            axis_map=",".join(
-                (self.axis_x.currentData(), self.axis_y.currentData(), self.axis_z.currentData())
-            ),
+            axis_map=self._axis_map_text(),
             step_metric_source=self.step_metrics.currentData(),
             step_components=self._selected_components(paths),
             step_component_mode=self.step_component_mode.currentData(),
@@ -718,8 +791,6 @@ class ControlPanel(QtWidgets.QWidget):
             checkbox.setEnabled(not busy)
         self.component_filter.setEnabled(not busy)
         self._refresh_validation()
-        self.apply_advanced_button.setEnabled(not busy and self._advanced_dirty)
-        self._sync_component_pending()
         cancellable = state in (OperationState.CALCULATING, OperationState.CANCELLING)
         self.cancel_button.setVisible(cancellable)
         self.cancel_button.setEnabled(state is OperationState.CALCULATING)
@@ -748,10 +819,68 @@ class ControlPanel(QtWidgets.QWidget):
             f"{format_model_file_label(model.path)} · {model.source_format.upper()}{component_text}"
         )
         self.model_summary.setToolTip(str(model.path))
+        self._loaded_format = model.source_format
+        try:
+            self._loaded_paths = self.file_paths
+        except ValueError:
+            self._loaded_paths = ()
         self._populate_components(model)
-        self._sync_component_pending()
         self._set_advanced_dirty(False)
         self._refresh_validation()
+
+    def mark_model_changes_applied(self) -> None:
+        """Record the current Setup and Advanced values as the ones the model uses."""
+        self._set_advanced_dirty(False)
+
+    @property
+    def setup_pending(self) -> bool:
+        """Whether the units differ from those the loaded model was read with."""
+        return (
+            self._model_loaded
+            and self._applied_setup is not None
+            and self._setup_values() != self._applied_setup
+        )
+
+    @property
+    def advanced_pending(self) -> bool:
+        """Whether the Advanced settings differ from those of the loaded model."""
+        return (
+            self._model_loaded
+            and self._applied_advanced is not None
+            and self._advanced_values() != self._applied_advanced
+        )
+
+    @property
+    def has_pending_model_changes(self) -> bool:
+        """Whether Apply & Reload would read the model with other settings."""
+        return self.setup_pending or self.advanced_pending or self.components_pending
+
+    def can_reload_model(self) -> bool:
+        """Whether the current inputs can load a model now."""
+        return not self._busy and self._model_load_message() is None
+
+    def _setup_values(self) -> tuple[str, str]:
+        return self.input_unit.currentText(), self.output_unit.currentText()
+
+    def _advanced_values(self) -> tuple[object, ...]:
+        """The Advanced settings as the model load uses them."""
+        return (
+            self._axis_map_text(),
+            self.step_metrics.currentData(),
+            self.mesh_quality.currentData()
+            if self.mesh_deflection_auto.isChecked()
+            else self.mesh_deflection.value(),
+            "auto" if self.angular_deflection_auto.isChecked() else self.angular_deflection.value(),
+            self.base_tolerance.value(),
+        )
+
+    def _axis_map_text(self) -> str:
+        return ",".join(
+            (self.axis_x.currentData(), self.axis_y.currentData(), self.axis_z.currentData())
+        )
+
+    def _run_label(self) -> str:
+        return "Run Sections" if self.analysis_mode == "sections" else "Run Sweep"
 
     def set_operation_message(self, message: str) -> None:
         self.operation_label.setText(message)
@@ -759,25 +888,40 @@ class ControlPanel(QtWidgets.QWidget):
 
     def _browse(self) -> None:
         names, _ = QtWidgets.QFileDialog.getOpenFileNames(
-            self, "Open CAD file(s)", "", "CAD Files (*.stl *.step *.stp);;All Files (*)"
+            self,
+            "Open CAD file(s)",
+            self._browse_directory(),
+            "CAD Files (*.stl *.step *.stp);;All Files (*)",
         )
         if not names:
             return
+        self._last_directory = str(Path(names[0]).parent)
         self.set_file_paths(tuple(Path(name) for name in names))
         self._clear_components()
         if self._emit_request(self.model_reload_requested):
             self._set_advanced_dirty(False)
 
+    def _browse_directory(self) -> str:
+        """Start where the last file was opened, or next to the current model."""
+        if self._last_directory:
+            return self._last_directory
+        for path in self._file_paths:
+            if path.parent.is_dir():
+                return str(path.parent)
+        return ""
+
     def _reload_from_edit(self) -> None:
-        if self._busy or self.validation_message() is not None:
+        # Enter loads the typed file; unrelated invalid inputs, such as a sweep, only
+        # block running.
+        if self._busy or (self._file_message() or self._axis_map_message()) is not None:
             return
         self.set_file_paths(self.file_paths)
         self._clear_components()
         if self._emit_request(self.model_reload_requested):
             self._set_advanced_dirty(False)
 
-    def validation_message(self) -> str | None:
-        """Return why the current inputs cannot be run, or None when valid."""
+    def _file_message(self) -> str | None:
+        """Return why the file field cannot be loaded, or None when it can."""
         try:
             paths = self.file_paths
         except ValueError as exc:
@@ -785,6 +929,60 @@ class ControlPanel(QtWidgets.QWidget):
         for path in paths:
             if not path.exists():
                 return f"File does not exist: {path}"
+        return None
+
+    def _axis_map_message(self) -> str | None:
+        try:
+            parse_axis_map(self._axis_map_text())
+        except ValueError:
+            return AXIS_MAP_MESSAGE
+        return None
+
+    def _component_message(self) -> str | None:
+        if self._component_checkboxes and self._current_paths() == self._component_filter_path:
+            if not any(box.isChecked() for box in self._component_checkboxes):
+                return "Select at least one STEP component."
+        return None
+
+    def _current_paths(self) -> tuple[Path, ...] | None:
+        try:
+            return self.file_paths
+        except ValueError:
+            return None
+
+    def _model_load_message(self) -> str | None:
+        """Return why the model cannot be loaded with these inputs, or None."""
+        return self._file_message() or self._axis_map_message() or self._component_message()
+
+    def sweep_count(self) -> tuple[int | None, str | None]:
+        """Return the number of attitudes, or None and why the sweep is invalid."""
+        mode = self.attitude_mode.currentData()
+        if mode == "vector":
+            return 1, None
+        groups = (
+            (("Roll", self.roll_fields), ("Pitch", self.pitch_fields))
+            if mode == "roll_pitch"
+            else (("Alpha", self.alpha_fields), ("Beta", self.beta_fields))
+        )
+        count = 1
+        for name, fields in groups:
+            try:
+                count *= SweepRange(*(field.value() for field in fields)).count
+            except ValueError as exc:
+                reason = str(exc).rstrip(".")
+                return None, f"Check the {name} sweep: {reason[:1].lower()}{reason[1:]}."
+        if count > MAX_SWEEP_COMBINATIONS:
+            return count, (
+                f"The sweep has {count:,} attitudes; the maximum is "
+                f"{MAX_SWEEP_COMBINATIONS:,}. Use a larger Step or a narrower range."
+            )
+        return count, None
+
+    def validation_message(self) -> str | None:
+        """Return why the current inputs cannot be run, or None when valid."""
+        message = self._file_message() or self._axis_map_message()
+        if message is not None:
+            return message
         mode = self.attitude_mode.currentData()
         if self.analysis_mode == "sections":
             if self.mach.value() > 1.0 and self.section_symmetric.isChecked():
@@ -796,20 +994,10 @@ class ControlPanel(QtWidgets.QWidget):
             if not any(field.value() for field in self.vector_fields):
                 return "Unit vector cannot be (0, 0, 0)."
         else:
-            groups = (
-                (self.roll_fields, self.pitch_fields)
-                if mode == "roll_pitch"
-                else (self.alpha_fields, self.beta_fields)
-            )
-            for fields in groups:
-                try:
-                    SweepRange(*(field.value() for field in fields)).count
-                except ValueError:
-                    return "Check sweep values: Step must be positive for a Start–End range."
-        if self._component_checkboxes and paths == self._component_filter_path:
-            if not any(box.isChecked() for box in self._component_checkboxes):
-                return "Select at least one STEP component."
-        return None
+            _count, sweep_message = self.sweep_count()
+            if sweep_message is not None:
+                return sweep_message
+        return self._component_message()
 
     def _refresh_validation(self, *_args: object) -> None:
         if self._bulk_component_change:
@@ -817,7 +1005,15 @@ class ControlPanel(QtWidgets.QWidget):
         message = self.validation_message()
         self.validation_label.setText(message or "")
         self.validation_label.setVisible(message is not None)
+        # An empty file field on a fresh start is a hint, not an error.
+        severity = "hint" if message == EMPTY_FILE_MESSAGE else "error"
+        if self.validation_label.property("severity") != severity:
+            self.validation_label.setProperty("severity", severity)
+            self.validation_label.style().unpolish(self.validation_label)
+            self.validation_label.style().polish(self.validation_label)
         self.run_button.setEnabled(not self._busy and message is None)
+        self._sync_format_controls()
+        self._sync_pending_state()
 
     def _emit_request(self, signal: QtCore.SignalInstance) -> bool:
         try:
@@ -1045,6 +1241,15 @@ class ControlPanel(QtWidgets.QWidget):
         sections = self.analysis_mode == "sections"
         self.attitude_box.setVisible(not sections)
         self.sections_box.setVisible(sections)
+        # Sections draw a cutting plane; there is no projection arrow or centroid.
+        self.show_projection_arrow.setEnabled(not sections)
+        self.show_centroid.setEnabled(not sections)
+        self.show_projection_arrow.setToolTip(
+            SECTIONS_ARROW_TOOLTIP if sections else self._projection_arrow_tooltip
+        )
+        self.show_centroid.setToolTip(
+            SECTIONS_ARROW_TOOLTIP if sections else self._centroid_tooltip
+        )
         self.run_button.setText("Run Sections" if sections else "Run Sweep")
         self.run_button.setToolTip(
             "Calculate the cross-sectional area distribution."
@@ -1061,6 +1266,14 @@ class ControlPanel(QtWidgets.QWidget):
         supersonic = self.mach.value() > 1.0
         self.theta_count.setEnabled(supersonic)
         self.section_symmetric.setEnabled(supersonic)
+        self.theta_count.setToolTip(
+            self._theta_count_tooltip if supersonic else SUPERSONIC_ONLY_TOOLTIP
+        )
+        self.section_symmetric.setToolTip(
+            self._section_symmetric_tooltip if supersonic else SUPERSONIC_ONLY_TOOLTIP
+        )
+        # A mirror-symmetric model needs an even number of roll angles.
+        self.theta_count.set_even_only(self.section_symmetric.isChecked())
         sections = self.section_count.value()
         if not supersonic:
             along_x = not self.section_alpha.value() and not self.section_beta.value()
@@ -1107,27 +1320,16 @@ class ControlPanel(QtWidgets.QWidget):
         self._sync_case_count()
 
     def _sync_case_count(self) -> None:
-        mode = self.attitude_mode.currentData()
-        if mode == "vector":
-            count = 1
+        count, message = self.sweep_count()
+        if count is None:
+            text = "Check sweep values"
+        elif message is not None:
+            text = f"{count:,} results (max {MAX_SWEEP_COMBINATIONS:,})"
         else:
-            groups = (
-                (self.roll_fields, self.pitch_fields)
-                if mode == "roll_pitch"
-                else (self.alpha_fields, self.beta_fields)
-            )
-            try:
-                count = 1
-                for fields in groups:
-                    count *= SweepRange(*(field.value() for field in fields)).count
-            except ValueError:
-                self.case_count.setText("Check sweep values")
-                self.case_count.setProperty("invalid", True)
-                self.case_count.style().unpolish(self.case_count)
-                self.case_count.style().polish(self.case_count)
-                return
-        self.case_count.setProperty("invalid", False)
-        self.case_count.setText(f"{count:,} result{'s' if count != 1 else ''}")
+            text = f"{count:,} result{'s' if count != 1 else ''}"
+        self.case_count.setText(text)
+        self.case_count.setToolTip(message or "")
+        self.case_count.setProperty("invalid", message is not None)
         self.case_count.style().unpolish(self.case_count)
         self.case_count.style().polish(self.case_count)
 
@@ -1155,13 +1357,29 @@ class ControlPanel(QtWidgets.QWidget):
         self.mesh_deflection_auto.toggled.connect(self._mark_advanced_dirty)
         self.angular_deflection_auto.toggled.connect(self._mark_advanced_dirty)
 
+    def _step_settings_apply(self) -> bool:
+        """False while the loaded STL model is shown: STEP meshing settings do nothing."""
+        return not (self._loaded_format == "stl" and self._current_paths() == self._loaded_paths)
+
+    def _sync_format_controls(self) -> None:
+        step = self._step_settings_apply()
+        if step == self._step_controls_enabled:
+            return
+        self._step_controls_enabled = step
+        for widget in self._step_only_widgets:
+            widget.setEnabled(step)
+            widget.setToolTip(self._step_only_tooltips[widget] if step else STL_ONLY_TOOLTIP)
+        if step:
+            self._sync_mesh_controls()
+
     def _sync_mesh_controls(self, *_args: object) -> None:
         mesh_auto = self.mesh_deflection_auto.isChecked()
         angular_auto = self.angular_deflection_auto.isChecked()
-        self.mesh_deflection.setEnabled(not mesh_auto)
-        self.angular_deflection.setEnabled(not angular_auto)
+        step = self._step_settings_apply()
+        self.mesh_deflection.setEnabled(step and not mesh_auto)
+        self.angular_deflection.setEnabled(step and not angular_auto)
         # The quality preset is the Auto mesh deflection; an Auto angle follows it.
-        self.mesh_quality.setEnabled(mesh_auto)
+        self.mesh_quality.setEnabled(step and mesh_auto)
         if angular_auto:
             # Show the angle the preset will use. The value is ignored while Auto is checked.
             preset_angle = resolve_angular_deflection(
@@ -1176,13 +1394,14 @@ class ControlPanel(QtWidgets.QWidget):
     def _mark_advanced_dirty(self, *_args: object) -> None:
         if self._bulk_component_change:
             return
-        self._set_advanced_dirty(True)
+        # An invalid axis map is reported, and blocks Run, as soon as it is chosen.
+        self._refresh_validation()
         self._emit_preview_request()
 
     def _on_components_changed(self, *_args: object) -> None:
         if self._bulk_component_change:
             return
-        self._sync_component_pending()
+        self._sync_pending_state()
         self._emit_preview_request()
 
     @property
@@ -1204,17 +1423,50 @@ class ControlPanel(QtWidgets.QWidget):
         )
 
     def _sync_component_pending(self) -> None:
-        pending = self.components_pending
+        self._sync_pending_state()
+
+    def _sync_pending_state(self, *_args: object) -> None:
+        """Show each section's pending changes; every Apply & Reload applies all of them."""
+        setup = self.setup_pending
+        advanced = self.advanced_pending
+        components = self.components_pending
+        self._advanced_dirty = advanced
+        apply_enabled = (setup or advanced or components) and self.can_reload_model()
+        run_label = self._run_label()
+        tooltip = (
+            SECTIONS_APPLY_BUTTON_TOOLTIP if run_label == "Run Sections" else APPLY_BUTTON_TOOLTIP
+        )
+
+        self.setup_status.setText(f"Unit changes will apply on the next {run_label}")
+        for widget in (self.setup_pending_box, self.setup_status, self.setup_apply_button):
+            widget.setVisible(setup)
+        self.setup_apply_button.setEnabled(apply_enabled)
+        self.setup_apply_button.setToolTip(tooltip)
+
         subtract = self.step_component_mode.currentData() == "subtract"
         self.component_status.setText(
             COMPONENT_PENDING_SUBTRACT_TEXT if subtract else COMPONENT_PENDING_TEXT
         )
-        self.component_status.setVisible(pending)
-        self.component_apply_button.setEnabled(pending and not self._busy)
-        self._set_emphasis(self.component_apply_button, pending)
+        self.component_status.setVisible(components)
+        self.component_apply_button.setEnabled(apply_enabled)
+        self.component_apply_button.setToolTip(tooltip)
+        self._set_emphasis(self.component_apply_button, components)
         toggle = self._section_toggles.get("Components")
         if toggle is not None:
-            toggle.setText("Components · changes pending" if pending else "Components")
+            toggle.setText("Components · changes pending" if components else "Components")
+
+        self.advanced_status.setText(f"Changes will apply on the next {run_label}")
+        self.advanced_status.setVisible(advanced)
+        self.apply_advanced_button.setEnabled(apply_enabled)
+        self._set_emphasis(self.apply_advanced_button, advanced)
+        self.apply_advanced_button.setToolTip(
+            tooltip
+            if self._model_loaded
+            else "Load a model before reloading it with Advanced settings."
+        )
+        toggle = self._section_toggles.get("Advanced")
+        if toggle is not None:
+            toggle.setText("Advanced · changes pending" if advanced else "Advanced")
 
     @staticmethod
     def _set_emphasis(button: QtWidgets.QPushButton, emphasis: bool) -> None:
@@ -1225,18 +1477,11 @@ class ControlPanel(QtWidgets.QWidget):
         button.style().polish(button)
 
     def _set_advanced_dirty(self, dirty: bool) -> None:
-        self._advanced_dirty = dirty and self._model_loaded
-        self.advanced_status.setVisible(self._advanced_dirty)
-        self.apply_advanced_button.setEnabled(self._advanced_dirty and not self._busy)
-        self._set_emphasis(self.apply_advanced_button, self._advanced_dirty)
-        self.apply_advanced_button.setToolTip(
-            APPLY_BUTTON_TOOLTIP
-            if self._model_loaded
-            else "Load a model before reloading it with Advanced settings."
-        )
-        toggle = self._section_toggles.get("Advanced")
-        if toggle is not None:
-            toggle.setText("Advanced · changes pending" if self._advanced_dirty else "Advanced")
+        """Record the current values as applied (``False``), then show what is pending."""
+        if not dirty:
+            self._applied_setup = self._setup_values()
+            self._applied_advanced = self._advanced_values()
+        self._sync_pending_state()
 
     def _section(self, parent: QtWidgets.QVBoxLayout, title: str) -> QtWidgets.QFormLayout:
         box = QtWidgets.QGroupBox(title)

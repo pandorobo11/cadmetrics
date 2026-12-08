@@ -6,6 +6,7 @@ from typing import Iterable
 from PySide6 import QtCore, QtWidgets
 
 from cadmetrics.gui.export import write_rows_csv
+from cadmetrics.gui.gui_formatters import default_export_path
 from cadmetrics.gui.results_chart import AXES, IMAGE_SUFFIXES, ResultsChart
 from cadmetrics.gui.results_model import DISPLAY_FIELDS
 from cadmetrics.gui.results_model import PRIMARY_DISPLAY_FIELDS as PRIMARY_DISPLAY_FIELDS
@@ -24,12 +25,37 @@ FILE_COLUMN_WIDTH = 180
 # Room for the sort indicator, which sectionSizeHint does not include.
 SORT_INDICATOR_ALLOWANCE = 18
 STALE_MESSAGE = "Results are out of date — Run Sweep to update."
+# Columns shown first for each attitude mode: the swept angles, then the projected area.
+# Only the on-screen order changes; copied rows and CSV keep DISPLAY_FIELDS order.
+LEADING_COLUMNS = {
+    "alpha_beta": ("alpha_deg", "beta_deg", "projected_area", "roll_deg", "pitch_deg"),
+    "roll_pitch": ("roll_deg", "pitch_deg", "projected_area", "alpha_deg", "beta_deg"),
+    "vector": (
+        "direction_x",
+        "direction_y",
+        "direction_z",
+        "projected_area",
+        "alpha_deg",
+        "beta_deg",
+        "roll_deg",
+        "pitch_deg",
+    ),
+}
+
+
+def column_order(mode: str) -> list[str]:
+    """Display fields in on-screen order for an attitude mode; the hidden file stays first."""
+    leading = LEADING_COLUMNS.get(mode, LEADING_COLUMNS["alpha_beta"])
+    rest = [key for key in DISPLAY_FIELDS if key != "file" and key not in leading]
+    return ["file", *leading, *rest]
 
 
 class ResultsPanel(QtWidgets.QWidget):
     selected_row_changed = QtCore.Signal(object)
     rows_changed = QtCore.Signal()
     error = QtCore.Signal(str)
+    # Status text, such as where a file was saved.
+    message = QtCore.Signal(str)
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
         super().__init__(parent)
@@ -85,12 +111,18 @@ class ResultsPanel(QtWidgets.QWidget):
         toolbar_layout.addSpacing(12)
         toolbar_layout.addWidget(self.x_axis_label)
         toolbar_layout.addWidget(self.x_axis_combo)
-        toolbar_layout.addSpacing(12)
-        toolbar_layout.addWidget(self.stale_label)
         toolbar_layout.addStretch(1)
         toolbar_layout.addWidget(self.save_image_button)
         toolbar_layout.addWidget(self.save_button)
         layout.addWidget(toolbar)
+        # The stale notice has its own row so the toolbar buttons never get squeezed.
+        self.stale_banner = QtWidgets.QWidget()
+        self.stale_banner.setObjectName("staleBanner")
+        banner_layout = QtWidgets.QHBoxLayout(self.stale_banner)
+        banner_layout.setContentsMargins(10, 0, 10, 6)
+        banner_layout.addWidget(self.stale_label, 1)
+        self.stale_banner.setVisible(False)
+        layout.addWidget(self.stale_banner)
         self.stack = QtWidgets.QStackedWidget()
         self.empty_state = QtWidgets.QWidget()
         empty_layout = QtWidgets.QVBoxLayout(self.empty_state)
@@ -137,6 +169,7 @@ class ResultsPanel(QtWidgets.QWidget):
         header.setSortIndicator(-1, QtCore.Qt.SortOrder.AscendingOrder)
         self.table.setSortingEnabled(True)
         header.setSortIndicatorShown(True)
+        self._apply_column_order()
         self.table.setAlternatingRowColors(True)
         self._cocoa_cell_selection = configure_row_selection(self.table)
         self.table.verticalHeader().setVisible(False)
@@ -170,8 +203,18 @@ class ResultsPanel(QtWidgets.QWidget):
         if mode != self._attitude_mode:
             self._attitude_mode = mode
             self._fill_x_axis_choices()
+            self._apply_column_order()
         self.chart.set_rows(self._rows, mode)
         self._sync_chart_controls()
+
+    def _apply_column_order(self) -> None:
+        """Show the swept angles and the projected area first, in this attitude mode."""
+        header = self.table.horizontalHeader()
+        for position, key in enumerate(column_order(self._attitude_mode)):
+            logical = DISPLAY_FIELDS.index(key)
+            current = header.visualIndex(logical)
+            if current != position:
+                header.moveSection(current, position)
 
     def _x_axis_changed(self, _index: int) -> None:
         self.chart.set_x_field(self.x_axis_combo.currentData())
@@ -242,8 +285,13 @@ class ResultsPanel(QtWidgets.QWidget):
     def select_source_row(self, row: int) -> None:
         """Select a row by its calculation order, whatever the table's sort."""
         if 0 <= row < len(self._rows):
-            # The first visible column: the file column is hidden.
-            column = next(c for c in range(len(DISPLAY_FIELDS)) if not self.table.isColumnHidden(c))
+            # The first column on screen: the file column is hidden.
+            header = self.table.horizontalHeader()
+            column = next(
+                header.logicalIndex(visual)
+                for visual in range(header.count())
+                if not header.isSectionHidden(header.logicalIndex(visual))
+            )
             proxy_index = self._sort_model.mapFromSource(self._table_model.index(row, column))
             if self._cocoa_cell_selection:
                 self.table.setCurrentIndex(proxy_index)
@@ -290,7 +338,10 @@ class ResultsPanel(QtWidgets.QWidget):
             self.error.emit("No calculation results to save.")
             return
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Save CSV", "cadmetrics_results.csv", "CSV Files (*.csv);;All Files (*)"
+            self,
+            "Save CSV",
+            default_export_path(self._protected_paths, "results.csv"),
+            "CSV Files (*.csv);;All Files (*)",
         )
         if not path:
             return
@@ -298,6 +349,8 @@ class ResultsPanel(QtWidgets.QWidget):
             self.save_csv(path)
         except Exception as exc:
             self.error.emit(str(exc))
+            return
+        self.message.emit(f"Saved CSV: {path}")
 
     def save_image(self, path: str | Path) -> None:
         self.chart.save_image(path)
@@ -306,7 +359,7 @@ class ResultsPanel(QtWidgets.QWidget):
         path, selected_filter = QtWidgets.QFileDialog.getSaveFileName(
             self,
             "Save Chart Image",
-            "cadmetrics_chart.png",
+            default_export_path(self._protected_paths, "chart.png"),
             "PNG Image (*.png);;SVG Image (*.svg)",
         )
         if not path:
@@ -320,6 +373,8 @@ class ResultsPanel(QtWidgets.QWidget):
             self.save_image(path)
         except Exception as exc:
             self.error.emit(str(exc))
+            return
+        self.message.emit(f"Saved chart: {path}")
 
     def _confirm_overwrite(self, path: str) -> bool:
         answer = QtWidgets.QMessageBox.question(
@@ -388,6 +443,7 @@ class ResultsPanel(QtWidgets.QWidget):
             return
         self._stale = stale
         self.stale_label.setVisible(stale)
+        self.stale_banner.setVisible(stale)
         self.chart.set_stale(stale)
         self.table.setProperty("stale", stale)
         style = self.table.style()

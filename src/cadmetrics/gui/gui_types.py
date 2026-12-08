@@ -35,14 +35,28 @@ class ViewerOptions:
 class ModelLoadKey:
     files: tuple[Path, ...]
     options: ModelLoadOptions
+    # (modification time in ns, size) of each file, or None when it cannot be read, so
+    # a file overwritten under the same name is loaded again.
+    file_signatures: tuple[tuple[int, int] | None, ...] = ()
 
     @classmethod
     def from_request(cls, request: CalculationRequest) -> ModelLoadKey:
         raw_files = request.file if isinstance(request.file, tuple) else (request.file,)
+        files = tuple(Path(path).expanduser().resolve() for path in raw_files)
         return cls(
-            files=tuple(Path(path).expanduser().resolve() for path in raw_files),
+            files=files,
             options=request.load_options(),
+            file_signatures=tuple(file_signature(path) for path in files),
         )
+
+
+def file_signature(path: Path) -> tuple[int, int] | None:
+    """Return (mtime_ns, size) of a file, or None when it cannot be read."""
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return stat.st_mtime_ns, stat.st_size
 
 
 @dataclass(frozen=True, eq=False)
@@ -57,3 +71,5 @@ class SectionDisplay:
     overlay_lines: tuple[str, ...] = ()
     # Rows are the wind axes in model coordinates; None for the model axes.
     axes: np.ndarray | None = None
+    # The request that produced this section, so stale selections render their own inputs.
+    request: CalculationRequest | None = None

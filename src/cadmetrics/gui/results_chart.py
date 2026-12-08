@@ -218,6 +218,8 @@ class ResultsChart(QtWidgets.QWidget):
         super().__init__(parent)
         self.setObjectName("resultsChart")
         self.setMouseTracking(True)
+        # A click focuses the chart so Left and Right step through the selected line.
+        self.setFocusPolicy(QtCore.Qt.FocusPolicy.ClickFocus)
         self.setMinimumHeight(160)
         self._rows: list[MeasurementRow] = []
         self._mode = "alpha_beta"
@@ -346,13 +348,21 @@ class ResultsChart(QtWidgets.QWidget):
         metrics = self.fontMetrics()
         left = max(metrics.horizontalAdvance(_format_tick(tick)) for tick in y_ticks) + 22
         legend = self._legend_height() if self._legend_entries() else 8
-        top = legend + metrics.height() + 6  # Room for the y-axis title above the plot.
+        # Room for the y-axis title above the plot, clear of the top tick label, which is
+        # centred on the top gridline.
+        top = legend + metrics.height() + metrics.ascent() / 2 + 6
         bottom = metrics.height() * 2 + 16
-        right = 18 + self._direct_label_width()
-        self._plot = QtCore.QRectF(
-            left, top, max(self.width() - left - right, 10), max(self.height() - top - bottom, 10)
-        )
+        height = max(self.height() - top - bottom, 10)
+        # Direct labels need room on the right only when they are drawn.
+        labels = self._direct_label_positions(top, height) is not None
+        right = 18 + (self._direct_label_width() if labels else 0)
+        self._plot = QtCore.QRectF(left, top, max(self.width() - left - right, 10), height)
         return x_ticks, y_ticks
+
+    def _y_title_baseline(self) -> float:
+        """Baseline of the y-axis title: above the top tick label, which sits on the plot top."""
+        metrics = self.fontMetrics()
+        return self._plot.top() - metrics.ascent() / 2 - metrics.descent() - 3
 
     def _map(self, point: ChartPoint) -> QtCore.QPointF:
         return self._map_xy(point.x, point.y)
@@ -375,6 +385,26 @@ class ResultsChart(QtWidgets.QWidget):
             return 0
         metrics = self.fontMetrics()
         return max(metrics.horizontalAdvance(f"{s.value:g}°") for s in self._data.series) + 10
+
+    def _direct_label_positions(
+        self, plot_top: float, plot_height: float
+    ) -> list[tuple[float, int]] | None:
+        """(y, series index) of each line end, or None when the labels are not drawn.
+
+        Labels that would collide are left to the legend instead of being nudged.
+        """
+        if not self._direct_labels():
+            return None
+        y0, y1 = self._y_range
+        ends = []
+        for index, series in enumerate(self._data.series):
+            fy = 0.5 if y1 == y0 else (series.points[-1].y - y0) / (y1 - y0)
+            ends.append((plot_top + plot_height - fy * plot_height, index))
+        ends.sort()
+        height = self.fontMetrics().height()
+        if any(b[0] - a[0] < height for a, b in zip(ends, ends[1:])):
+            return None
+        return ends
 
     # Painting -----------------------------------------------------------------------
 
@@ -444,7 +474,9 @@ class ResultsChart(QtWidgets.QWidget):
             ),
             x_title,
         )
-        painter.drawText(QtCore.QPointF(8, plot.top() - 8), f"{self.y_title}{self._y_unit()}")
+        painter.drawText(
+            QtCore.QPointF(8, self._y_title_baseline()), f"{self.y_title}{self._y_unit()}"
+        )
 
     def _hovered_series(self) -> int | None:
         found = self._point_for_row(self._hovered)
@@ -494,12 +526,8 @@ class ResultsChart(QtWidgets.QWidget):
 
     def _paint_direct_labels(self, painter: QtGui.QPainter) -> None:
         metrics = self.fontMetrics()
-        ends = sorted(
-            (self._map(series.points[-1]).y(), index)
-            for index, series in enumerate(self._data.series)
-        )
-        # Labels that would collide are left to the legend instead of being nudged.
-        if any(b[0] - a[0] < metrics.height() for a, b in zip(ends, ends[1:])):
+        ends = self._direct_label_positions(self._plot.top(), self._plot.height())
+        if ends is None:
             return
         painter.setPen(QtGui.QColor(_TEXT))
         for y, index in ends:
@@ -658,7 +686,11 @@ class ResultsChart(QtWidgets.QWidget):
             QtCore.QRect(),
             4000,
         )
-        self.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
+        # Only points that stand for a table row can be clicked; term bars cannot.
+        if point.row >= 0:
+            self.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
+        else:
+            self.unsetCursor()
 
     def _tooltip_lines(self, point: ChartPoint) -> list[str]:
         unit = self._rows[point.row].output_unit
@@ -682,3 +714,33 @@ class ResultsChart(QtWidgets.QWidget):
             self.row_clicked.emit(point.row)
             return
         super().mousePressEvent(event)
+
+    def keyPressEvent(self, event: QtGui.QKeyEvent) -> None:  # noqa: N802
+        steps = {QtCore.Qt.Key.Key_Left: -1, QtCore.Qt.Key.Key_Right: 1}
+        step = steps.get(QtCore.Qt.Key(event.key()))
+        if step is None or not self.step_selection(step):
+            super().keyPressEvent(event)
+
+    def step_selection(self, step: int) -> bool:
+        """Click the previous (-1) or next (+1) point along the selected line.
+
+        Without a selection, the first or last point of the first line is chosen.
+        Returns whether a point was clicked.
+        """
+        found = self._point_for_row(self._selected)
+        series_index = found[0] if found is not None else 0
+        if not self._data.series:
+            return False
+        points = [point for point in self._data.series[series_index].points if point.row >= 0]
+        if not points:
+            return False
+        points.sort(key=lambda point: point.x)
+        if found is None or found[1] not in points:
+            target = points[0] if step > 0 else points[-1]
+        else:
+            position = points.index(found[1]) + step
+            if not 0 <= position < len(points):
+                return False
+            target = points[position]
+        self.row_clicked.emit(target.row)
+        return True

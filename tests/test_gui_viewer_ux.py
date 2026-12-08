@@ -454,6 +454,21 @@ def test_component_preview_updates_render_once_regardless_of_component_count(vie
     assert plotter.render_requests == 1
 
 
+def test_toolbar_does_not_set_the_viewer_minimum_width(viewer, qtbot) -> None:
+    widget, _ = viewer
+    # Platform fonts and button padding vary; a wide toolbar must never block a resize.
+    toolbar = widget.save_image_button.parentWidget()
+    font = toolbar.font()
+    font.setPointSizeF(font.pointSizeF() * 1.5)
+    toolbar.setFont(font)
+    widget.show()
+    assert toolbar.sizeHint().width() > 700
+    assert widget.minimumSizeHint().width() <= 600
+    for width in (800, 700, 600):
+        widget.resize(width, 500)
+        qtbot.waitUntil(lambda width=width: widget.width() == width)
+
+
 def test_resizing_during_a_component_preview_only_moves_the_notice(viewer, qtbot) -> None:
     widget, plotter = viewer
     count = 40
@@ -524,6 +539,21 @@ def test_subtract_preview_notice_and_overlay_name_the_applied_values(viewer) -> 
     widget.set_component_selection(((1, 2), "subtract"))
     texts = [entry[1] for entry in plotter.active("text").values()]
     assert not any("Values: applied" in text for text in texts)
+
+
+def test_preview_notice_names_the_run_button_of_the_mode(viewer) -> None:
+    widget, plotter = viewer
+    widget.set_model(_component_model((1, 2)))
+    widget.set_component_selection(((1,), "filter"))
+
+    def notice() -> str:
+        return " ".join(
+            text for _, text, _ in plotter.active("text").values() if "Approximate" in text
+        )
+
+    assert "Run Sweep" in notice()
+    widget.set_section_mode(True)
+    assert "Run Sections" in notice() and "Run Sweep" not in notice()
 
 
 def test_highlighted_component_is_drawn_and_cleared(viewer) -> None:
@@ -612,3 +642,25 @@ def test_nearest_component_keeps_subtraction_cutters_as_candidates(viewer) -> No
     widget, _ = viewer
     widget.set_model(_component_model((1,), mode="subtract"))
     assert widget._nearest_component(np.array([2.9, 0.5, 0.0])) == 2
+
+
+def test_detailed_overlay_uses_selected_sections_own_request(viewer) -> None:
+    from cadmetrics.gui.gui_types import SectionDisplay
+
+    widget, plotter = viewer
+    widget.set_model(_model())
+    widget.set_section_mode(True)
+    widget.set_options(ViewerOptions(detailed_overlay=True))
+    widget.set_request(CalculationRequest(file=Path("model.stl"), analysis="sections", mach=2.0))
+    stale_request = CalculationRequest(file=Path("model.stl"), analysis="sections", mach=1.5)
+    widget.set_section(
+        SectionDisplay(
+            loops=(),
+            direction=(1.0, 0.0, 0.0),
+            x0=0.5,
+            overlay_lines=("Section x 0.5 m · Mach 1.5, θ 0°", "Section area 1 m²"),
+            request=stale_request,
+        )
+    )
+    texts = [entry[1] for entry in plotter.active("text").values()]
+    assert any("mach: 1.5" in text and "mach: 2" not in text for text in texts)

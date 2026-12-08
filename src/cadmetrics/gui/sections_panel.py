@@ -10,7 +10,7 @@ import numpy as np
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from cadmetrics.csv_io import SECTION_CSV_FIELDS, write_rows_csv
-from cadmetrics.gui.gui_formatters import format_cell
+from cadmetrics.gui.gui_formatters import default_export_path, format_cell
 from cadmetrics.gui.results_chart import (
     DETAIL_COLOR,
     IMAGE_SUFFIXES,
@@ -24,6 +24,7 @@ from cadmetrics.gui.results_chart import (
     ResultsChart,
     series_colors,
 )
+from cadmetrics.gui.results_model import SORT_ROLE, ResultsSortProxyModel
 from cadmetrics.gui.table_copy import (
     TableCopyActions,
     configure_row_selection,
@@ -80,6 +81,16 @@ _ALIGNMENT_ROLE = int(QtCore.Qt.ItemDataRole.TextAlignmentRole)
 _LEFT = QtCore.Qt.AlignmentFlag.AlignLeft | QtCore.Qt.AlignmentFlag.AlignVCenter
 _RIGHT = QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter
 DEFAULT_COLUMN_WIDTH = 120
+# Room for the sort indicator, which sectionSizeHint does not include.
+SORT_INDICATOR_ALLOWANCE = 18
+THETA_COMBO_TOOLTIP = (
+    "Show every roll angle, or one equivalent body with its Sears-Haack reference. "
+    "Each roll angle is listed with its wave drag D/q."
+)
+THETA_COMBO_ROLL_ANGLES_TOOLTIP = (
+    "The Roll angles chart shows every roll angle; this list filters the Area, Slope, and "
+    "Terms charts. Click a point to choose that roll angle."
+)
 
 
 def section_header_label(key: str, output_unit: str | None) -> str:
@@ -159,12 +170,13 @@ class SectionTableModel(QtCore.QAbstractTableModel):
     ) -> object | None:
         if not index.isValid() or not 0 <= index.row() < len(self._rows):
             return None
-        if role not in {_DISPLAY_ROLE, _TOOLTIP_ROLE, _ALIGNMENT_ROLE}:
+        if role not in {_DISPLAY_ROLE, _TOOLTIP_ROLE, _ALIGNMENT_ROLE, SORT_ROLE}:
             return None
         value = _GUI_SPECS[index.column()].extract_value(self._rows[index.row()])
+        if role == SORT_ROLE:
+            return value
         if role == _ALIGNMENT_ROLE:
-            numeric = isinstance(value, int | float) and not isinstance(value, bool)
-            return _RIGHT if numeric else _LEFT
+            return _RIGHT if _is_number(value) else _LEFT
         if role == _TOOLTIP_ROLE:
             return f"{value:.12g}" if isinstance(value, float) else format_cell(value)
         return format_cell(value)
@@ -182,7 +194,16 @@ class SectionTableModel(QtCore.QAbstractTableModel):
             return section_header_label(spec.key, self.output_unit)
         if role == _TOOLTIP_ROLE:
             return f"{spec.description}\n{spec.gui_tooltip}"
+        if role == _ALIGNMENT_ROLE:
+            # Numeric headers sit over their right-aligned values.
+            if self._rows and _is_number(spec.extract_value(self._rows[0])):
+                return _RIGHT
+            return _LEFT
         return None
+
+
+def _is_number(value: object) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool)
 
 
 def section_chart_data(
@@ -619,6 +640,8 @@ class SectionsPanel(QtWidgets.QWidget):
     selected_row_changed = QtCore.Signal(object)
     rows_changed = QtCore.Signal()
     error = QtCore.Signal(str)
+    # Status text, such as where a file was saved.
+    message = QtCore.Signal(str)
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
         super().__init__(parent)
@@ -635,7 +658,7 @@ class SectionsPanel(QtWidgets.QWidget):
         toolbar = QtWidgets.QWidget()
         toolbar.setObjectName("resultToolbar")
         toolbar_layout = QtWidgets.QHBoxLayout(toolbar)
-        toolbar_layout.setContentsMargins(10, 6, 10, 6)
+        toolbar_layout.setContentsMargins(10, 4, 10, 4)
         self.result_count = QtWidgets.QLabel("Sections: 0")
         self.result_count.setObjectName("resultCountLabel")
         self.table_view_button = self._view_toggle("Table", "Show the sections as a table.")
@@ -684,10 +707,7 @@ class SectionsPanel(QtWidgets.QWidget):
             QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
         )
         self.theta_combo.setMinimumContentsLength(16)
-        self.theta_combo.setToolTip(
-            "Show every roll angle, or one equivalent body with its Sears-Haack reference. "
-            "Each roll angle is listed with its wave drag D/q."
-        )
+        self.theta_combo.setToolTip(THETA_COMBO_TOOLTIP)
         self.theta_combo.currentIndexChanged.connect(self._theta_changed)
         self.sears_haack_check = QtWidgets.QCheckBox("Sears-Haack")
         self.sears_haack_check.setChecked(True)
@@ -709,18 +729,24 @@ class SectionsPanel(QtWidgets.QWidget):
         toolbar_layout.addSpacing(12)
         toolbar_layout.addWidget(self.table_view_button)
         toolbar_layout.addWidget(self.chart_view_button)
-        toolbar_layout.addSpacing(12)
-        toolbar_layout.addWidget(self.stale_label)
         toolbar_layout.addStretch(1)
         toolbar_layout.addWidget(self.save_image_button)
         toolbar_layout.addWidget(self.save_button)
         layout.addWidget(toolbar)
+        # The stale notice has its own row so the toolbar buttons never get squeezed.
+        self.stale_banner = QtWidgets.QWidget()
+        self.stale_banner.setObjectName("staleBanner")
+        banner_layout = QtWidgets.QHBoxLayout(self.stale_banner)
+        banner_layout.setContentsMargins(10, 0, 10, 4)
+        banner_layout.addWidget(self.stale_label, 1)
+        self.stale_banner.setVisible(False)
+        layout.addWidget(self.stale_banner)
 
         # What the chart plots gets its own row, so the results area stays narrow.
         self.chart_options = QtWidgets.QWidget()
         self.chart_options.setObjectName("chartOptions")
         options_layout = QtWidgets.QHBoxLayout(self.chart_options)
-        options_layout.setContentsMargins(10, 0, 10, 4)
+        options_layout.setContentsMargins(10, 0, 10, 2)
         for button in self._quantity_buttons:
             options_layout.addWidget(button)
         options_layout.addSpacing(12)
@@ -742,8 +768,8 @@ class SectionsPanel(QtWidgets.QWidget):
         self.warning_label.setWordWrap(True)
         summary_box = QtWidgets.QWidget()
         summary_layout = QtWidgets.QVBoxLayout(summary_box)
-        summary_layout.setContentsMargins(10, 6, 10, 4)
-        summary_layout.setSpacing(4)
+        summary_layout.setContentsMargins(10, 4, 10, 2)
+        summary_layout.setSpacing(2)
         summary_layout.addWidget(self.summary_label)
         summary_layout.addWidget(self.warning_label)
         self.summary_box = summary_box
@@ -772,10 +798,20 @@ class SectionsPanel(QtWidgets.QWidget):
         self.table = QtWidgets.QTableView()
         self.table.setProperty("stale", False)
         self._table_model = SectionTableModel(self.table)
-        self.table.setModel(self._table_model)
+        self._sort_model = ResultsSortProxyModel(self.table)
+        self._sort_model.setSourceModel(self._table_model)
+        self.table.setModel(self._sort_model)
         header = self.table.horizontalHeader()
+        header.setSectionResizeMode(QtWidgets.QHeaderView.ResizeMode.Interactive)
         header.setDefaultSectionSize(DEFAULT_COLUMN_WIDTH)
         header.setMinimumSectionSize(70)
+        header.setStretchLastSection(False)
+        header.setDefaultAlignment(_LEFT)
+        self.table.setTextElideMode(QtCore.Qt.TextElideMode.ElideRight)
+        # Start in station order; clicking a header sorts through the proxy model.
+        header.setSortIndicator(-1, QtCore.Qt.SortOrder.AscendingOrder)
+        self.table.setSortingEnabled(True)
+        header.setSortIndicatorShown(True)
         self.table.setAlternatingRowColors(True)
         self._cocoa_cell_selection = configure_row_selection(self.table)
         self.table.verticalHeader().setVisible(False)
@@ -822,6 +858,8 @@ class SectionsPanel(QtWidgets.QWidget):
         if protected_paths is not None:
             self._protected_paths = tuple(Path(path) for path in protected_paths)
         self._table_model.set_rows(list(self._rows))
+        if self._rows:
+            self._fit_header_widths()
         self.chart.set_selected(None)
         if self.roll_angles_view_button.isChecked() and (result is None or len(result.series) < 2):
             self.area_view_button.setChecked(True)
@@ -859,22 +897,34 @@ class SectionsPanel(QtWidgets.QWidget):
         return self.selected_row() is not None
 
     def selected_row(self) -> SectionRow | None:
-        current = self.table.currentIndex()
-        if not current.isValid() or not 0 <= current.row() < len(self._rows):
-            return None
-        return self._rows[current.row()]
+        row = self._source_row(self.table.currentIndex())
+        return None if row is None else self._rows[row]
 
     def select_row(self, index: int) -> None:
+        """Select a section by its station order, whatever the table's sort."""
         if 0 <= index < len(self._rows):
+            column = next(
+                c for c in range(len(SECTION_DISPLAY_FIELDS)) if not self.table.isColumnHidden(c)
+            )
+            proxy_index = self._sort_model.mapFromSource(self._table_model.index(index, column))
             if self._cocoa_cell_selection:
-                column = next(
-                    c
-                    for c in range(len(SECTION_DISPLAY_FIELDS))
-                    if not self.table.isColumnHidden(c)
-                )
-                self.table.setCurrentIndex(self._table_model.index(index, column))
+                self.table.setCurrentIndex(proxy_index)
             else:
-                self.table.selectRow(index)
+                self.table.selectRow(proxy_index.row())
+
+    def _source_row(self, index: QtCore.QModelIndex | QtCore.QPersistentModelIndex) -> int | None:
+        if not index.isValid():
+            return None
+        row = self._sort_model.mapToSource(index).row()
+        return row if 0 <= row < len(self._rows) else None
+
+    def _fit_header_widths(self) -> None:
+        """Widen columns whose header, which carries the output unit, would be clipped."""
+        header = self.table.horizontalHeader()
+        for section in range(header.count()):
+            needed = header.sectionSizeHint(section) + SORT_INDICATOR_ALLOWANCE
+            if header.sectionSize(section) < needed:
+                header.resizeSection(section, needed)
 
     def select_max_area(self) -> None:
         """Select the station with the largest area, a useful first section to look at."""
@@ -884,9 +934,8 @@ class SectionsPanel(QtWidgets.QWidget):
 
     def copy_value(self, index: QtCore.QModelIndex | QtCore.QPersistentModelIndex) -> None:
         """Copy one cell at full precision."""
-        if index.isValid() and 0 <= index.row() < len(self._rows):
-            value = _GUI_SPECS[index.column()].extract_value(self._rows[index.row()])
-            QtWidgets.QApplication.clipboard().setText(full_precision(value))
+        if self._source_row(index) is not None:
+            QtWidgets.QApplication.clipboard().setText(full_precision(index.data(SORT_ROLE)))
 
     def copy_selection(self) -> None:
         row = self.selected_row()
@@ -894,8 +943,13 @@ class SectionsPanel(QtWidgets.QWidget):
             QtWidgets.QApplication.clipboard().setText(section_rows_to_tsv([row]))
 
     def copy_all_rows(self) -> None:
+        """Copy every section in the table's current sort order."""
         if self._rows:
-            QtWidgets.QApplication.clipboard().setText(section_rows_to_tsv(self._rows))
+            rows = [
+                self._rows[self._sort_model.mapToSource(self._sort_model.index(row, 0)).row()]
+                for row in range(self._sort_model.rowCount())
+            ]
+            QtWidgets.QApplication.clipboard().setText(section_rows_to_tsv(rows))
 
     def save_csv(self, path: str | Path) -> None:
         if not self._rows:
@@ -909,7 +963,10 @@ class SectionsPanel(QtWidgets.QWidget):
             self.error.emit("No section results to save.")
             return
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Save CSV", "cadmetrics_sections.csv", "CSV Files (*.csv);;All Files (*)"
+            self,
+            "Save CSV",
+            default_export_path(self._protected_paths, "sections.csv"),
+            "CSV Files (*.csv);;All Files (*)",
         )
         if not path:
             return
@@ -917,22 +974,42 @@ class SectionsPanel(QtWidgets.QWidget):
             self.save_csv(path)
         except Exception as exc:
             self.error.emit(str(exc))
+            return
+        self.message.emit(f"Saved CSV: {path}")
+
+    def save_image(self, path: str | Path) -> None:
+        self.chart.save_image(path)
 
     def choose_image_path(self) -> None:
         path, selected_filter = QtWidgets.QFileDialog.getSaveFileName(
             self,
             "Save Chart Image",
-            "cadmetrics_sections.png",
+            default_export_path(self._protected_paths, "sections.png"),
             "PNG Image (*.png);;SVG Image (*.svg)",
         )
         if not path:
             return
         if Path(path).suffix.lower() not in IMAGE_SUFFIXES:
             path += ".svg" if selected_filter.startswith("SVG") else ".png"
+            # The dialog only confirmed overwriting the name it returned, not this one.
+            if Path(path).exists() and not self._confirm_overwrite(path):
+                return
         try:
-            self.chart.save_image(path)
+            self.save_image(path)
         except Exception as exc:
             self.error.emit(str(exc))
+            return
+        self.message.emit(f"Saved chart: {path}")
+
+    def _confirm_overwrite(self, path: str) -> bool:
+        answer = QtWidgets.QMessageBox.question(
+            self,
+            "Save Chart Image",
+            f"{Path(path).name} already exists. Do you want to replace it?",
+            QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No,
+            QtWidgets.QMessageBox.StandardButton.No,
+        )
+        return answer == QtWidgets.QMessageBox.StandardButton.Yes
 
     @staticmethod
     def _view_toggle(text: str, tooltip: str) -> QtWidgets.QToolButton:
@@ -963,20 +1040,22 @@ class SectionsPanel(QtWidgets.QWidget):
     def _emit_selected_row(
         self, current: QtCore.QModelIndex, _previous: QtCore.QModelIndex
     ) -> None:
-        if not current.isValid() or not 0 <= current.row() < len(self._rows):
+        row = self._source_row(current)
+        if row is None:
             return
-        theta = self._rows[current.row()].theta_deg
+        theta = self._rows[row].theta_deg
         if self.theta_combo.currentData() not in {None, theta}:
             # A row of another roll angle switches the chart to that roll angle's line.
             self.theta_combo.setCurrentIndex(self.theta_combo.findData(theta))
-        self.chart.set_selected(current.row())
-        self.selected_row_changed.emit(self._rows[current.row()])
+        self.chart.set_selected(row)
+        self.selected_row_changed.emit(self._rows[row])
 
     def _set_stale(self, stale: bool) -> None:
         if stale == self._stale:
             return
         self._stale = stale
         self.stale_label.setVisible(stale)
+        self.stale_banner.setVisible(stale)
         self.chart.set_stale(stale)
         self.table.setProperty("stale", stale)
         style = self.table.style()
@@ -1004,6 +1083,13 @@ class SectionsPanel(QtWidgets.QWidget):
         self.roll_angles_view_button.setVisible(chart_shown and angles > 1)
         self.theta_label.setVisible(chart_shown and angles > 1)
         self.theta_combo.setVisible(chart_shown and angles > 1)
+        # The Roll angles chart plots every roll angle; the list shows the chosen one.
+        roll_angles = self.chart.quantity == ROLL_ANGLES
+        self.theta_label.setEnabled(not roll_angles)
+        self.theta_combo.setEnabled(not roll_angles)
+        self.theta_combo.setToolTip(
+            THETA_COMBO_ROLL_ANGLES_TOOLTIP if roll_angles else THETA_COMBO_TOOLTIP
+        )
         self.sears_haack_check.setVisible(chart_shown and self.chart.can_show_reference)
         self.summary_box.setVisible(result is not None)
         if result is not None:
