@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import math
+import re
 from pathlib import Path
 
 from PySide6 import QtCore, QtGui, QtWidgets
@@ -83,6 +85,59 @@ class FlexibleDoubleSpinBox(QtWidgets.QDoubleSpinBox):
             event.ignore()  # Let the scroll area scroll instead of changing the value.
             return
         super().wheelEvent(event)
+
+
+_SCIENTIFIC_PARTIAL_RE = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)?(?:[eE][+-]?\d*)?$")
+_EXPONENT_ZERO_RE = re.compile(r"e([+-])0+(\d)")
+
+
+class ScientificDoubleSpinBox(FlexibleDoubleSpinBox):
+    """Decimal field that formats small magnitudes like ``1e-6`` and accepts ``e`` notation."""
+
+    def textFromValue(self, value: float) -> str:  # noqa: N802
+        text = f"{value:.6g}"
+        return _EXPONENT_ZERO_RE.sub(r"e\1\2", text)
+
+    def valueFromText(self, text: str) -> float:  # noqa: N802
+        try:
+            return float(text.strip())
+        except ValueError:
+            return self.value()
+
+    def validate(  # noqa: N802
+        self, text: str, pos: int
+    ) -> tuple[QtGui.QValidator.State, str, int]:
+        stripped = text.strip()
+        if not _SCIENTIFIC_PARTIAL_RE.match(stripped):
+            return QtGui.QValidator.State.Invalid, text, pos
+        try:
+            value = float(stripped)
+        except ValueError:
+            return QtGui.QValidator.State.Intermediate, text, pos
+        if not math.isfinite(value):
+            return QtGui.QValidator.State.Invalid, text, pos
+        if self.minimum() <= value <= self.maximum():
+            return QtGui.QValidator.State.Acceptable, text, pos
+        # Allow intermediate out-of-range typing such as "0." on the way to "0.001".
+        if value >= 0.0 and self.minimum() >= 0.0:
+            return QtGui.QValidator.State.Intermediate, text, pos
+        return QtGui.QValidator.State.Invalid, text, pos
+
+    def stepBy(self, steps: int) -> None:  # noqa: N802
+        if not steps:
+            return
+        value = self.value()
+        direction = 1 if steps > 0 else -1
+        for _ in range(abs(steps)):
+            if value <= 0.0:
+                decade = self.minimum() if self.minimum() > 0.0 else 1.0
+            else:
+                exponent = math.floor(math.log10(value))
+                decade = 10.0**exponent
+                if direction < 0 and math.isclose(value, decade, rel_tol=1e-9):
+                    decade = 10.0 ** (exponent - 1)
+            value = max(self.minimum(), min(self.maximum(), round(value + direction * decade, 15)))
+        self.setValue(value)
 
 
 class PanelSpinBox(QtWidgets.QSpinBox):
@@ -514,23 +569,27 @@ class ControlPanel(QtWidgets.QWidget):
         self.axis_x = self._axis_combo("x")
         self.axis_y = self._axis_combo("y")
         self.axis_z = self._axis_combo("z")
-        axis_row = QtWidgets.QHBoxLayout()
-        axis_row.setContentsMargins(0, 0, 0, 0)
-        axis_row.setSpacing(4)
-        for index, (label, combo) in enumerate(
-            (("X", self.axis_x), ("Y", self.axis_y), ("Z", self.axis_z))
-        ):
-            if index:
-                axis_row.addSpacing(GRID_GAP)
-            axis_label = QtWidgets.QLabel(label)
-            axis_label.setObjectName("subheadingLabel")
-            axis_row.addWidget(axis_label)
-            axis_row.addWidget(combo, 1)
-        axis_label_widget = self._add_row(advanced, "Axis map", axis_row)
+        # Place X/Y/Z above the combos (matching Attitude > Unit vector) so the combos keep
+        # room for "-Z" even when the left panel's vertical scrollbar is shown.
+        axis_widget = QtWidgets.QWidget()
+        axis_grid = QtWidgets.QGridLayout(axis_widget)
+        axis_grid.setContentsMargins(0, 0, 0, 0)
+        axis_grid.setHorizontalSpacing(GRID_GAP)
+        axis_grid.setVerticalSpacing(2)
+        axis_label_widget = self._grid_label("Axis map")
         axis_label_widget.setToolTip(
             "Choose which model axis becomes cadmetrics X, Y, and Z. "
             "Use a minus sign for a reversed axis."
         )
+        axis_grid.addWidget(axis_label_widget, 1, 0)
+        axis_grid.setColumnStretch(0, 0)
+        for column, (label, combo) in enumerate(
+            (("X", self.axis_x), ("Y", self.axis_y), ("Z", self.axis_z)), start=1
+        ):
+            axis_grid.addWidget(self._column_heading(label), 0, column)
+            axis_grid.addWidget(combo, 1, column)
+            axis_grid.setColumnStretch(column, 1)
+        advanced.addRow(axis_widget)
 
         self.step_metrics = PanelComboBox()
         self.step_metrics.addItem("B-Rep (default)", "brep")
@@ -574,13 +633,13 @@ class ControlPanel(QtWidgets.QWidget):
         angular_row.addWidget(self.angular_deflection_auto)
         self._add_row(advanced, "Angular deflection", angular_row)
         self.mesh_quality.currentIndexChanged.connect(self._sync_mesh_controls)
-        self.base_tolerance = FlexibleDoubleSpinBox()
+        self.base_tolerance = ScientificDoubleSpinBox()
         self.base_tolerance.setRange(1.0e-12, 1.0)
         self.base_tolerance.setDecimals(12)
         self.base_tolerance.setValue(DEFAULT_BASE_TOLERANCE)
         self.base_tolerance.setToolTip(
             "How close a face must be to Xmax to count as base area, relative to the "
-            "bounding-box diagonal."
+            "bounding-box diagonal (accepts scientific notation such as 1e-6)."
         )
         self._add_row(advanced, "Base tolerance", self.base_tolerance)
         self.apply_advanced_button = QtWidgets.QPushButton(APPLY_BUTTON_TEXT)
@@ -885,6 +944,14 @@ class ControlPanel(QtWidgets.QWidget):
     def set_operation_message(self, message: str) -> None:
         self.operation_label.setText(message)
         self.operation_label.setVisible(bool(message))
+
+    @property
+    def last_directory(self) -> str:
+        return self._last_directory
+
+    @last_directory.setter
+    def last_directory(self, directory: str) -> None:
+        self._last_directory = directory
 
     def _browse(self) -> None:
         names, _ = QtWidgets.QFileDialog.getOpenFileNames(
