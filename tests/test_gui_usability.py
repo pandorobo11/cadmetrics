@@ -1036,6 +1036,17 @@ def test_settings_preserve_default_and_saved_controls_width(
     assert third.controls.width() == pytest.approx(saved_width, abs=10)
 
 
+def test_empty_state_messages_wrap_so_wide_fonts_do_not_pin_the_splitter(qtbot) -> None:
+    results = ResultsPanel()
+    sections = SectionsPanel()
+    for panel in (results, sections):
+        qtbot.addWidget(panel)
+        panel.setStyleSheet("QLabel#emptyStateMessage { font-size: 32px; }")
+        assert panel.empty_message.wordWrap() is True
+        assert panel.stale_label.wordWrap() is True
+        assert panel.minimumSizeHint().width() < 600
+
+
 def test_sections_chart_supports_drag_scrubbing_along_x(qtbot) -> None:
     panel = _sections_panel(qtbot)
     chart = panel.chart

@@ -728,6 +728,7 @@ class SectionsPanel(QtWidgets.QWidget):
         self.sears_haack_check.toggled.connect(self._sears_haack_toggled)
         self.stale_label = QtWidgets.QLabel(STALE_MESSAGE)
         self.stale_label.setObjectName("resultsStaleLabel")
+        self.stale_label.setWordWrap(True)
         self.stale_label.setVisible(False)
         self.save_image_button = QtWidgets.QPushButton("Save Chart…")
         self.save_image_button.setObjectName("secondaryButton")
@@ -798,6 +799,7 @@ class SectionsPanel(QtWidgets.QWidget):
             "Run Sections to calculate the cross-sectional area distribution."
         )
         self.empty_message.setObjectName("emptyStateMessage")
+        self.empty_message.setWordWrap(True)
         self.empty_message.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
         empty_layout.addWidget(self.empty_title)
         empty_layout.addWidget(self.empty_message)

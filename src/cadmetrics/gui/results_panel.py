@@ -85,6 +85,7 @@ class ResultsPanel(QtWidgets.QWidget):
         # styles.py dims the table and styles this label via objectName / stale property.
         self.stale_label = QtWidgets.QLabel(STALE_MESSAGE)
         self.stale_label.setObjectName("resultsStaleLabel")
+        self.stale_label.setWordWrap(True)
         self.stale_label.setVisible(False)
         self.table_view_button = self._view_toggle("Table", "Show results as a table.")
         self.chart_view_button = self._view_toggle(
@@ -133,6 +134,7 @@ class ResultsPanel(QtWidgets.QWidget):
         self.empty_title.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
         self.empty_message = QtWidgets.QLabel("Run Sweep to generate results.")
         self.empty_message.setObjectName("emptyStateMessage")
+        self.empty_message.setWordWrap(True)
         self.empty_message.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
         empty_layout.addWidget(self.empty_title)
         empty_layout.addWidget(self.empty_message)
