@@ -394,6 +394,7 @@ def test_viewer_toolbar_owns_camera_presets_and_image_export(viewer_window) -> N
 
 def _toolbar_buttons(viewer) -> list:
     return [
+        viewer.controls_button,
         *viewer.view_buttons,
         viewer.fit_button,
         viewer.auto_align_button,
@@ -418,7 +419,7 @@ def test_viewer_toolbar_buttons_fit_at_the_default_window_size(viewer_window, qt
     qtbot.waitUntil(lambda: toolbar.width() == viewer.width() > 0)
     _assert_toolbar_buttons_fit(viewer)
     if toolbar.sizeHint().width() <= toolbar.width():
-        # Everything fits on one row, with "Save Image…" at the right edge.
+        # Everything fits on one row, with "Save View…" at the right edge.
         geometries = [button.geometry() for button in _toolbar_buttons(viewer)]
         assert max(rect.top() for rect in geometries) < min(rect.bottom() for rect in geometries)
         margin = toolbar.layout().contentsMargins().right()

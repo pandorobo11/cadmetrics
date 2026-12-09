@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sys
 import tempfile
 from contextlib import ExitStack
@@ -34,8 +35,11 @@ def main() -> None:
             "PySide6 GUI dependencies are not installed. Run: uv sync --extra gui"
         )
     app = QtWidgets.QApplication(sys.argv)
-    window = MainWindow()
-    window.resize(1320, 820)
+    app.setOrganizationName("cadmetrics")
+    app.setApplicationName("cadmetrics")
+    window = MainWindow(settings=QtCore.QSettings())
+    if not window.has_saved_geometry:
+        window.resize(1320, 820)
     window.show()
     raise SystemExit(app.exec())
 
@@ -43,6 +47,7 @@ def main() -> None:
 if QtWidgets is not None:
     from cadmetrics.gui.calculation_controller import CalculationController
     from cadmetrics.gui.control_panel import ControlPanel
+    from cadmetrics.gui.gui_formatters import format_file_selection
     from cadmetrics.gui.gui_types import OperationState, SectionDisplay
     from cadmetrics.gui.jobs import AnalysisMode, CalculationRequest
     from cadmetrics.gui.results_panel import ResultsPanel
@@ -60,12 +65,18 @@ if QtWidgets is not None:
     from cadmetrics.types import MeasurementRow, ModelData
 
     MODEL_FILE_SUFFIXES = frozenset({".stl", ".step", ".stp"})
+    MAX_RECENT_FILES = 10
 
     class MainWindow(QtWidgets.QMainWindow):
-        def __init__(self) -> None:
+        def __init__(self, *, settings: QtCore.QSettings | None = None) -> None:
             super().__init__()
             self.setWindowTitle("cadmetrics")
             self.setAcceptDrops(True)
+            self._settings = settings
+            self._has_saved_geometry = False
+            self._recent_files: list[tuple[Path, ...]] = []
+            self._controls_visible = True
+            self._controls_width = 440
             # Current inputs, and the inputs that produced the rows in the results panel.
             self._request: CalculationRequest | None = None
             self._results_request: CalculationRequest | None = None
@@ -89,23 +100,40 @@ if QtWidgets is not None:
             self._build_ui()
             self._build_menu()
             self._connect_components()
+            self._restore_settings()
+            self._rebuild_recent_menu()
             self._on_state_changed(OperationState.IDLE)
+
+        @property
+        def has_saved_geometry(self) -> bool:
+            return self._has_saved_geometry
+
+        @property
+        def recent_files(self) -> tuple[tuple[Path, ...], ...]:
+            return tuple(self._recent_files)
+
+        @property
+        def controls_visible(self) -> bool:
+            return self._controls_visible
 
         def _build_ui(self) -> None:
             self.setStyleSheet(application_stylesheet())
-            root = QtWidgets.QSplitter(QtCore.Qt.Orientation.Horizontal)
-            self.setCentralWidget(root)
-            root.addWidget(self.controls)
-            right = QtWidgets.QSplitter(QtCore.Qt.Orientation.Vertical)
-            right.addWidget(self.viewer)
+            self.root_splitter = QtWidgets.QSplitter(QtCore.Qt.Orientation.Horizontal)
+            self.setCentralWidget(self.root_splitter)
+            self.root_splitter.addWidget(self.controls)
+            self.right_splitter = QtWidgets.QSplitter(QtCore.Qt.Orientation.Vertical)
+            self.right_splitter.addWidget(self.viewer)
             self.results_stack = QtWidgets.QStackedWidget()
             self.results_stack.addWidget(self.results)
             self.results_stack.addWidget(self.sections)
-            right.addWidget(self.results_stack)
+            self.right_splitter.addWidget(self.results_stack)
             # The results area gets enough height for the Sections chart and its banners.
-            right.setSizes([480, 340])
-            root.addWidget(right)
-            root.setSizes([440, 880])
+            self.right_splitter.setSizes([480, 340])
+            self.root_splitter.addWidget(self.right_splitter)
+            # Keep the controls panel at its chosen width when the window is resized.
+            self.root_splitter.setStretchFactor(0, 0)
+            self.root_splitter.setStretchFactor(1, 1)
+            self.root_splitter.setSizes([440, 880])
 
             self.status = QtWidgets.QLabel("Ready")
             self.progress_bar = QtWidgets.QProgressBar()
@@ -147,6 +175,7 @@ if QtWidgets is not None:
             self.save_image_action.setEnabled(False)
             file_menu.addAction(self.open_action)
             file_menu.addAction(self.open_sample_action)
+            self.recent_menu = file_menu.addMenu("Open Recent")
             file_menu.addAction(self.reload_action)
             file_menu.addSeparator()
             file_menu.addAction(self.run_action)
@@ -154,6 +183,12 @@ if QtWidgets is not None:
             file_menu.addSeparator()
             file_menu.addAction(self.save_csv_action)
             file_menu.addAction(self.save_image_action)
+
+            view_menu = self.menuBar().addMenu("View")
+            self.toggle_controls_action = QtGui.QAction("Hide Controls", self)
+            self.toggle_controls_action.setShortcut(QtGui.QKeySequence("Ctrl+B"))
+            self.toggle_controls_action.triggered.connect(self.toggle_controls)
+            view_menu.addAction(self.toggle_controls_action)
 
             help_menu = self.menuBar().addMenu("Help")
             documentation_action = QtGui.QAction("Documentation", self)
@@ -169,6 +204,8 @@ if QtWidgets is not None:
             self.controls.component_selection_changed.connect(self.viewer.set_component_selection)
             self.controls.component_hovered.connect(self.viewer.set_highlighted_component)
             self.viewer.component_toggle_requested.connect(self.controls.toggle_component)
+            if hasattr(self.viewer, "controls_toggled"):
+                self.viewer.controls_toggled.connect(self.set_controls_visible)
             self.controls.error.connect(self._show_error)
             self.viewer.base_face_available.connect(self._set_base_face_available)
             self.viewer.newly_exposed_surface_available.connect(
@@ -256,6 +293,7 @@ if QtWidgets is not None:
             self.viewer.set_model(model)
             self.viewer.set_request(self._request)
             self.save_image_action.setEnabled(True)
+            self._record_recent_files(model)
             self.status.setText("Model loaded")
 
         @QtCore.Slot(list)
@@ -450,6 +488,7 @@ if QtWidgets is not None:
             idle = self.controller.state is OperationState.IDLE
             self.open_action.setEnabled(idle)
             self.open_sample_action.setEnabled(idle)
+            self.recent_menu.setEnabled(idle)
             self.reload_action.setEnabled(idle and self.controls.can_reload_model())
             self.run_action.setEnabled(idle)
             self.cancel_action.setEnabled(self.controller.state is OperationState.CALCULATING)
@@ -484,6 +523,168 @@ if QtWidgets is not None:
             panel = self.sections if self.controls.analysis_mode == "sections" else self.results
             if panel.can_save:
                 panel.choose_csv_path()
+
+        def toggle_controls(self) -> None:
+            self.set_controls_visible(not self._controls_visible)
+
+        @QtCore.Slot(bool)
+        def set_controls_visible(self, visible: bool) -> None:
+            visible = bool(visible)
+            changed = visible != self._controls_visible
+            if (
+                not visible
+                and self._controls_visible
+                and self.isVisible()
+                and self.controls.width() > 0
+            ):
+                self._controls_width = self.controls.width()
+            self._controls_visible = visible
+            self.controls.setVisible(visible)
+            if changed and visible and self.width() > 0:
+                right_width = max(self.width() - self._controls_width, 1)
+                self.root_splitter.setSizes([self._controls_width, right_width])
+            self.toggle_controls_action.setText("Hide Controls" if visible else "Show Controls")
+            if hasattr(self.viewer, "set_controls_visible"):
+                self.viewer.set_controls_visible(visible)
+
+        def _record_recent_files(self, model: ModelData) -> None:
+            try:
+                paths = self.controls.file_paths
+            except ValueError:
+                raw_parts = [part.strip() for part in str(model.path).split(";") if part.strip()]
+                paths = tuple(Path(part) for part in raw_parts)
+            if not paths:
+                return
+            normalized = tuple(path.expanduser().resolve() for path in paths)
+            self._recent_files = [
+                entry
+                for entry in self._recent_files
+                if tuple(path.expanduser().resolve() for path in entry) != normalized
+            ]
+            self._recent_files.insert(0, normalized)
+            del self._recent_files[MAX_RECENT_FILES:]
+            if normalized[0].parent.is_dir():
+                self.controls.last_directory = str(normalized[0].parent)
+            self._rebuild_recent_menu()
+            self._save_recent_settings()
+
+        def _rebuild_recent_menu(self) -> None:
+            self.recent_menu.clear()
+            if not self._recent_files:
+                empty = QtGui.QAction("(No recent files)", self)
+                empty.setEnabled(False)
+                self.recent_menu.addAction(empty)
+                return
+            for paths in self._recent_files:
+                label = paths[0].name if len(paths) == 1 else format_file_selection(paths)
+                action = QtGui.QAction(label, self)
+                action.setToolTip("\n".join(str(path) for path in paths))
+                action.triggered.connect(lambda _checked=False, p=paths: self._open_recent(p))
+                self.recent_menu.addAction(action)
+            self.recent_menu.addSeparator()
+            clear_action = QtGui.QAction("Clear Menu", self)
+            clear_action.triggered.connect(self.clear_recent_files)
+            self.recent_menu.addAction(clear_action)
+
+        def _open_recent(self, paths: tuple[Path, ...]) -> None:
+            missing = [path for path in paths if not path.exists()]
+            if missing:
+                self._recent_files = [entry for entry in self._recent_files if entry != paths]
+                self._rebuild_recent_menu()
+                self._save_recent_settings()
+                self._show_error(f"File does not exist: {missing[0]}")
+                return
+            self.load_dropped_files(paths)
+
+        def clear_recent_files(self) -> None:
+            self._recent_files.clear()
+            self._rebuild_recent_menu()
+            self._save_recent_settings()
+
+        def _restore_settings(self) -> None:
+            settings = self._settings
+            if settings is None:
+                return
+            geometry = settings.value("window/geometry")
+            if isinstance(geometry, QtCore.QByteArray) and not geometry.isEmpty():
+                self._has_saved_geometry = self.restoreGeometry(geometry)
+            root_state = settings.value("window/root_splitter")
+            if isinstance(root_state, QtCore.QByteArray) and not root_state.isEmpty():
+                self.root_splitter.restoreState(root_state)
+            saved_controls_width = settings.value("window/controls_width")
+            if saved_controls_width is not None:
+                try:
+                    width = int(saved_controls_width)
+                except (TypeError, ValueError):
+                    width = 0
+                if width > 0:
+                    self._controls_width = max(
+                        self.controls.minimumWidth(),
+                        min(width, self.controls.maximumWidth()),
+                    )
+            right_state = settings.value("window/right_splitter")
+            if isinstance(right_state, QtCore.QByteArray) and not right_state.isEmpty():
+                self.right_splitter.restoreState(right_state)
+            controls_visible = settings.value("window/controls_visible", True)
+            if isinstance(controls_visible, str):
+                controls_visible = controls_visible.lower() not in {"false", "0", "no"}
+            self.set_controls_visible(bool(controls_visible))
+            saved_input = settings.value("units/input_unit")
+            if isinstance(saved_input, str) and self.controls.input_unit.findText(saved_input) >= 0:
+                self.controls.input_unit.setCurrentText(saved_input)
+            saved_output = settings.value("units/output_unit")
+            if (
+                isinstance(saved_output, str)
+                and self.controls.output_unit.findText(saved_output) >= 0
+            ):
+                self.controls.output_unit.setCurrentText(saved_output)
+            last_dir = settings.value("files/last_directory")
+            if isinstance(last_dir, str) and last_dir:
+                self.controls.last_directory = last_dir
+            raw_recent = settings.value("files/recent")
+            if isinstance(raw_recent, str) and raw_recent:
+                try:
+                    decoded = json.loads(raw_recent)
+                except ValueError:
+                    decoded = []
+                if isinstance(decoded, list):
+                    loaded: list[tuple[Path, ...]] = []
+                    for item in decoded:
+                        if (
+                            isinstance(item, list)
+                            and item
+                            and all(isinstance(p, str) for p in item)
+                        ):
+                            loaded.append(tuple(Path(p) for p in item))
+                    self._recent_files = loaded[:MAX_RECENT_FILES]
+
+        def _save_recent_settings(self) -> None:
+            settings = self._settings
+            if settings is None:
+                return
+            payload = [[str(path) for path in entry] for entry in self._recent_files]
+            settings.setValue("files/recent", json.dumps(payload))
+            if self.controls.last_directory:
+                settings.setValue("files/last_directory", self.controls.last_directory)
+            settings.sync()
+
+        def _save_settings(self) -> None:
+            settings = self._settings
+            if settings is None:
+                return
+            settings.setValue("window/geometry", self.saveGeometry())
+            settings.setValue("window/root_splitter", self.root_splitter.saveState())
+            settings.setValue("window/right_splitter", self.right_splitter.saveState())
+            settings.setValue("window/controls_visible", self._controls_visible)
+            controls_width = (
+                self.controls.width()
+                if self._controls_visible and self.isVisible() and self.controls.width() > 0
+                else self._controls_width
+            )
+            settings.setValue("window/controls_width", controls_width)
+            settings.setValue("units/input_unit", self.controls.input_unit.currentText())
+            settings.setValue("units/output_unit", self.controls.output_unit.currentText())
+            self._save_recent_settings()
 
         def load_dropped_files(self, paths: tuple[Path, ...]) -> bool:
             if not paths or self.controller.state is not OperationState.IDLE:
@@ -633,6 +834,7 @@ if QtWidgets is not None:
                     self.status.setText("Stopping after the current sweep case before exit")
                 event.ignore()
                 return
+            self._save_settings()
             self._documentation_resources.close()
             event.accept()
 

@@ -111,6 +111,7 @@ class ModelViewer(QtWidgets.QWidget):
     newly_exposed_surface_available = QtCore.Signal(bool)
     # 1-based component index double-clicked in the view.
     component_toggle_requested = QtCore.Signal(int)
+    controls_toggled = QtCore.Signal(bool)
 
     def __init__(
         self,
@@ -402,6 +403,15 @@ class ModelViewer(QtWidgets.QWidget):
         row = FlowLayout(toolbar)
         row.setContentsMargins(8, 4, 8, 4)
         row.setSpacing(4)
+        self.controls_button = QtWidgets.QToolButton()
+        self.controls_button.setObjectName("viewButton")
+        self.controls_button.setText("Controls")
+        self.controls_button.setCheckable(True)
+        self.controls_button.setChecked(True)
+        self.controls_button.setToolTip("Show or hide the left controls panel (Ctrl+B).")
+        self.controls_button.toggled.connect(self.controls_toggled)
+        row.addWidget(self.controls_button)
+        row.addSpacing(8)
         label = QtWidgets.QLabel("View")
         label.setObjectName("viewerToolbarLabel")
         label.setToolTip(MOUSE_HINT)
@@ -432,12 +442,17 @@ class ModelViewer(QtWidgets.QWidget):
         self.auto_align_button.setToolTip(AUTO_ALIGN_TOOLTIP)
         row.addWidget(self.auto_align_button)
         row.addStretch()
-        self.save_image_button = QtWidgets.QPushButton("Save Image…")
+        self.save_image_button = QtWidgets.QPushButton("Save View…")
         self.save_image_button.setObjectName("viewerSaveButton")
         self.save_image_button.setToolTip("Save the current 3D view as a PNG image.")
         self.save_image_button.clicked.connect(self.choose_and_save_image)
         row.addWidget(self.save_image_button)
         return toolbar
+
+    def set_controls_visible(self, visible: bool) -> None:
+        """Keep the Controls toggle button in sync with the View menu."""
+        with QtCore.QSignalBlocker(self.controls_button):
+            self.controls_button.setChecked(visible)
 
     def _sync_toolbar(self) -> None:
         ready = (

@@ -865,3 +865,215 @@ def test_selecting_stale_section_uses_its_original_request_in_display(window, qt
     assert shown is not None
     assert shown.request is not None
     assert shown.request.mach == pytest.approx(1.5)
+
+
+# 7. Scientific base tolerance, controls toggle, recent files, settings, and chart scrubbing.
+
+
+def test_base_tolerance_formats_and_accepts_scientific_notation(qtbot) -> None:
+    panel = ControlPanel()
+    qtbot.addWidget(panel)
+    field = panel.base_tolerance
+    assert field.text() == "1e-6"
+
+    state, _, _ = field.validate("2.5e-5", 6)
+    assert state == QtGui.QValidator.State.Acceptable
+    assert field.valueFromText("2.5e-5") == pytest.approx(2.5e-5)
+    assert field.valueFromText("0.00001") == pytest.approx(1e-5)
+    assert field.validate("1e-", 3)[0] == QtGui.QValidator.State.Intermediate
+    assert field.validate("abc", 3)[0] == QtGui.QValidator.State.Invalid
+
+    field.setValue(1e-6)
+    field.stepBy(1)
+    assert field.value() == pytest.approx(2e-6)
+    field.stepBy(-1)
+    assert field.value() == pytest.approx(1e-6)
+    field.stepBy(-1)
+    assert field.value() == pytest.approx(9e-7)
+
+
+def test_save_buttons_have_distinct_labels_with_ellipses(qtbot) -> None:
+    from cadmetrics.gui.viewer import ModelViewer
+
+    class _StubActor:
+        prop = object()
+
+    class _StubPlotter(QtWidgets.QWidget):
+        def add_text(self, *args, **kwargs):
+            return _StubActor()
+
+        def __getattr__(self, _name: str):
+            return lambda *args, **kwargs: None
+
+    results = ResultsPanel()
+    sections = SectionsPanel()
+    viewer = ModelViewer(plotter_factory=lambda parent: _StubPlotter(parent))
+    for widget in (results, sections, viewer):
+        qtbot.addWidget(widget)
+    assert viewer.save_image_button.text() == "Save View…"
+    assert results.save_image_button.text() == "Save Chart…"
+    assert results.save_button.text() == "Save CSV…"
+    assert sections.save_image_button.text() == "Save Chart…"
+    assert sections.save_button.text() == "Save CSV…"
+
+
+def test_view_menu_and_controls_toggle_hide_and_restore_panel(window) -> None:
+    view_menu = window.menuBar().actions()[1]
+    assert view_menu.text() == "View"
+    assert window.toggle_controls_action.text() == "Hide Controls"
+    assert window.toggle_controls_action.shortcut() == QtGui.QKeySequence("Ctrl+B")
+    assert window.controls_visible is True
+
+    window.toggle_controls_action.trigger()
+    assert window.controls_visible is False
+    assert window.controls.isHidden() is True
+    assert window.toggle_controls_action.text() == "Show Controls"
+
+    window.toggle_controls_action.trigger()
+    assert window.controls_visible is True
+    assert window.controls.isHidden() is False
+    assert window.toggle_controls_action.text() == "Hide Controls"
+
+
+def test_settings_persist_layout_units_and_recent_files(qtbot, monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(pyside_app, "ModelViewer", _FakeViewer)
+    errors = []
+    monkeypatch.setattr(QtWidgets.QMessageBox, "critical", lambda _p, _t, msg: errors.append(msg))
+    ini = tmp_path / "prefs.ini"
+    model_a = tmp_path / "alpha.stl"
+    model_b = tmp_path / "beta.stl"
+    model_a.write_bytes(CUBE.read_bytes())
+    model_b.write_bytes(CUBE.read_bytes())
+
+    first = pyside_app.MainWindow(
+        settings=QtCore.QSettings(str(ini), QtCore.QSettings.Format.IniFormat)
+    )
+    qtbot.addWidget(first)
+    first.resize(1200, 760)
+    first.controls.input_unit.setCurrentText("mm")
+    first.controls.output_unit.setCurrentText("cm")
+    first.set_controls_visible(False)
+    first.controls.set_file_paths((model_a,))
+    first._on_model_loaded(_model(model_a))
+    first.controls.set_file_paths((model_b,))
+    first._on_model_loaded(_model(model_b))
+    first.close()
+
+    second = pyside_app.MainWindow(
+        settings=QtCore.QSettings(str(ini), QtCore.QSettings.Format.IniFormat)
+    )
+    qtbot.addWidget(second)
+    assert second.has_saved_geometry is True
+    assert second.controls.input_unit.currentText() == "mm"
+    assert second.controls.output_unit.currentText() == "cm"
+    assert second.controls_visible is False
+    assert second.controls.last_directory == str(tmp_path.resolve())
+    assert [entry[0].name for entry in second.recent_files] == ["beta.stl", "alpha.stl"]
+    recent_labels = [a.text() for a in second.recent_menu.actions() if not a.isSeparator()]
+    assert recent_labels == ["beta.stl", "alpha.stl", "Clear Menu"]
+
+    # Clicking a recent entry loads it; clicking a missing entry drops it and shows an error.
+    loaded = []
+    monkeypatch.setattr(second, "load_dropped_files", lambda paths: loaded.append(paths) or True)
+    second.recent_menu.actions()[0].trigger()
+    assert loaded == [(model_b.resolve(),)]
+
+    model_a.unlink()
+    second.recent_menu.actions()[1].trigger()
+    assert errors and "does not exist" in errors[-1]
+    assert [entry[0].name for entry in second.recent_files] == ["beta.stl"]
+
+    second.clear_recent_files()
+    assert second.recent_files == ()
+    assert [a.text() for a in second.recent_menu.actions()] == ["(No recent files)"]
+
+
+def test_settings_preserve_default_and_saved_controls_width(
+    qtbot, monkeypatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(pyside_app, "ModelViewer", _FakeViewer)
+    ini = tmp_path / "splitter.ini"
+
+    first = pyside_app.MainWindow(
+        settings=QtCore.QSettings(str(ini), QtCore.QSettings.Format.IniFormat)
+    )
+    qtbot.addWidget(first)
+    first.resize(1320, 820)
+    first.show()
+    qtbot.waitExposed(first)
+    # Empty QSettings must keep the 440/880 initial split instead of stretching to 540px.
+    assert first.controls.width() == pytest.approx(440, abs=10)
+
+    first.root_splitter.setSizes([475, 845])
+    qtbot.waitUntil(lambda: abs(first.controls.width() - 475) <= 10, timeout=2000)
+    saved_width = first.controls.width()
+    first.close()
+
+    second = pyside_app.MainWindow(
+        settings=QtCore.QSettings(str(ini), QtCore.QSettings.Format.IniFormat)
+    )
+    qtbot.addWidget(second)
+    # Offscreen Qt's default screen is 800px wide, so resize back to 1320px after restoreGeometry.
+    second.resize(1320, 820)
+    second.show()
+    qtbot.waitExposed(second)
+    assert second.controls.width() == pytest.approx(saved_width, abs=10)
+
+    # Closing while controls are hidden still remembers the previous width on re-show.
+    second.set_controls_visible(False)
+    second.close()
+
+    third = pyside_app.MainWindow(
+        settings=QtCore.QSettings(str(ini), QtCore.QSettings.Format.IniFormat)
+    )
+    qtbot.addWidget(third)
+    third.resize(1320, 820)
+    third.show()
+    qtbot.waitExposed(third)
+    assert third.controls_visible is False
+    third.set_controls_visible(True)
+    qtbot.waitUntil(lambda: third.controls.width() > 0, timeout=2000)
+    assert third.controls.width() == pytest.approx(saved_width, abs=10)
+
+
+def test_sections_chart_supports_drag_scrubbing_along_x(qtbot) -> None:
+    panel = _sections_panel(qtbot)
+    chart = panel.chart
+    chart.grab()
+    points = chart.data.series[0].points
+    first_x = chart._map(points[1]).x()
+    later_x = chart._map(points[8]).x()
+    mid_y = chart._plot.center().y()
+
+    press = QtGui.QMouseEvent(
+        QtCore.QEvent.Type.MouseButtonPress,
+        QtCore.QPointF(first_x, mid_y),
+        chart.mapToGlobal(QtCore.QPointF(first_x, mid_y)),
+        QtCore.Qt.MouseButton.LeftButton,
+        QtCore.Qt.MouseButton.LeftButton,
+        QtCore.Qt.KeyboardModifier.NoModifier,
+    )
+    chart.mousePressEvent(press)
+    assert panel.selected_row() is panel.rows[points[1].row]
+
+    drag = QtGui.QMouseEvent(
+        QtCore.QEvent.Type.MouseMove,
+        QtCore.QPointF(later_x, mid_y),
+        chart.mapToGlobal(QtCore.QPointF(later_x, mid_y)),
+        QtCore.Qt.MouseButton.NoButton,
+        QtCore.Qt.MouseButton.LeftButton,
+        QtCore.Qt.KeyboardModifier.NoModifier,
+    )
+    chart.mouseMoveEvent(drag)
+    assert panel.selected_row() is panel.rows[points[8].row]
+
+    release = QtGui.QMouseEvent(
+        QtCore.QEvent.Type.MouseButtonRelease,
+        QtCore.QPointF(later_x, mid_y),
+        chart.mapToGlobal(QtCore.QPointF(later_x, mid_y)),
+        QtCore.Qt.MouseButton.LeftButton,
+        QtCore.Qt.MouseButton.NoButton,
+        QtCore.Qt.KeyboardModifier.NoModifier,
+    )
+    chart.mouseReleaseEvent(release)
+    assert chart._scrub_series is None
