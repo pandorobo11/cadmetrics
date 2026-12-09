@@ -933,6 +933,72 @@ def test_view_menu_and_controls_toggle_hide_and_restore_panel(window) -> None:
     assert window.controls_visible is True
     assert window.controls.isHidden() is False
     assert window.toggle_controls_action.text() == "Hide Controls"
+    assert window.root_splitter.isCollapsible(0) is False
+    assert window.root_splitter.isCollapsible(1) is False
+
+    # Triggering Run while controls are hidden and Run is blocked reveals the panel.
+    window.set_controls_visible(False)
+    assert not window.controls.run_button.isEnabled()
+    window.run_action.trigger()
+    assert window.controls_visible is True
+
+
+def test_base_tolerance_key_editing_preserves_value_on_invalid_input(qtbot) -> None:
+    panel = ControlPanel()
+    qtbot.addWidget(panel)
+    panel._section_toggles["Advanced"].setChecked(True)
+    panel.show()
+    qtbot.waitExposed(panel)
+    field = panel.base_tolerance
+    editor = field.lineEdit()
+
+    def type_and_commit(text: str) -> tuple[float, str]:
+        field.setFocus()
+        editor.selectAll()
+        qtbot.keyClicks(editor, text)
+        qtbot.keyClick(editor, QtCore.Qt.Key.Key_Return)
+        return field.value(), editor.text()
+
+    # Out-of-range or incomplete exponent must not commit an intermediate prefix like 0.1 or 1.
+    value, shown = type_and_commit("1e-13")
+    assert value == pytest.approx(1e-6)
+    assert shown == "1e-6"
+
+    value, shown = type_and_commit("1e-")
+    assert value == pytest.approx(1e-6)
+    assert shown == "1e-6"
+
+    # Focus loss on invalid text also reverts to the value before editing.
+    panel.activateWindow()
+    field.setFocus()
+    qtbot.waitUntil(field.hasFocus, timeout=2000)
+    editor.selectAll()
+    qtbot.keyClicks(editor, "1e-13")
+    panel.file_edit.setFocus()
+    qtbot.waitUntil(lambda: not field.hasFocus(), timeout=2000)
+    assert field.value() == pytest.approx(1e-6)
+    assert editor.text() == "1e-6"
+
+    # Typing a leading decimal character by character works just like pasting.
+    value, shown = type_and_commit(".0002")
+    assert value == pytest.approx(0.0002)
+    assert shown == "0.0002"
+
+    # Pressing Return twice keeps full precision instead of re-rounding the display string.
+    value, shown = type_and_commit("0.123456789")
+    assert value == pytest.approx(0.123456789)
+    assert shown == "0.123456789"
+    qtbot.keyClick(editor, QtCore.Qt.Key.Key_Return)
+    assert field.value() == pytest.approx(0.123456789)
+
+    # Pressing Up on an incomplete entry does not clobber the user's typing.
+    field.setValue(1e-6)
+    field.setFocus()
+    editor.selectAll()
+    qtbot.keyClicks(editor, "5e-")
+    qtbot.keyClick(editor, QtCore.Qt.Key.Key_Up)
+    assert editor.text() == "5e-"
+    assert field.value() == pytest.approx(1e-6)
 
 
 def test_settings_persist_layout_units_and_recent_files(qtbot, monkeypatch, tmp_path: Path) -> None:
@@ -964,10 +1030,12 @@ def test_settings_persist_layout_units_and_recent_files(qtbot, monkeypatch, tmp_
     )
     qtbot.addWidget(second)
     assert second.has_saved_geometry is True
-    assert second.controls.input_unit.currentText() == "mm"
+    # Input unit is model-specific and always starts at "auto"; only output_unit persists.
+    assert second.controls.input_unit.currentText() == "auto"
     assert second.controls.output_unit.currentText() == "cm"
     assert second.controls_visible is False
     assert second.controls.last_directory == str(tmp_path.resolve())
+    assert second.recent_menu.toolTipsVisible() is True
     assert [entry[0].name for entry in second.recent_files] == ["beta.stl", "alpha.stl"]
     recent_labels = [a.text() for a in second.recent_menu.actions() if not a.isSeparator()]
     assert recent_labels == ["beta.stl", "alpha.stl", "Clear Menu"]
@@ -986,6 +1054,53 @@ def test_settings_persist_layout_units_and_recent_files(qtbot, monkeypatch, tmp_
     second.clear_recent_files()
     assert second.recent_files == ()
     assert [a.text() for a in second.recent_menu.actions()] == ["(No recent files)"]
+
+
+def test_recent_menu_escapes_ampersands_disambiguates_names_and_preserves_across_windows(
+    qtbot, monkeypatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(pyside_app, "ModelViewer", _FakeViewer)
+    ini = tmp_path / "multi.ini"
+    dir_a = tmp_path / "proj_a"
+    dir_b = tmp_path / "proj_b"
+    dir_a.mkdir()
+    dir_b.mkdir()
+    part_a = dir_a / "wing.stl"
+    part_b = dir_b / "wing.stl"
+    rd_file = dir_a / "R&D.stl"
+    for path in (part_a, part_b, rd_file):
+        path.write_bytes(CUBE.read_bytes())
+
+    first = pyside_app.MainWindow(
+        settings=QtCore.QSettings(str(ini), QtCore.QSettings.Format.IniFormat)
+    )
+    second = pyside_app.MainWindow(
+        settings=QtCore.QSettings(str(ini), QtCore.QSettings.Format.IniFormat)
+    )
+    qtbot.addWidget(first)
+    qtbot.addWidget(second)
+
+    # Opening in window 2 and then closing idle window 1 must not erase window 2's recent files.
+    for path in (part_a, part_b, rd_file):
+        second.controls.set_file_paths((path,))
+        second._on_model_loaded(_model(path))
+    first.close()
+
+    reopened = pyside_app.MainWindow(
+        settings=QtCore.QSettings(str(ini), QtCore.QSettings.Format.IniFormat)
+    )
+    qtbot.addWidget(reopened)
+    labels = [a.text() for a in reopened.recent_menu.actions() if not a.isSeparator()]
+    assert labels == ["R&&D.stl", "wing.stl — proj_b", "wing.stl — proj_a", "Clear Menu"]
+
+    # Loading a bundled sample does not overwrite the user's last_directory.
+    from cadmetrics.samples import samples_dir
+
+    sample = next(samples_dir().rglob("*.step"))
+    reopened.controls.last_directory = str(dir_a.resolve())
+    reopened.controls.set_file_paths((sample,))
+    reopened._on_model_loaded(_model(sample))
+    assert reopened.controls.last_directory == str(dir_a.resolve())
 
 
 def test_settings_preserve_default_and_saved_controls_width(
@@ -1082,6 +1197,127 @@ def test_sections_chart_supports_drag_scrubbing_along_x(qtbot) -> None:
         QtCore.QEvent.Type.MouseButtonRelease,
         QtCore.QPointF(later_x, mid_y),
         chart.mapToGlobal(QtCore.QPointF(later_x, mid_y)),
+        QtCore.Qt.MouseButton.LeftButton,
+        QtCore.Qt.MouseButton.NoButton,
+        QtCore.Qt.KeyboardModifier.NoModifier,
+    )
+    chart.mouseReleaseEvent(release)
+    assert chart._scrub_series is None
+
+
+def test_sections_chart_multiseries_drag_picks_nearest_curve(qtbot) -> None:
+    from cadmetrics.sections import CrossSectionResult, SectionSeries
+
+    model = _model(CUBE)
+    xs = np.linspace(0.0, 1.0, 6)
+    areas_a = np.full_like(xs, 1.0)
+    areas_b = np.full_like(xs, 4.0)
+    flags = np.zeros(xs.shape, dtype=bool)
+    series_a = SectionSeries(
+        theta_deg=0.0, weight=0.5, x=xs, area=areas_a, open_flags=flags, elapsed_sec=0.01
+    )
+    series_b = SectionSeries(
+        theta_deg=90.0, weight=0.5, x=xs, area=areas_b, open_flags=flags, elapsed_sec=0.01
+    )
+    result = CrossSectionResult(
+        model=model,
+        mach=1.5,
+        alpha_deg=0.0,
+        beta_deg=0.0,
+        section_count=6,
+        theta_count=2,
+        symmetric=False,
+        series=(series_a, series_b),
+        warnings=(),
+        elapsed_sec=0.02,
+    )
+    panel = SectionsPanel()
+    qtbot.addWidget(panel)
+    panel.resize(700, 360)
+    panel.set_result(result)
+    chart = panel.chart
+    chart.grab()
+
+    # Select a point on curve A (theta = 0 deg), then press midway between samples on curve B.
+    panel.select_row(0)
+    assert panel.selected_row().theta_deg == pytest.approx(0.0)
+    pts_b = chart.data.series[1].points
+    mid_b = (chart._map(pts_b[1]) + chart._map(pts_b[2])) / 2.0
+    assert chart.point_at(mid_b) is None
+
+    press = QtGui.QMouseEvent(
+        QtCore.QEvent.Type.MouseButtonPress,
+        mid_b,
+        chart.mapToGlobal(mid_b),
+        QtCore.Qt.MouseButton.LeftButton,
+        QtCore.Qt.MouseButton.LeftButton,
+        QtCore.Qt.KeyboardModifier.NoModifier,
+    )
+    chart.mousePressEvent(press)
+    assert panel.selected_row().theta_deg == pytest.approx(90.0)
+
+    target_b = chart._map(pts_b[4])
+    drag = QtGui.QMouseEvent(
+        QtCore.QEvent.Type.MouseMove,
+        QtCore.QPointF(target_b.x(), mid_b.y()),
+        chart.mapToGlobal(QtCore.QPointF(target_b.x(), mid_b.y())),
+        QtCore.Qt.MouseButton.NoButton,
+        QtCore.Qt.MouseButton.LeftButton,
+        QtCore.Qt.KeyboardModifier.NoModifier,
+    )
+    chart.mouseMoveEvent(drag)
+    assert panel.selected_row() is panel.rows[pts_b[4].row]
+
+    release = QtGui.QMouseEvent(
+        QtCore.QEvent.Type.MouseButtonRelease,
+        target_b,
+        chart.mapToGlobal(target_b),
+        QtCore.Qt.MouseButton.LeftButton,
+        QtCore.Qt.MouseButton.NoButton,
+        QtCore.Qt.KeyboardModifier.NoModifier,
+    )
+    chart.mouseReleaseEvent(release)
+    assert chart._scrub_series is None
+
+
+def test_results_chart_supports_drag_scrubbing_from_a_point(qtbot) -> None:
+    panel = ResultsPanel()
+    qtbot.addWidget(panel)
+    panel.resize(700, 360)
+    panel.set_rows([_row(alpha=float(a), area=1.0 + a / 30.0) for a in (0, 15, 30, 45, 60)])
+    panel.chart_view_button.click()
+    chart = panel.chart
+    chart.grab()
+    points = chart.data.series[0].points
+    start = chart._map(points[1])
+    end = chart._map(points[4])
+
+    press = QtGui.QMouseEvent(
+        QtCore.QEvent.Type.MouseButtonPress,
+        start,
+        chart.mapToGlobal(start),
+        QtCore.Qt.MouseButton.LeftButton,
+        QtCore.Qt.MouseButton.LeftButton,
+        QtCore.Qt.KeyboardModifier.NoModifier,
+    )
+    chart.mousePressEvent(press)
+    assert panel.selected_row() is panel.rows[points[1].row]
+
+    drag = QtGui.QMouseEvent(
+        QtCore.QEvent.Type.MouseMove,
+        QtCore.QPointF(end.x(), start.y()),
+        chart.mapToGlobal(QtCore.QPointF(end.x(), start.y())),
+        QtCore.Qt.MouseButton.NoButton,
+        QtCore.Qt.MouseButton.LeftButton,
+        QtCore.Qt.KeyboardModifier.NoModifier,
+    )
+    chart.mouseMoveEvent(drag)
+    assert panel.selected_row() is panel.rows[points[4].row]
+
+    release = QtGui.QMouseEvent(
+        QtCore.QEvent.Type.MouseButtonRelease,
+        end,
+        chart.mapToGlobal(end),
         QtCore.Qt.MouseButton.LeftButton,
         QtCore.Qt.MouseButton.NoButton,
         QtCore.Qt.KeyboardModifier.NoModifier,

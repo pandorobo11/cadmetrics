@@ -675,6 +675,38 @@ class ResultsChart(QtWidgets.QWidget):
         """Series index to scrub when clicking empty plot space; None by default."""
         return None
 
+    def _nearest_series_at(self, position: QtCore.QPointF) -> int | None:
+        """Index of the series whose plotted polyline is closest to ``position``."""
+        px, py = position.x(), position.y()
+        selected_found = self._point_for_row(self._selected)
+        selected_series = selected_found[0] if selected_found is not None else None
+        best: tuple[float, int, int] | None = None
+        for index, series in enumerate(self._data.series):
+            mapped = [self._map(point) for point in series.points if point.row >= 0]
+            if not mapped:
+                continue
+            if len(mapped) == 1:
+                dist_sq = (px - mapped[0].x()) ** 2 + (py - mapped[0].y()) ** 2
+            else:
+                dist_sq = float("inf")
+                for a, b in zip(mapped, mapped[1:], strict=False):
+                    dx = b.x() - a.x()
+                    dy = b.y() - a.y()
+                    len_sq = dx * dx + dy * dy
+                    if len_sq <= 0.0:
+                        t = 0.0
+                    else:
+                        t = max(0.0, min(1.0, ((px - a.x()) * dx + (py - a.y()) * dy) / len_sq))
+                    proj_x = a.x() + t * dx
+                    proj_y = a.y() + t * dy
+                    seg_sq = (px - proj_x) ** 2 + (py - proj_y) ** 2
+                    if seg_sq < dist_sq:
+                        dist_sq = seg_sq
+            candidate = (dist_sq, 0 if index == selected_series else 1, index)
+            if best is None or candidate < best:
+                best = candidate
+        return best[2] if best is not None else None
+
     def _nearest_x_point(self, position: QtCore.QPointF, series_index: int) -> ChartPoint | None:
         if not 0 <= series_index < len(self._data.series):
             return None

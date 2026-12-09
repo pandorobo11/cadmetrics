@@ -515,8 +515,7 @@ class SectionsChart(ResultsChart):
             return None
         if len(self._data.series) == 1:
             return 0
-        found = self._point_for_row(self._selected)
-        return found[0] if found is not None else 0
+        return self._nearest_series_at(position)
 
     def point_at(self, position: QtCore.QPointF) -> ChartPoint | None:
         if self._quantity != TERMS:

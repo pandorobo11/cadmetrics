@@ -87,15 +87,20 @@ class FlexibleDoubleSpinBox(QtWidgets.QDoubleSpinBox):
         super().wheelEvent(event)
 
 
-_SCIENTIFIC_PARTIAL_RE = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)?(?:[eE][+-]?\d*)?$")
+_SCIENTIFIC_PARTIAL_RE = re.compile(r"^[+-]?(?:(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d*)?|\.)?$")
 _EXPONENT_ZERO_RE = re.compile(r"e([+-])0+(\d)")
 
 
 class ScientificDoubleSpinBox(FlexibleDoubleSpinBox):
     """Decimal field that formats small magnitudes like ``1e-6`` and accepts ``e`` notation."""
 
+    def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
+        super().__init__(parent)
+        # Commit only on Return or focus loss so typing "1e-13" or "1e-" never commits a prefix.
+        self.setKeyboardTracking(False)
+
     def textFromValue(self, value: float) -> str:  # noqa: N802
-        text = f"{value:.6g}"
+        text = f"{value:.12g}"
         return _EXPONENT_ZERO_RE.sub(r"e\1\2", text)
 
     def valueFromText(self, text: str) -> float:  # noqa: N802
@@ -108,6 +113,8 @@ class ScientificDoubleSpinBox(FlexibleDoubleSpinBox):
         self, text: str, pos: int
     ) -> tuple[QtGui.QValidator.State, str, int]:
         stripped = text.strip()
+        if stripped.startswith("-") and self.minimum() >= 0.0:
+            return QtGui.QValidator.State.Invalid, text, pos
         if not _SCIENTIFIC_PARTIAL_RE.match(stripped):
             return QtGui.QValidator.State.Invalid, text, pos
         try:
@@ -126,6 +133,12 @@ class ScientificDoubleSpinBox(FlexibleDoubleSpinBox):
     def stepBy(self, steps: int) -> None:  # noqa: N802
         if not steps:
             return
+        editor = self.lineEdit()
+        if editor is not None:
+            state, _, _ = self.validate(editor.text(), 0)
+            if state != QtGui.QValidator.State.Acceptable:
+                return
+            self.interpretText()
         value = self.value()
         direction = 1 if steps > 0 else -1
         for _ in range(abs(steps)):
@@ -136,7 +149,10 @@ class ScientificDoubleSpinBox(FlexibleDoubleSpinBox):
                 decade = 10.0**exponent
                 if direction < 0 and math.isclose(value, decade, rel_tol=1e-9):
                     decade = 10.0 ** (exponent - 1)
-            value = max(self.minimum(), min(self.maximum(), round(value + direction * decade, 15)))
+            stepped = value + direction * decade
+            # Round to 12 significant digits so decade steps stay free of binary float noise.
+            stepped = float(f"{stepped:.12g}")
+            value = max(self.minimum(), min(self.maximum(), stepped))
         self.setValue(value)
 
 

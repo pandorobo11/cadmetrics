@@ -130,7 +130,10 @@ if QtWidgets is not None:
             # The results area gets enough height for the Sections chart and its banners.
             self.right_splitter.setSizes([480, 340])
             self.root_splitter.addWidget(self.right_splitter)
-            # Keep the controls panel at its chosen width when the window is resized.
+            # Keep the controls panel at its chosen width when the window is resized,
+            # and keep hide/show controlled exclusively by the Controls toggle / View menu.
+            self.root_splitter.setCollapsible(0, False)
+            self.root_splitter.setCollapsible(1, False)
             self.root_splitter.setStretchFactor(0, 0)
             self.root_splitter.setStretchFactor(1, 1)
             self.root_splitter.setSizes([440, 880])
@@ -176,6 +179,7 @@ if QtWidgets is not None:
             file_menu.addAction(self.open_action)
             file_menu.addAction(self.open_sample_action)
             self.recent_menu = file_menu.addMenu("Open Recent")
+            self.recent_menu.setToolTipsVisible(True)
             file_menu.addAction(self.reload_action)
             file_menu.addSeparator()
             file_menu.addAction(self.run_action)
@@ -518,6 +522,9 @@ if QtWidgets is not None:
         def _run_sweep(self) -> None:
             if self.controls.run_button.isEnabled():
                 self.controls.run_button.click()
+            elif self.controller.state is OperationState.IDLE and not self._controls_visible:
+                # Reveal the hidden panel so the user can see why Run is blocked.
+                self.set_controls_visible(True)
 
         def _save_csv(self) -> None:
             panel = self.sections if self.controls.analysis_mode == "sections" else self.results
@@ -556,14 +563,13 @@ if QtWidgets is not None:
             if not paths:
                 return
             normalized = tuple(path.expanduser().resolve() for path in paths)
-            self._recent_files = [
-                entry
-                for entry in self._recent_files
-                if tuple(path.expanduser().resolve() for path in entry) != normalized
-            ]
+            # Refresh from shared settings first so concurrent windows do not overwrite each other.
+            if self._settings is not None:
+                self._recent_files = self._load_recent_files_from_settings()
+            self._recent_files = [entry for entry in self._recent_files if entry != normalized]
             self._recent_files.insert(0, normalized)
             del self._recent_files[MAX_RECENT_FILES:]
-            if normalized[0].parent.is_dir():
+            if normalized[0].parent.is_dir() and not _is_inside_samples(normalized[0]):
                 self.controls.last_directory = str(normalized[0].parent)
             self._rebuild_recent_menu()
             self._save_recent_settings()
@@ -575,9 +581,17 @@ if QtWidgets is not None:
                 empty.setEnabled(False)
                 self.recent_menu.addAction(empty)
                 return
-            for paths in self._recent_files:
-                label = paths[0].name if len(paths) == 1 else format_file_selection(paths)
-                action = QtGui.QAction(label, self)
+            base_labels = [
+                paths[0].name if len(paths) == 1 else format_file_selection(paths)
+                for paths in self._recent_files
+            ]
+            counts: dict[str, int] = {}
+            for base in base_labels:
+                counts[base] = counts.get(base, 0) + 1
+            for paths, base in zip(self._recent_files, base_labels, strict=True):
+                parent_name = paths[0].parent.name
+                label = f"{base} — {parent_name}" if counts[base] > 1 and parent_name else base
+                action = QtGui.QAction(label.replace("&", "&&"), self)
                 action.setToolTip("\n".join(str(path) for path in paths))
                 action.triggered.connect(lambda _checked=False, p=paths: self._open_recent(p))
                 self.recent_menu.addAction(action)
@@ -589,6 +603,8 @@ if QtWidgets is not None:
         def _open_recent(self, paths: tuple[Path, ...]) -> None:
             missing = [path for path in paths if not path.exists()]
             if missing:
+                if self._settings is not None:
+                    self._recent_files = self._load_recent_files_from_settings()
                 self._recent_files = [entry for entry in self._recent_files if entry != paths]
                 self._rebuild_recent_menu()
                 self._save_recent_settings()
@@ -600,6 +616,26 @@ if QtWidgets is not None:
             self._recent_files.clear()
             self._rebuild_recent_menu()
             self._save_recent_settings()
+
+        def _load_recent_files_from_settings(self) -> list[tuple[Path, ...]]:
+            settings = self._settings
+            if settings is None:
+                return []
+            settings.sync()
+            raw_recent = settings.value("files/recent")
+            if not isinstance(raw_recent, str) or not raw_recent:
+                return []
+            try:
+                decoded = json.loads(raw_recent)
+            except ValueError:
+                return []
+            if not isinstance(decoded, list):
+                return []
+            loaded: list[tuple[Path, ...]] = []
+            for item in decoded:
+                if isinstance(item, list) and item and all(isinstance(p, str) for p in item):
+                    loaded.append(tuple(Path(p) for p in item))
+            return loaded[:MAX_RECENT_FILES]
 
         def _restore_settings(self) -> None:
             settings = self._settings
@@ -629,9 +665,8 @@ if QtWidgets is not None:
             if isinstance(controls_visible, str):
                 controls_visible = controls_visible.lower() not in {"false", "0", "no"}
             self.set_controls_visible(bool(controls_visible))
-            saved_input = settings.value("units/input_unit")
-            if isinstance(saved_input, str) and self.controls.input_unit.findText(saved_input) >= 0:
-                self.controls.input_unit.setCurrentText(saved_input)
+            # Only output_unit is a user display preference; input_unit always starts at "auto"
+            # so a previous STL override never silently rescales a later STEP file.
             saved_output = settings.value("units/output_unit")
             if (
                 isinstance(saved_output, str)
@@ -641,22 +676,7 @@ if QtWidgets is not None:
             last_dir = settings.value("files/last_directory")
             if isinstance(last_dir, str) and last_dir:
                 self.controls.last_directory = last_dir
-            raw_recent = settings.value("files/recent")
-            if isinstance(raw_recent, str) and raw_recent:
-                try:
-                    decoded = json.loads(raw_recent)
-                except ValueError:
-                    decoded = []
-                if isinstance(decoded, list):
-                    loaded: list[tuple[Path, ...]] = []
-                    for item in decoded:
-                        if (
-                            isinstance(item, list)
-                            and item
-                            and all(isinstance(p, str) for p in item)
-                        ):
-                            loaded.append(tuple(Path(p) for p in item))
-                    self._recent_files = loaded[:MAX_RECENT_FILES]
+            self._recent_files = self._load_recent_files_from_settings()
 
         def _save_recent_settings(self) -> None:
             settings = self._settings
@@ -682,9 +702,10 @@ if QtWidgets is not None:
                 else self._controls_width
             )
             settings.setValue("window/controls_width", controls_width)
-            settings.setValue("units/input_unit", self.controls.input_unit.currentText())
             settings.setValue("units/output_unit", self.controls.output_unit.currentText())
-            self._save_recent_settings()
+            if self.controls.last_directory:
+                settings.setValue("files/last_directory", self.controls.last_directory)
+            settings.sync()
 
         def load_dropped_files(self, paths: tuple[Path, ...]) -> bool:
             if not paths or self.controller.state is not OperationState.IDLE:
@@ -854,6 +875,13 @@ if QtWidgets is not None:
 
     def _request_paths(request: CalculationRequest) -> tuple[Path, ...]:
         return request.file if isinstance(request.file, tuple) else (request.file,)
+
+    def _is_inside_samples(path: Path) -> bool:
+        try:
+            root = samples_dir().resolve()
+        except FileNotFoundError:
+            return False
+        return path.is_relative_to(root)
 
     def _dropped_model_paths(mime_data: QtCore.QMimeData | None) -> tuple[Path, ...]:
         if mime_data is None or not mime_data.hasUrls():

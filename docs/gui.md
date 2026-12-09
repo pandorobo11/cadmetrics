@@ -39,8 +39,8 @@ cadmetrics-gui
 Click a section title to open or close it. To give the 3D view and results the full window width,
 click `Controls` above the view or choose `View` > `Hide Controls` (⌘B / Ctrl+B).
 
-Window size, panel split, preferred units, last directory, and recent files are remembered across
-launches.
+Window size, panel split, preferred output unit, last directory, and recent files are remembered
+across launches.
 
 ## Basic workflow
 
@@ -157,7 +157,7 @@ value of the other angle becomes one line.
 
 - Point at a point to see its values. Click it to select that row, just like in the table.
 - After clicking the chart, use the `Left` / `Right` arrow keys to step along the selected line,
-  or drag across a curve to scrub smoothly through points.
+  or drag from a point along a curve to scrub smoothly through points.
 - Up to 8 lines get their own colors and a legend. With 9 to 24 lines, the lines go from light to
   dark blue in value order.
 - Unit-vector results, a single direction, and sweeps with more than 24 lines cannot be charted;
@@ -179,7 +179,7 @@ distribution for area-rule studies instead of projected area. The `Attitude` set
 replaced by `Sections`, `Mach`, `Alpha`, `Beta`, and `Roll angles`, `Run Sweep` becomes `Run Sections`, and the
 results area shows the section chart and table. The chart plots the section `Area` or its
 `Slope` against x, or the wave drag by `Terms` or, above Mach 1, by `Roll angles`. `Roll angle`
-shows all roll angles or one of them. click a point or row—or drag along the `Area` / `Slope` curve, or use the `Left` / `Right` arrow
+shows all roll angles or one of them. Click a point or row—or drag along the `Area` / `Slope` curve, or use the `Left` / `Right` arrow
 keys—to move the cutting plane and section outline in the 3D view. Each calculation keeps its own
 results when you switch.
 The section table supports column sorting and copies values and rows the same way as the
