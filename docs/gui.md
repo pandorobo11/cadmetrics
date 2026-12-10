@@ -30,12 +30,17 @@ cadmetrics-gui
     - `Advanced`: axis map and mesh settings
     - `Model Details`: a summary of the loaded model
 - **Bottom of the left panel**: the loaded model's name, `Run Sweep`, and `Cancel`
-- **3D view** (right): the model, with view buttons above it
+- **3D view** (right): the model, with `Controls`, view preset, `Fit`, `Auto-align`, and
+  `Save View…` buttons above it
 - **Results** (below the 3D view): the result table or chart
 - **Status bar** (bottom): progress and messages
 
 `Components`, `Shape Display`, `Advanced`, and `Model Details` are collapsed until you need them.
-Click a section title to open or close it.
+Click a section title to open or close it. To give the 3D view and results the full window width,
+click `Controls` above the view or choose `View` > `Hide Controls` (⌘B / Ctrl+B).
+
+Window size, panel split, preferred output unit, last directory, and recent files are remembered
+across launches.
 
 ## Basic workflow
 
@@ -44,7 +49,7 @@ Click a section title to open or close it.
 3. Choose the attitude mode and enter the angles.
 4. Click `Run Sweep` (⌘R / Ctrl+R).
 5. Click a row in the results to see that direction in the 3D view.
-6. Click `Save CSV` (⌘S / Ctrl+S) to save the results.
+6. Click `Save CSV…` (⌘S / Ctrl+S) to save the results.
 
 ## Open a model
 
@@ -52,11 +57,15 @@ Any of these opens a model:
 
 - click `Browse`
 - choose `File` > `Open…` (⌘O / Ctrl+O)
+- choose `File` > `Open Recent` to reopen a recently loaded model
 - drag files onto the window
 - type a path in the `File` field and press Enter
 
 To try cadmetrics on a sample model, choose `File` > `Open Sample…`. The file dialog opens in the
 folder of [sample models](samples.md).
+
+If you edit and overwrite the CAD file on disk, running a calculation or choosing `File` > `Reload`
+(⇧⌘R / Ctrl+Shift+R) automatically reads the updated file from disk.
 
 The model appears in the 3D view as soon as it loads. To open several files as one model, select
 them together. They must all be STL or all be STEP (see
@@ -71,6 +80,10 @@ After a file opens, the `File` field shows only its name. Hover over it to see t
 - `Output unit`: the unit for all results, the overlay, and CSV files.
 
 STL files do not store a unit. If yours was exported in millimeters, choose `mm`.
+
+After a model is loaded, changing `Input unit` or `Output unit` shows an `Apply & Reload` button
+in `Setup` so you can reload the 3D view and model metrics right away, or wait for the next
+`Run Sweep` / `Run Sections` to apply them.
 
 ## Set the attitude
 
@@ -118,8 +131,8 @@ not match the model shown.
 
 ### Table
 
-The table starts with the columns most useful for checking results: attitude, projected area,
-centroid, and the model values. Scroll sideways to see all columns.
+The table starts with the active attitude mode's columns followed by `Projected area`, the other
+angle pair, centroid, and the model values. Scroll sideways to see all columns.
 
 - Click a row to point the 3D view along that row's direction and show its values in the overlay.
 - Click a column header to sort.
@@ -143,18 +156,21 @@ angle with more values goes on the x axis; choose another angle in `X axis` to s
 value of the other angle becomes one line.
 
 - Point at a point to see its values. Click it to select that row, just like in the table.
+- After clicking the chart, use the `Left` / `Right` arrow keys to step along the selected line,
+  or drag from a point along a curve to scrub smoothly through points.
 - Up to 8 lines get their own colors and a legend. With 9 to 24 lines, the lines go from light to
   dark blue in value order.
 - Unit-vector results, a single direction, and sweeps with more than 24 lines cannot be charted;
   use the table instead.
 
-`Save Image` saves the chart as PNG or SVG. SVG is useful for documents because it stays sharp
+`Save Chart…` saves the chart as PNG or SVG. SVG is useful for documents because it stays sharp
 when scaled.
 
 ### Save the results
 
-`Save CSV` (⌘S / Ctrl+S, also in the `File` menu) saves every result row with all columns, at full
-precision.
+`Save CSV…` (⌘S / Ctrl+S, also in the `File` menu) saves every result row with all columns, at full
+precision. Export dialogs suggest filenames derived from the loaded model (such as
+`<model>_results.csv` or `<model>_chart.png`).
 
 ## Cross sections
 
@@ -163,10 +179,11 @@ distribution for area-rule studies instead of projected area. The `Attitude` set
 replaced by `Sections`, `Mach`, `Alpha`, `Beta`, and `Roll angles`, `Run Sweep` becomes `Run Sections`, and the
 results area shows the section chart and table. The chart plots the section `Area` or its
 `Slope` against x, or the wave drag by `Terms` or, above Mach 1, by `Roll angles`. `Roll angle`
-shows all roll angles or one of them. Click a point or row
-to see that cutting plane and the section outline in the 3D view. Each calculation keeps its own
+shows all roll angles or one of them. Click a point or row—or drag along the `Area` / `Slope` curve, or use the `Left` / `Right` arrow
+keys—to move the cutting plane and section outline in the 3D view. Each calculation keeps its own
 results when you switch.
-The section table copies values and rows the same way as the [result table](#table).
+The section table supports column sorting and copies values and rows the same way as the
+[result table](#table).
 
 See [Cross Sections and the Area Rule](sections.md).
 
@@ -182,11 +199,15 @@ The buttons above the view show the model from `+X`, `-X`, `+Y`, `-Y`, `+Z`, or 
 of two angled views: `-X-Y+Z` (from above) and `+X+Y-Z` (from below). Each label names the side
 the camera looks from. The chosen view is kept when you open another model.
 
-`Save Image…` above the view, or `File` > `Save View Image…` (⇧⌘S / Ctrl+Shift+S), saves the
-current view as PNG.
+- `Fit` re-centers and fits the model without changing the current viewing angle.
+- `Auto-align` (on by default in `Projected area` mode) automatically points the camera along each
+  selected result row's projection direction. Turn it off to inspect a sweep from a fixed viewing
+  angle.
+- `Save View…` above the view, or `File` > `Save View Image…` (⇧⌘S / Ctrl+Shift+S), saves the
+  current view as PNG.
 
-After a sweep, selecting a result row points the view along that row's projection direction. The
-red arrow shows the direction, and the yellow marker shows the centroid of the projected area.
+After a sweep, selecting a result row shows the red projection direction arrow and the yellow
+projected-area centroid marker (and aligns the camera when `Auto-align` is on).
 
 ### The overlay
 
@@ -264,7 +285,8 @@ reload the model with them right away.
   `Precise`). Uncheck `Auto` to enter the largest angle between neighboring mesh triangles, in
   radians.
 - `Base tolerance`: how close to the rear end (largest X) a face must be to count as base area,
-  as a fraction of the model size. The default `1e-6` rarely needs changing.
+  as a fraction of the model size. Displayed in scientific notation (such as `1e-6`), and rarely
+  needs changing.
 
 The mesh settings only affect STEP files. They change projected area and the 3D display, but not
 the default B-Rep volume and surface area. See [Accuracy and Mesh Settings](accuracy.md) for

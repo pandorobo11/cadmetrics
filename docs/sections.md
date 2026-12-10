@@ -53,7 +53,7 @@ Click a point, or a table row, to show that cutting plane and the outline of the
 - `Sears-Haack` overlays the ideal body for comparison as a dashed line (see below). Against x,
   it needs a single line.
 
-`Save CSV` saves every section, and `Save Image` saves the chart.
+`Save CSV…` saves every section, and `Save Chart…` saves the chart.
 
 Switching back to `Projected area` keeps the section results, and the projected-area results are
 kept while you work with sections.

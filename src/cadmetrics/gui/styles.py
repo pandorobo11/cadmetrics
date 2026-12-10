@@ -149,6 +149,7 @@ QPushButton#dangerButton:disabled {
 }
 QCheckBox { min-height: 28px; spacing: 8px; }
 QCheckBox:focus { color: #165f9f; }
+QCheckBox:disabled { color: #7b8590; }
 QCheckBox::indicator {
     width: 16px; height: 16px; border: 1px solid #98a6b4;
     border-radius: 4px; background: #ffffff;

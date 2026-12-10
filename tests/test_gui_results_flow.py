@@ -347,6 +347,7 @@ def test_file_menu_actions_and_shortcuts(window, monkeypatch) -> None:
     assert texts == [
         "Open…",
         "Open Sample…",
+        "Open Recent",
         "Reload",
         "Run Sweep",
         "Cancel",

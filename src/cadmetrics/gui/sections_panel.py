@@ -363,6 +363,7 @@ class SectionsChart(ResultsChart):
         if self._selected is not None and self._selected >= len(self._section_rows):
             self._selected = None
         self._hovered = None
+        self._scrub_series = None
         self.update()
 
     def _y_unit(self) -> str:
@@ -506,6 +507,15 @@ class SectionsChart(ResultsChart):
         top = self._map_xy(n, value)
         bottom = self._map_xy(n, 0.0)
         return QtCore.QRectF(top.x() - half, top.y(), 2 * half, bottom.y() - top.y())
+
+    def _scrub_series_at(self, position: QtCore.QPointF) -> int | None:
+        if self._quantity not in {AREA, SLOPE} or not self._data.series:
+            return None
+        if not self._plot.contains(position):
+            return None
+        if len(self._data.series) == 1:
+            return 0
+        return self._nearest_series_at(position)
 
     def point_at(self, position: QtCore.QPointF) -> ChartPoint | None:
         if self._quantity != TERMS:
@@ -717,12 +727,13 @@ class SectionsPanel(QtWidgets.QWidget):
         self.sears_haack_check.toggled.connect(self._sears_haack_toggled)
         self.stale_label = QtWidgets.QLabel(STALE_MESSAGE)
         self.stale_label.setObjectName("resultsStaleLabel")
+        self.stale_label.setWordWrap(True)
         self.stale_label.setVisible(False)
-        self.save_image_button = QtWidgets.QPushButton("Save Image")
+        self.save_image_button = QtWidgets.QPushButton("Save Chart…")
         self.save_image_button.setObjectName("secondaryButton")
         self.save_image_button.setToolTip("Save the chart as a PNG or SVG image.")
         self.save_image_button.clicked.connect(self.choose_image_path)
-        self.save_button = QtWidgets.QPushButton("Save CSV")
+        self.save_button = QtWidgets.QPushButton("Save CSV…")
         self.save_button.setObjectName("secondaryButton")
         self.save_button.clicked.connect(self.choose_csv_path)
         toolbar_layout.addWidget(self.result_count)
@@ -787,6 +798,7 @@ class SectionsPanel(QtWidgets.QWidget):
             "Run Sections to calculate the cross-sectional area distribution."
         )
         self.empty_message.setObjectName("emptyStateMessage")
+        self.empty_message.setWordWrap(True)
         self.empty_message.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
         empty_layout.addWidget(self.empty_title)
         empty_layout.addWidget(self.empty_message)

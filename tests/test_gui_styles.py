@@ -76,3 +76,21 @@ def test_buttonless_spinbox_text_field_fills_the_box(app):
         assert field.lineEdit().width() >= field.width() - 20
     finally:
         parent.close()
+
+
+def test_disabled_checkbox_text_is_muted(app):
+    parent = QWidget()
+    parent.setStyleSheet(application_stylesheet())
+    checkbox = QCheckBox("Mirror-symmetric", parent)
+    checkbox.resize(180, 32)
+    enabled = checkbox.grab().toImage()
+    checkbox.setEnabled(False)
+    disabled = checkbox.grab().toImage()
+    # Sample the text region to the right of the indicator box.
+    text_pixels_differ = any(
+        enabled.pixelColor(x, y) != disabled.pixelColor(x, y)
+        for x in range(30, 140, 2)
+        for y in range(6, 26, 2)
+    )
+    assert text_pixels_differ
+    assert "QCheckBox:disabled" in application_stylesheet()

@@ -228,6 +228,7 @@ class ResultsChart(QtWidgets.QWidget):
         self._colors: list[str] = []
         self._selected: int | None = None
         self._hovered: int | None = None
+        self._scrub_series: int | None = None
         self._stale = False
         self._plot = QtCore.QRectF()
         self._x_range = (0.0, 1.0)
@@ -254,6 +255,7 @@ class ResultsChart(QtWidgets.QWidget):
         if self._selected is not None and self._selected >= len(self._rows):
             self._selected = None
         self._hovered = None
+        self._scrub_series = None
         self.update()
 
     def set_selected(self, row: int | None) -> None:
@@ -669,7 +671,71 @@ class ResultsChart(QtWidgets.QWidget):
 
     # Interaction --------------------------------------------------------------------
 
+    def _scrub_series_at(self, position: QtCore.QPointF) -> int | None:
+        """Series index to scrub when clicking empty plot space; None by default."""
+        return None
+
+    def _nearest_series_at(self, position: QtCore.QPointF) -> int | None:
+        """Index of the series whose plotted polyline is closest to ``position``."""
+        px, py = position.x(), position.y()
+        selected_found = self._point_for_row(self._selected)
+        selected_series = selected_found[0] if selected_found is not None else None
+        best: tuple[float, int, int] | None = None
+        for index, series in enumerate(self._data.series):
+            mapped = [self._map(point) for point in series.points if point.row >= 0]
+            if not mapped:
+                continue
+            if len(mapped) == 1:
+                dist_sq = (px - mapped[0].x()) ** 2 + (py - mapped[0].y()) ** 2
+            else:
+                dist_sq = float("inf")
+                for a, b in zip(mapped, mapped[1:], strict=False):
+                    dx = b.x() - a.x()
+                    dy = b.y() - a.y()
+                    len_sq = dx * dx + dy * dy
+                    if len_sq <= 0.0:
+                        t = 0.0
+                    else:
+                        t = max(0.0, min(1.0, ((px - a.x()) * dx + (py - a.y()) * dy) / len_sq))
+                    proj_x = a.x() + t * dx
+                    proj_y = a.y() + t * dy
+                    seg_sq = (px - proj_x) ** 2 + (py - proj_y) ** 2
+                    if seg_sq < dist_sq:
+                        dist_sq = seg_sq
+            candidate = (dist_sq, 0 if index == selected_series else 1, index)
+            if best is None or candidate < best:
+                best = candidate
+        return best[2] if best is not None else None
+
+    def _nearest_x_point(self, position: QtCore.QPointF, series_index: int) -> ChartPoint | None:
+        if not 0 <= series_index < len(self._data.series):
+            return None
+        clickable = [point for point in self._data.series[series_index].points if point.row >= 0]
+        if not clickable:
+            return None
+        return min(clickable, key=lambda point: abs(self._map(point).x() - position.x()))
+
+    def _select_scrub_point(self, point: ChartPoint, global_position: QtCore.QPoint) -> None:
+        if point.row != self._hovered:
+            self._hovered = point.row
+            self.update()
+        QtWidgets.QToolTip.showText(
+            global_position,
+            "\n".join(self._tooltip_lines(point)),
+            self,
+            QtCore.QRect(),
+            4000,
+        )
+        self.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
+        if point.row != self._selected:
+            self.row_clicked.emit(point.row)
+
     def mouseMoveEvent(self, event: QtGui.QMouseEvent) -> None:  # noqa: N802
+        if self._scrub_series is not None and event.buttons() & QtCore.Qt.MouseButton.LeftButton:
+            point = self._nearest_x_point(event.position(), self._scrub_series)
+            if point is not None:
+                self._select_scrub_point(point, event.globalPosition().toPoint())
+            return
         point = self.point_at(event.position())
         hovered = None if point is None else point.row
         if hovered != self._hovered:
@@ -703,17 +769,34 @@ class ResultsChart(QtWidgets.QWidget):
         return lines
 
     def leaveEvent(self, event: QtCore.QEvent) -> None:  # noqa: N802
-        self._hovered = None
-        self.unsetCursor()
-        self.update()
+        if self._scrub_series is None:
+            self._hovered = None
+            self.unsetCursor()
+            self.update()
         super().leaveEvent(event)
 
     def mousePressEvent(self, event: QtGui.QMouseEvent) -> None:  # noqa: N802
-        point = self.point_at(event.position())
-        if point is not None and event.button() == QtCore.Qt.MouseButton.LeftButton:
-            self.row_clicked.emit(point.row)
-            return
+        if event.button() == QtCore.Qt.MouseButton.LeftButton:
+            point = self.point_at(event.position())
+            if point is not None and point.row >= 0:
+                found = self._point_for_row(point.row)
+                self._scrub_series = found[0] if found is not None else None
+                self.row_clicked.emit(point.row)
+                return
+            series_index = self._scrub_series_at(event.position())
+            if series_index is not None:
+                snapped = self._nearest_x_point(event.position(), series_index)
+                if snapped is not None:
+                    self._scrub_series = series_index
+                    self._select_scrub_point(snapped, event.globalPosition().toPoint())
+                    return
         super().mousePressEvent(event)
+
+    def mouseReleaseEvent(self, event: QtGui.QMouseEvent) -> None:  # noqa: N802
+        if event.button() == QtCore.Qt.MouseButton.LeftButton and self._scrub_series is not None:
+            self._scrub_series = None
+            return
+        super().mouseReleaseEvent(event)
 
     def keyPressEvent(self, event: QtGui.QKeyEvent) -> None:  # noqa: N802
         steps = {QtCore.Qt.Key.Key_Left: -1, QtCore.Qt.Key.Key_Right: 1}

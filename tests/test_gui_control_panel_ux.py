@@ -165,7 +165,8 @@ def test_axis_map_combos_fit_the_longest_axis_label(qtbot) -> None:
     qtbot.addWidget(panel)
     panel.setStyleSheet(application_stylesheet())
     panel._section_toggles["Advanced"].setChecked(True)
-    panel.resize(panel.minimumWidth(), 900)
+    # Use a short height so the vertical scrollbar appears and narrows the card width.
+    panel.resize(panel.minimumWidth(), 420)
     panel.show()
     qtbot.waitExposed(panel)
     for combo in (panel.axis_x, panel.axis_y, panel.axis_z):
