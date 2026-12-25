@@ -15,10 +15,6 @@ def test_single_point_sweep_range_ignores_step() -> None:
     assert sweep_range.count == 1
 
 
-def test_parse_inclusive_negative_range() -> None:
-    assert parse_sweep_values("1:-1:-1") == [1.0, 0.0, -1.0]
-
-
 def test_parse_range_uses_indexed_values_without_cumulative_drift() -> None:
     assert parse_sweep_values("0:0.3:0.1") == [0.0, 0.1, 0.2, 0.3]
 

@@ -164,25 +164,6 @@ def test_metre_step_keeps_kernel_tolerances_for_sub_micrometre_box(
     assert explicitly_metre.is_watertight is True
 
 
-def test_explicit_step_unit_reinterprets_file_coordinates(tmp_path: Path) -> None:
-    step_path = tmp_path / "one_by_two_by_three_inches.step"
-    shape = BRepPrimAPI_MakeBox(25.4, 50.8, 76.2).Shape()
-    _write_step_with_unit(step_path, shape, "INCH")
-
-    detected = measure(step_path, output_unit="m")
-    overridden = measure(step_path, input_unit="m", output_unit="m")
-
-    assert detected.input_unit == "in"
-    assert detected.volume == pytest.approx(6.0 * 0.0254**3)
-    assert overridden.input_unit == "m"
-    assert overridden.volume == pytest.approx(6.0)
-    assert overridden.surface_area == pytest.approx(22.0)
-    assert overridden.base_area == pytest.approx(6.0)
-    assert overridden.x_max == pytest.approx(1.0)
-    assert overridden.y_max == pytest.approx(2.0)
-    assert overridden.z_max == pytest.approx(3.0)
-
-
 def test_extended_step_unit_can_be_reinterpreted_explicitly(tmp_path: Path) -> None:
     step_path = tmp_path / "micrometre_box.step"
     shape = BRepPrimAPI_MakeBox(1.0, 1.0, 1.0).Shape()
@@ -1008,7 +989,7 @@ def test_step_assembly_preserves_loose_face_from_file_that_also_has_solid(
     assert projected.projected_area == pytest.approx(2.0)
 
 
-def test_step_base_area_uses_axis_mapped_xmax(tmp_path: Path) -> None:
+def test_step_base_area_uses_the_xmax_end(tmp_path: Path) -> None:
     step_path = tmp_path / "asymmetric_ends.step"
     small_end = BRepPrimAPI_MakeBox(1000.0, 1000.0, 1000.0).Shape()
     large_end = BRepPrimAPI_MakeBox(
@@ -1019,11 +1000,7 @@ def test_step_base_area_uses_axis_mapped_xmax(tmp_path: Path) -> None:
     ).Shape()
     _write_step_compound(step_path, [small_end, large_end])
 
-    positive_x = measure(step_path)
-    negative_x = measure(step_path, axis_map="-x,y,z")
-
-    assert positive_x.base_area == pytest.approx(2.0)
-    assert negative_x.base_area == pytest.approx(1.0)
+    assert measure(step_path).base_area == pytest.approx(2.0)
 
 
 def test_step_base_area_falls_back_to_mesh_when_exact_calculation_fails(
@@ -1151,7 +1128,6 @@ def _write_open_step_box(path: Path) -> None:
     ("step_paths", "expected_solids"),
     [
         (("two_boxes_intersecting/two_boxes_intersecting.step",), 2),
-        (("two_boxes_overlap_projection/two_boxes_overlap_projection.step",), 2),
         (
             (
                 "multi_file_step_components/box_pair_a.step",

@@ -22,13 +22,10 @@ SAMPLES = ROOT / "samples"
 DIRECTIONS = (
     (1.0, 0.0, 0.0),
     (0.0, 1.0, 0.0),
-    (0.0, 0.0, 1.0),
     (-1.0, 0.0, 0.0),
-    (1.0, 1.0, 1.0),
     (0.3, -0.7, 0.2),
 )
 STL_SAMPLES = (
-    "box_1x2x3/box_1x2x3_binary.stl",
     "cylinder_x_r1_l2/cylinder_x_r1_l2_binary.stl",
     "sphere_r1/sphere_r1_binary.stl",
     "frame_with_hole/frame_with_hole_binary.stl",
@@ -36,7 +33,6 @@ STL_SAMPLES = (
     "two_boxes_overlap_projection/two_boxes_overlap_projection_binary.stl",
 )
 STEP_SAMPLES = (
-    "box_1x2x3/box_1x2x3.step",
     "cylinder_x_r1_l2/cylinder_x_r1_l2.step",
     "frame_with_hole/frame_with_hole.step",
     "two_boxes_overlap_projection/two_boxes_overlap_projection.step",

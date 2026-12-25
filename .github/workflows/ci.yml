@@ -17,6 +17,11 @@ jobs:
   test:
     name: Test (${{ matrix.os }}, Python ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
+    env:
+      # Ruff gives the same answer everywhere, so one job runs it. Mypy checks for a platform, not
+      # for the machine it runs on: each Linux job covers one of the three platforms.
+      RUN_RUFF: ${{ matrix.os == 'ubuntu-latest' && matrix.python == '3.12' }}
+      MYPY_PLATFORM: ${{ matrix.os == 'ubuntu-latest' && fromJSON('{"3.12":"linux","3.13":"win32","3.14":"darwin"}')[matrix.python] || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -35,29 +40,32 @@ jobs:
 
       - name: Install Qt runtime libraries
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install --yes libegl1
+        uses: ./.github/actions/qt-runtime
 
       - name: Install dependencies
         run: uv sync --locked --python ${{ matrix.python }} --extra step --extra gui --group dev
 
       - name: Format
+        if: env.RUN_RUFF == 'true'
         run: uv run --python ${{ matrix.python }} --no-sync ruff format --check .
 
       - name: Lint
+        if: env.RUN_RUFF == 'true'
         run: uv run --python ${{ matrix.python }} --no-sync ruff check .
 
       - name: Type check production modules
-        run: uv run --python ${{ matrix.python }} --no-sync mypy
+        if: env.MYPY_PLATFORM != ''
+        run: uv run --python ${{ matrix.python }} --no-sync mypy --platform ${{ env.MYPY_PLATFORM }}
 
       - name: Test
         env:
           QT_QPA_PLATFORM: offscreen
-        run: uv run --python ${{ matrix.python }} --no-sync pytest
+        run: uv run --python ${{ matrix.python }} --no-sync pytest -n auto
 
-  package:
-    name: Package smoke
+  # Built once and in parallel with the tests; the smoke jobs below only wait for this.
+  build:
+    name: Build distributions
     runs-on: ubuntu-latest
-    needs: test
 
     steps:
       - name: Check out repository
@@ -71,12 +79,47 @@ jobs:
       - name: Set up Python
         run: uv python install 3.12
 
-      - name: Install Qt runtime libraries
-        run: sudo apt-get update && sudo apt-get install --yes libegl1
-
       - name: Build package
-        id: build
         run: uv build
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cadmetrics-dist-${{ github.run_id }}
+          path: dist/
+          if-no-files-found: error
+          overwrite: true # "Re-run all jobs" uploads under the same name again.
+
+  package:
+    name: Package smoke
+    runs-on: ubuntu-latest
+    needs: build
+    # Run even when the build failed: a skipped required check would count as passed.
+    if: ${{ !cancelled() }}
+
+    steps:
+      - name: Stop if the build failed
+        if: ${{ needs.build.result != 'success' }}
+        run: exit 1
+
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v8.1.0
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      - name: Install Qt runtime libraries
+        uses: ./.github/actions/qt-runtime
+
+      - name: Download package artifact
+        id: download
+        uses: actions/download-artifact@v4
+        with:
+          name: cadmetrics-dist-${{ github.run_id }}
+          path: dist
 
       - name: Smoke install base wheel
         run: |
@@ -97,7 +140,7 @@ jobs:
 
       - name: Smoke install gui extra
         # Validate GUI packaging even if an earlier smoke check failed.
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.download.outcome == 'success' }}
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
@@ -105,13 +148,6 @@ jobs:
           python -m venv /tmp/cadmetrics-smoke-gui
           /tmp/cadmetrics-smoke-gui/bin/python -m pip install "$WHEEL[gui]"
           /tmp/cadmetrics-smoke-gui/bin/python scripts/smoke_gui.py
-
-      - name: Upload verified package artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: cadmetrics-dist-${{ github.run_id }}
-          path: dist/
-          if-no-files-found: error
 
   clean-install:
     name: Clean install smoke (Python ${{ matrix.python }}, ${{ matrix.artifact }})
@@ -121,9 +157,15 @@ jobs:
       matrix:
         python: ["3.12", "3.13", "3.14"]
         artifact: ["whl", "tar.gz"]
-    needs: package
+    needs: build
+    # Run even when the build failed: a skipped required check would count as passed.
+    if: ${{ !cancelled() }}
 
     steps:
+      - name: Stop if the build failed
+        if: ${{ needs.build.result != 'success' }}
+        run: exit 1
+
       - name: Check out repository
         uses: actions/checkout@v6
 
@@ -134,9 +176,9 @@ jobs:
         run: uv python install ${{ matrix.python }}
 
       - name: Install Qt runtime libraries
-        run: sudo apt-get update && sudo apt-get install --yes libegl1
+        uses: ./.github/actions/qt-runtime
 
-      - name: Download verified package artifact
+      - name: Download package artifact
         uses: actions/download-artifact@v4
         with:
           name: cadmetrics-dist-${{ github.run_id }}

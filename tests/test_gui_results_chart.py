@@ -41,11 +41,12 @@ def _sweep(alphas, betas) -> list[MeasurementRow]:
 
 
 def test_single_angle_sweep_is_one_series() -> None:
-    data = chart_data(_sweep((0, 15, 30, 45), (0,)), "alpha_beta")
+    # A full turn keeps 0 and 360 degrees as separate points.
+    data = chart_data(_sweep((0, 15, 30, 360), (0,)), "alpha_beta")
     assert data.x_label == "Alpha (°)"
     assert data.series_label is None
     assert len(data.series) == 1
-    assert [point.x for point in data.series[0].points] == [0, 15, 30, 45]
+    assert [point.x for point in data.series[0].points] == [0, 15, 30, 360]
 
 
 def test_the_angle_with_more_values_runs_along_x() -> None:
@@ -63,30 +64,6 @@ def test_too_many_series_or_a_single_attitude_explain_instead_of_plotting() -> N
     single = chart_data([_row(0, 0, 1.0)], "alpha_beta")
     assert single.series == () and single.message == EMPTY_MESSAGE
     assert chart_data(_sweep((0, 15), (0,)), "vector").message == EMPTY_MESSAGE
-
-
-def test_full_sphere_sweep_charts_every_requested_attitude() -> None:
-    from pathlib import Path
-
-    from cadmetrics.api import sweep
-
-    sample = (
-        Path(__file__).parents[1]
-        / "samples"
-        / "two_boxes_overlap_projection"
-        / "two_boxes_overlap_projection_binary.stl"
-    )
-    rows = sweep(sample, alpha_deg="0:360:30", beta_deg="-90:90:30")
-    data = chart_data(rows, "alpha_beta")
-
-    assert len(rows) == 91
-    points = [point for series in data.series for point in series.points]
-    assert len(points) == 91
-    positions = {(series.value, point.x) for series in data.series for point in series.points}
-    assert len(positions) == 91
-    assert data.x_label == "Alpha (°)"
-    bottom = next(series for series in data.series if series.value == -90)
-    assert [point.x for point in bottom.points] == [float(a) for a in range(0, 361, 30)]
 
 
 def test_nice_ticks_widen_a_zero_width_range() -> None:

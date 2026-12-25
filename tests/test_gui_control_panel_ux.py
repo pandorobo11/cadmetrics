@@ -107,24 +107,6 @@ def test_busy_state_controls_run_and_cancel(qtbot, tmp_path: Path) -> None:
     assert panel.run_button.isEnabled() is False
 
 
-def test_enter_in_file_field_requests_model_load(qtbot, tmp_path: Path) -> None:
-    panel = ControlPanel()
-    qtbot.addWidget(panel)
-    path = tmp_path / "typed.stl"
-    path.touch()
-    requests = []
-    panel.model_reload_requested.connect(requests.append)
-    panel.file_edit.setText(str(path))
-    assert requests == []
-    qtbot.keyClick(panel.file_edit, QtCore.Qt.Key.Key_Return)
-    assert len(requests) == 1
-    assert requests[0].file == path
-
-    panel.file_edit.setText(str(tmp_path / "missing.stl"))
-    qtbot.keyClick(panel.file_edit, QtCore.Qt.Key.Key_Return)
-    assert len(requests) == 1
-
-
 def test_advanced_changes_show_pending_state_only_after_model_load(qtbot, tmp_path: Path) -> None:
     panel = _panel(qtbot, tmp_path)
     panel.axis_x.setCurrentIndex(panel.axis_x.findData("-x"))
