@@ -110,8 +110,8 @@ msgstr "モデルの Z 座標の最小値と最大値。"
 msgid "``surface_area``"
 msgstr "``surface_area``"
 
-msgid "Outer surface area. In subtract mode, surfaces created by the cut are not included."
-msgstr "外面の表面積。差し引きモードでは、切り取りによって新しくできた面は含まれません。"
+msgid "Area of all faces, including the walls of closed cavities inside the model. In subtract mode, surfaces created by the cut are not included."
+msgstr "すべての面の合計面積。モデル内部の閉じた空洞の壁面も含みます。差し引きモードでは、切断によってできた面は含みません。"
 
 msgid "``newly_exposed_surface_area``"
 msgstr "``newly_exposed_surface_area``"

@@ -38,8 +38,8 @@ msgstr "``volume``"
 msgid "Surface area"
 msgstr "表面積"
 
-msgid "The total area of the model's outer surface."
-msgstr "モデルの外面の合計面積。"
+msgid "The total area of all faces of the model, including the walls of closed cavities inside it."
+msgstr "モデルのすべての面の合計面積。内部の閉じた空洞の壁面も含みます。"
 
 msgid "``surface_area``"
 msgstr "``surface_area``"
@@ -47,8 +47,8 @@ msgstr "``surface_area``"
 msgid "Base area"
 msgstr "ベース面積（後端の平らな面の面積）"
 
-msgid "The area of the flat faces at the very rear of the model (the largest X position). Useful as the base area for base-drag estimates."
-msgstr "モデルの最後端（X 座標が最大の位置）にある平らな面の面積。ベース抵抗の推定におけるベース面積として使えます。"
+msgid "The area of the flat faces at the very rear of the model (the largest X position). It is ``0`` when the rear end is rounded. See :ref:`Base area <accuracy-base-area>`."
+msgstr "モデルの最後端（X 座標が最大の位置）にある平らな面の面積。後端が丸い場合は ``0`` になります。詳しくは\\ :ref:`ベース面積 <accuracy-base-area>`\\ を参照してください。"
 
 msgid "``base_area``"
 msgstr "``base_area``"
@@ -128,29 +128,14 @@ msgstr "Python: ``axis_map=\"x,-z,y\"``"
 msgid "``x,-z,y`` means: cadmetrics X is your X, cadmetrics Y is your −Z, and cadmetrics Z is your Y. Each of your axes must be used exactly once."
 msgstr "``x,-z,y`` は「cadmetrics の X をモデルの X、Y をモデルの −Z、Z をモデルの Y にする」という意味です。元の 3 軸（x、y、z）をそれぞれ 1 回ずつ使う必要があります。"
 
-msgid "Projection direction and attitude"
-msgstr "投影方向と姿勢"
+msgid "Projection direction"
+msgstr "投影方向"
 
-msgid "Projected area depends on the direction you look from. cadmetrics calls this the projection direction, and you can give it in three ways:"
-msgstr "投影面積はどの方向から見るかによって変わります。cadmetrics ではこの方向を投影方向と呼び、次の 3 通りの方法で指定できます。"
+msgid "Projected area depends on the direction you look from. With all angles at 0 you look along +X, so you see the model from the front. The angles turn your viewing direction, not the model."
+msgstr "投影面積は、見る方向によって変わります。角度がすべて 0 のときは +X 方向を向いて見るため、モデルを正面から見ることになります。角度で変わるのは見る方向で、モデルは回転しません。"
 
-msgid "**Alpha / Beta**: angle of attack and sideslip, as used in aerodynamics"
-msgstr "**Alpha / Beta**: 空力で用いられる迎角（alpha）と横滑り角（beta）"
-
-msgid "**Roll / Pitch**: how far the direction tilts away from +X (pitch) and around which side (roll)"
-msgstr "**Roll / Pitch**: +X 方向からどれだけ傾けるか（ピッチ）と、どの向きに傾けるか（ロール）"
-
-msgid "**Unit vector**: the direction as ``x, y, z`` numbers"
-msgstr "**単位ベクトル**: 方向を ``x, y, z`` の数値で直接指定"
-
-msgid "With all angles at 0 the direction is +X, so you see the model from the front. The angles describe the direction you look from, not a rotation of the model."
-msgstr "すべての角度が 0 のときの方向は +X で、モデルを正面から見た状態になります。角度が表すのは「見る方向」であり、モデル自体を回転させるわけではありません。"
-
-msgid "In the GUI and with the CLI ``sweep`` command you can give a range of angles. cadmetrics then calculates every combination, for example every alpha from 0 to 90° for every beta from −10 to 10°. One calculation is limited to 10,000 combinations."
-msgstr "GUI や CLI の ``sweep`` コマンドでは、角度の範囲を指定できます。たとえば alpha を 0〜90°、beta を −10〜10° と指定すると、cadmetrics はすべての組み合わせを計算します。1 回の計算で指定できる組み合わせの上限は 10,000 件です。"
-
-msgid "See :doc:`Attitude Angles <attitude>` for the exact definitions and formulas."
-msgstr "正確な定義と計算式は\\ :doc:`姿勢角 <attitude>`\\ を参照してください。"
+msgid "See :doc:`Attitude Angles <attitude>` for the ways to give the direction and which way each angle turns."
+msgstr "方向の指定方法と、各角度の向きは\\ :doc:`姿勢角 <attitude>`\\ を参照してください。"
 
 msgid "Units"
 msgstr "単位"
@@ -164,56 +149,32 @@ msgstr "**出力単位**: すべての結果に使う単位です。既定値は
 msgid "Supported units are ``m``, ``mm``, ``cm``, ``in``, and ``ft``."
 msgstr "対応している単位は ``m``、``mm``、``cm``、``in``、``ft`` です。"
 
-msgid "STL files exported in millimeters are common. In that case, set the input unit to ``mm``. Otherwise, with the same output unit, lengths will be 1000 times too large, areas 1,000,000 times too large, and volumes 1,000,000,000 times too large. For STEP files, keep ``auto`` unless you know the unit stored in the file is wrong: an explicit input unit reinterprets the numbers in the file."
-msgstr "ミリメートルで書き出された STL ファイルはよくあります。その場合は入力単位を ``mm`` に設定してください。設定しないまま同じ出力単位で計算すると、長さは 1,000 倍、面積は 1,000,000 倍、体積は 1,000,000,000 倍になってしまいます。STEP ファイルについては、ファイルに保存された単位が誤っていると分かっている場合を除き、``auto`` のままにしてください。入力単位を明示的に指定すると、ファイル内の数値が別の単位として再解釈されます。"
+msgid "STL files exported in millimeters are common. In that case, set the input unit to ``mm``; otherwise the results are :ref:`off by large factors <troubleshooting-scale>`. For STEP files, keep ``auto`` unless you know the unit stored in the file is wrong: an explicit input unit reinterprets the numbers in the file."
+msgstr "STL ファイルはミリメートルで書き出されることがよくあります。その場合は入力単位を ``mm`` に設定してください。設定しないと、結果が\\ :ref:`桁違いの値 <troubleshooting-scale>`\\ になります。STEP ファイルでは、ファイルに保存された単位が間違っていると分かっている場合を除き、``auto`` のままにしてください。入力単位を明示すると、ファイル内の数値がその単位で解釈し直されます。"
 
 msgid "STEP and STL files"
 msgstr "STEP ファイルと STL ファイル"
 
-msgid "cadmetrics reads STL (ASCII and binary) and STEP (``.step``, ``.stp``) files. STEP support needs the ``step`` extra; see :ref:`Install <getting-started-install>`."
-msgstr "cadmetrics は STL（ASCII・バイナリ）と STEP（``.step``、``.stp``）ファイルを読み込めます。STEP 対応には ``step`` オプションが必要です。詳しくは\\ :ref:`インストール <getting-started-install>` を参照してください。"
+msgid "**STEP** files (``.step``, ``.stp``) hold exact CAD geometry. Volume, surface area, and base area are calculated from that exact geometry by default. Solids that overlap are merged first, so the overlap is counted once."
+msgstr "**STEP** ファイル（``.step``、``.stp``）は、正確な CAD 形状を保持します。体積、表面積、ベース面積は、既定でこの正確な形状から計算されます。重なり合うソリッドは先に統合されるため、重なりは 1 回だけ数えられます。"
 
-msgid "**STEP** files hold exact CAD geometry. Volume, surface area, and base area are calculated from that exact geometry by default."
-msgstr "**STEP** ファイルは CAD の正確な形状データを保持しています。既定では、体積、表面積、ベース面積はこの正確な形状データから計算されます。"
+msgid "**STL** files (ASCII and binary) hold a triangle mesh, so every value is calculated from the triangles. Parts are not merged: where they overlap, volume and surface area count the overlap twice, even within one file."
+msgstr "**STL** ファイル（ASCII・バイナリ）は三角形メッシュを保持するため、すべての値が三角形から計算されます。部品は統合されません。重なりがあると、1 つのファイルの中でも、体積と表面積では重なりが二重に数えられます。"
 
-msgid "**STL** files hold a triangle mesh, so every value is calculated from the triangles."
-msgstr "**STL** ファイルは三角形メッシュのみを保持しているため、すべての値が三角形から計算されます。"
-
-msgid "Projected area is always calculated from a triangle mesh. For STEP files cadmetrics generates that mesh itself, and its fineness affects the result slightly. See :doc:`Accuracy and Mesh Settings <accuracy>`."
-msgstr "投影面積は常に三角形メッシュから計算されます。STEP ファイルの場合、cadmetrics が内部でメッシュを生成するため、メッシュの細かさによって結果がわずかに変わります。詳細は\\ :doc:`精度とメッシュ設定 <accuracy>`\\ を参照してください。"
+msgid "Projected area is always calculated from a triangle mesh, and overlaps are counted once for both formats. For STEP files cadmetrics generates that mesh itself. The default mesh is tuned for speed; use the precise setting for final numbers. See :doc:`Accuracy and Mesh Settings <accuracy>`."
+msgstr "投影面積は常に三角形メッシュから計算され、どちらの形式でも重なりは 1 回だけ数えられます。STEP ファイルの場合、メッシュは cadmetrics が生成します。既定のメッシュは速度優先なので、最終的な数値には高精度の設定を使ってください。詳細は\\ :doc:`精度とメッシュ設定 <accuracy>`\\ を参照してください。"
 
 msgid "Several files as one model"
 msgstr "複数ファイルを 1 つのモデルとして扱う"
 
-msgid "You can open several files at once. cadmetrics treats them as one combined model, for example a fuselage, wings, and tail stored in separate files."
-msgstr "複数のファイルを同時に開くことができます。たとえば胴体、主翼、尾翼が別々のファイルに分かれている場合でも、cadmetrics はそれらを 1 つの結合モデルとして扱います。"
-
-msgid "All files must be the same format: STEP and STL cannot be mixed."
-msgstr "すべてのファイルは同じ形式である必要があります（STEP と STL は混在できません）。"
-
-msgid "**STEP** files are merged into one solid before measuring, so places where parts overlap are counted only once."
-msgstr "**STEP** ファイルは計測前に 1 つのソリッドに結合されるため、部品同士が重なっている部分も 1 回だけ計上されます。"
-
-msgid "**STL** files are simply put together. Where parts overlap, volume and surface area count the overlap twice. Projected area is still correct, because overlaps in the silhouette are counted once."
-msgstr "**STL** ファイルはそのまま並べて結合されます。部品同士が重なっている場合、体積と表面積では重なり部分が 二重に計上されます。ただし投影面積はシルエットの重なりを 1 回だけ数えるため、正しく計算されます。"
+msgid "You can open several files at once. cadmetrics treats them as one combined model, for example a fuselage, wings, and tail stored in separate files. All files must be the same format: STEP and STL cannot be mixed. Overlaps between files are counted in the same way as overlaps within one file."
+msgstr "複数のファイルを同時に開くと、cadmetrics は全体を 1 つのモデルとして扱います。たとえば、胴体、主翼、尾翼が別々のファイルに分かれている場合に使えます。すべて同じ形式にする必要があり、STEP と STL は混在できません。ファイル間の重なりは、1 つのファイル内の重なりと同じように数えられます。"
 
 msgid "STEP components"
 msgstr "STEP コンポーネント"
 
-msgid "A STEP file often contains several solid bodies, called components here. You can choose which of them to include:"
-msgstr "STEP ファイルには複数のソリッドが含まれていることが多く、cadmetrics ではこれらをコンポーネントと呼びます。計算に含めるコンポーネントは次のように選択できます。"
-
-msgid "GUI: the ``Components`` section"
-msgstr "GUI: ``Components`` セクション"
-
-msgid "CLI: ``--step-component INDEX`` (repeat it for each component)"
-msgstr "CLI: ``--step-component INDEX``\\ （複数指定する場合は繰り返す）"
-
-msgid "Python: ``step_components=(1, 3)``"
-msgstr "Python: ``step_components=(1, 3)``"
-
-msgid "Components are numbered from 1. With several files, numbering continues across files in the order you gave them. Use the GUI list or ``cadmetrics inspect`` to see the numbers and names."
-msgstr "コンポーネント番号は 1 から始まります。複数ファイルを読み込んだ場合は、指定したファイル順に連番が振られます。番号と名前を確認するには、GUI の一覧または ``cadmetrics inspect`` を使ってください。"
+msgid "A STEP file often contains several solid bodies, called components here. You can choose which of them to include; :ref:`Common Tasks <common-tasks-step-components>` shows how. Components are numbered from 1. With several files, numbering continues across files in the order you gave them."
+msgstr "STEP ファイルには、複数のソリッドが含まれていることがよくあります。ここではこれをコンポーネントと呼びます。どのコンポーネントを含めるかは選択できます。操作方法は\\ :ref:`よくある作業 <common-tasks-step-components>`\\ を参照してください。コンポーネントの番号は 1 から始まります。複数のファイルがある場合は、指定した順にファイルをまたいで続き番号になります。"
 
 msgid "There are two ways to treat the components you leave out:"
 msgstr "選択から外したコンポーネントの扱い方は 2 通りあります。"
@@ -235,6 +196,3 @@ msgstr "破損した形状の修復は行いません。開いた形状、自己
 
 msgid "It measures one combined model at a time."
 msgstr "一度に計測できるのは 1 つの結合モデルのみです。"
-
-msgid "It writes results as CSV; it does not create Excel or HTML reports."
-msgstr "結果の出力形式は CSV です。Excel ファイルや HTML レポートは生成しません。"

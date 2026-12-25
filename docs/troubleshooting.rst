@@ -8,6 +8,8 @@ missing or less reliable. Errors stop the calculation until the input is fixed.
 Quick checks
 ------------
 
+.. _troubleshooting-scale:
+
 Values are off by large scale factors
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

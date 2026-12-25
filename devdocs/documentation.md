@@ -18,6 +18,7 @@ part of the bundled site.
 - Prefer short sentences and everyday words. Explain a technical term the first time it appears.
 - Start each page with what the reader can do, then how. Put rarely needed detail last.
 - Use the labels exactly as they appear in the GUI and CLI.
+- Explain each topic fully on one page only, and link to it from the others with a sentence or two.
 - Leave out implementation detail such as library calls, internal tolerances, and validation
   heuristics; put it in `devdocs/` instead.
 
@@ -97,7 +98,7 @@ Images live in `docs/assets/`. Both languages use the same files, so do not add 
 use numbers and explain them on the page. Show only the part of the window that the text needs, so
 that fewer GUI changes make an image out of date.
 
-Every image comes from one script. Run it on a desktop after a GUI change that is visible in them:
+Every `gui-*.png` image comes from one script. Run it on a desktop after a GUI change that is visible in them:
 
 ```bash
 uv run python scripts/capture_gui_images.py
@@ -112,6 +113,8 @@ Commit only the images whose content changed, because every version stays in the
 - `gui-sections.png`: a cutting plane and the section area chart
 - `gui-direction.png`: the projection direction arrow and the centroid marker
 - `gui-components.png`: the component list and its two previews
+
+`attitude-angles.svg` is drawn by hand; edit the file directly.
 
 ## Sample models
 

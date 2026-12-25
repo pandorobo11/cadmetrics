@@ -108,6 +108,8 @@ fixed numeric mesh deflection and angular deflection instead.
 
 See :ref:`Mesh settings <accuracy-mesh-settings>`.
 
+.. _common-tasks-step-components:
+
 Measure only some STEP parts, or cut a part away
 ------------------------------------------------
 

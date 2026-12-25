@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 250" width="720" height="250" font-family="Helvetica, Arial, sans-serif" font-size="20">
+  <defs>
+    <marker id="axis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#334155"/>
+    </marker>
+    <marker id="view" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#c2410c"/>
+    </marker>
+  </defs>
+  <rect width="720" height="250" rx="8" fill="#ffffff"/>
+
+  <!-- From the side: X to the right, Z up. alpha = 25 degrees, d = (cos, sin) in X-Z. -->
+  <g transform="translate(190 130)">
+    <path d="M-80 0C-62-13-40-14-20-14H48L72-50H88L82-14V12H-20C-40 12-62 10-80 0Z" fill="#dbe7f3" stroke="#7b94ad" stroke-width="1.5"/>
+    <path d="M-165 0H0" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <g stroke="#334155" stroke-width="2" marker-end="url(#axis)">
+      <path d="M0 0H140"/>
+      <path d="M0 0V-95"/>
+    </g>
+    <path d="M-145 67.6-8 3.7" stroke="#c2410c" stroke-width="4" marker-end="url(#view)"/>
+    <path d="M-120 0A120 120 0 0 0-108.8 50.7" fill="none" stroke="#c2410c" stroke-width="1.5"/>
+    <circle r="3.5" fill="#334155"/>
+    <text x="146" y="7" fill="#334155">X</text>
+    <text x="-6" y="-102" fill="#334155">Z</text>
+    <text x="-141" y="32" fill="#c2410c">α</text>
+    <text x="-163" y="88" fill="#c2410c" font-style="italic">d</text>
+  </g>
+
+  <!-- From above: X to the right, Y up. beta = 25 degrees, d = (cos, -sin) in X-Y. -->
+  <g transform="translate(550 130)">
+    <path d="M-80 0C-62-12-40-13-20-13L22-72H42L30-13H66L80-34H92L86 0 92 34H80L66 13H30L42 72H22L-20 13C-40 13-62 12-80 0Z" fill="#dbe7f3" stroke="#7b94ad" stroke-width="1.5"/>
+    <path d="M-165 0H0" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <g stroke="#334155" stroke-width="2" marker-end="url(#axis)">
+      <path d="M0 0H140"/>
+      <path d="M0 0V-95"/>
+    </g>
+    <path d="M-145-67.6-8-3.7" stroke="#c2410c" stroke-width="4" marker-end="url(#view)"/>
+    <path d="M-120 0A120 120 0 0 1-108.8-50.7" fill="none" stroke="#c2410c" stroke-width="1.5"/>
+    <circle r="3.5" fill="#334155"/>
+    <text x="146" y="7" fill="#334155">X</text>
+    <text x="-6" y="-102" fill="#334155">Y</text>
+    <text x="-141" y="-18" fill="#c2410c">β</text>
+    <text x="-163" y="-72" fill="#c2410c" font-style="italic">d</text>
+  </g>
+</svg>

@@ -4,17 +4,11 @@ Attitude Angles
 This page defines the angles cadmetrics uses to describe the projection direction: the direction
 you look along when measuring projected area.
 
-Coordinate system
------------------
+Projection direction
+--------------------
 
-- **X**: aft (toward the rear)
-- **Y**: right
-- **Z**: up
-
-If your model uses other axes, set the axis map first (see
-:ref:`Coordinate system <concepts-coordinate-system>`).
-
-The projection direction is written as a vector of length 1:
+The projection direction is written as a vector of length 1, in cadmetrics'
+:ref:`coordinate system <concepts-coordinate-system>`:
 
 .. code-block:: text
 
@@ -24,6 +18,12 @@ Projected area is the silhouette area seen when looking along ``d``. Looking alo
 ``-d`` gives the same projected area.
 
 The angles describe the direction you look from. They do not rotate the model.
+
+.. image:: assets/attitude-angles.svg
+   :alt: Viewing direction d with positive alpha, seen from the side, and positive beta, seen from above
+
+Left: the model from its side. With positive alpha, you look at it from the front and below. Right:
+the model from above. With positive beta, you look at it from the front and its right side.
 
 Three ways to give the direction
 --------------------------------

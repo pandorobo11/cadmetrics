@@ -203,6 +203,9 @@ msgstr "ベース面積"
 msgid "Base area is the area of the flat faces at the very rear of the model (the largest X). A shape that only touches its rearmost point with a curve, such as a sphere, has no base face, so its base area is ``0`` with a warning."
 msgstr "ベース面積は、モデルの最後端（X が最大の位置）にある平らな面の面積です。球のように曲面だけで最後端に接する形状にはベース面がないため、ベース面積は ``0`` になり警告が出ます。"
 
+msgid "Only the rearmost faces count. If the rear end is stepped, flat rear-facing faces farther forward are not included, so add their area yourself if your base-drag estimate needs it."
+msgstr "対象になるのは最後端の面だけです。後端が段になっている場合、それより前方にある後ろ向きの平らな面は含まれません。ベース抵抗の推定に必要なら、その面積を別に加えてください。"
+
 msgid "``Base tolerance`` (``--base-tolerance``) decides how close to the rear end a face must be to count. The default rarely needs changing. Increase it a little for slightly uneven meshes exported from other tools; decrease it if nearby faces that are not really at the rear end are being counted."
 msgstr "``Base tolerance``\\ （``--base-tolerance``）は、ベース面積として数える面が後端からどれだけ近い位置にあるべきかを決めます。既定値を変える必要はほとんどありません。別ツールから出力されたわずかに凹凸のあるメッシュでは少し大きくし、後端ではない近くの面まで数えられてしまう場合は小さくしてください。"
 
