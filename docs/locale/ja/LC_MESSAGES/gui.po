@@ -20,11 +20,8 @@ msgstr "衛星 STEP モデルのスイープを表示する cadmetrics GUI"
 msgid "Start the GUI"
 msgstr "GUI を起動する"
 
-msgid "Install cadmetrics with the GUI, and STEP support if you need it:"
-msgstr "GUI と、必要に応じて STEP 対応を含めて cadmetrics をインストールします。"
-
-msgid "Then start it:"
-msgstr "次のコマンドで起動します。"
+msgid "Install cadmetrics with the GUI, and STEP support if you need it, as described in :ref:`Getting Started <getting-started-install>`. Then start it:"
+msgstr ":ref:`はじめに <getting-started-install>` の手順で、GUI と、必要に応じて STEP 対応を含めて cadmetrics をインストールします。その後、次のコマンドで起動します。"
 
 msgid "Window layout"
 msgstr "ウィンドウの構成"

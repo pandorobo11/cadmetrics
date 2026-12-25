@@ -170,8 +170,8 @@ msgstr "ミリメートルで書き出された STL ファイルはよくあり�
 msgid "STEP and STL files"
 msgstr "STEP ファイルと STL ファイル"
 
-msgid "cadmetrics reads STL (ASCII and binary) and STEP (``.step``, ``.stp``) files. STEP support needs the ``step`` extra (``pip install \"cadmetrics[step]\"``)."
-msgstr "cadmetrics は STL（ASCII・バイナリ）と STEP（``.step``、``.stp``）ファイルを読み込めます。STEP 対応には ``step`` オプション（``pip install \"cadmetrics[step]\"``）が必要です。"
+msgid "cadmetrics reads STL (ASCII and binary) and STEP (``.step``, ``.stp``) files. STEP support needs the ``step`` extra; see :ref:`Install <getting-started-install>`."
+msgstr "cadmetrics は STL（ASCII・バイナリ）と STEP（``.step``、``.stp``）ファイルを読み込めます。STEP 対応には ``step`` オプションが必要です。詳しくは\\ :ref:`インストール <getting-started-install>` を参照してください。"
 
 msgid "**STEP** files hold exact CAD geometry. Volume, surface area, and base area are calculated from that exact geometry by default."
 msgstr "**STEP** ファイルは CAD の正確な形状データを保持しています。既定では、体積、表面積、ベース面積はこの正確な形状データから計算されます。"

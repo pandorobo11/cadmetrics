@@ -62,8 +62,8 @@ msgstr "付属のサンプルモデルを一覧表示する"
 msgid "Run ``cadmetrics COMMAND --help`` to see every option of a command. To enable tab completion in your shell, run ``cadmetrics --install-completion`` (or ``cadmetrics --show-completion`` to print the script)."
 msgstr "各コマンドのすべてのオプションは ``cadmetrics COMMAND --help`` で確認できます。シェルのタブ補完を有効にするには ``cadmetrics --install-completion`` を実行します（補完スクリプトを表示するだけなら ``cadmetrics --show-completion``）。"
 
-msgid "STL files work with the base package (``pip install cadmetrics``). STEP files need ``pip install \"cadmetrics[step]\"``."
-msgstr "STL ファイルは基本パッケージ（``pip install cadmetrics``）だけで扱えます。STEP ファイルには ``pip install \"cadmetrics[step]\"`` が必要です。"
+msgid "STL files work with every installation. STEP files need the ``step`` extra; see :ref:`Install <getting-started-install>`."
+msgstr "STL ファイルは、どのインストール方法でも扱えます。STEP ファイルには ``step`` オプションが必要です。詳しくは\\ :ref:`インストール <getting-started-install>` を参照してください。"
 
 msgid "Output: terminal or CSV"
 msgstr "出力: ターミナル表示または CSV"

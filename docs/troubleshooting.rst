@@ -189,10 +189,12 @@ Missing optional dependencies
      - What to do
    * - ``STEP support requires the optional dependency: cadmetrics[step].``
      - The STEP reader is not installed.
-     - Install it with ``pip install "cadmetrics[step]"`` (or ``uv sync --extra step``).
+     - Install cadmetrics again with ``[step]``; see :ref:`Install <getting-started-install>`. In a
+       source checkout, run ``uv sync --extra step``.
    * - ``PySide6 GUI dependencies are not installed. Run: uv sync --extra gui``
      - The GUI libraries are not installed.
-     - Install them with ``pip install "cadmetrics[gui]"`` (or ``uv sync --extra gui``).
+     - Install cadmetrics again with ``[gui]``; see :ref:`Install <getting-started-install>`. In a
+       source checkout, run ``uv sync --extra gui``.
 
 Files and formats
 ~~~~~~~~~~~~~~~~~

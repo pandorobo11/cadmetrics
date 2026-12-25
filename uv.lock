@@ -71,7 +71,7 @@ wheels = [
 
 [[package]]
 name = "cadmetrics"
-version = "0.13.0"
+version = "0.14.0"
 source = { editable = "." }
 dependencies = [
     { name = "numpy" },
@@ -119,14 +119,14 @@ requires-dist = [
     { name = "pyside6", marker = "sys_platform == 'darwin' and extra == 'gui'", specifier = ">=6.12.1" },
     { name = "pyside6", marker = "sys_platform != 'darwin' and extra == 'all'", specifier = ">=6.7,!=6.12.0" },
     { name = "pyside6", marker = "sys_platform != 'darwin' and extra == 'gui'", specifier = ">=6.7,!=6.12.0" },
-    { name = "pyvista", marker = "extra == 'all'", specifier = ">=0.44" },
-    { name = "pyvista", marker = "extra == 'gui'", specifier = ">=0.44" },
+    { name = "pyvista", marker = "extra == 'all'", specifier = ">=0.45" },
+    { name = "pyvista", marker = "extra == 'gui'", specifier = ">=0.45" },
     { name = "pyvistaqt", marker = "extra == 'all'", specifier = ">=0.11" },
     { name = "pyvistaqt", marker = "extra == 'gui'", specifier = ">=0.11" },
     { name = "rich", specifier = ">=13.7" },
-    { name = "shapely", specifier = ">=2.0" },
+    { name = "shapely", specifier = ">=2.0.6" },
     { name = "trimesh", specifier = ">=4.4" },
-    { name = "typer", specifier = ">=0.12" },
+    { name = "typer", specifier = ">=0.15.4" },
 ]
 provides-extras = ["step", "gui", "all"]
 

@@ -80,7 +80,6 @@ How the site reaches users:
   includes it in the wheel as `cadmetrics/_docs_site`.
 - When the GUI runs from a checkout, `Help` > `Documentation` rebuilds the site from the checkout
   into a temporary directory, so edits are visible without reinstalling.
-- The release workflow also attaches the built site as `cadmetrics-docs-<tag>.zip`.
 
 From the repository root, build the same site locally with:
 

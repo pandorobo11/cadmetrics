@@ -29,8 +29,8 @@ Run ``cadmetrics COMMAND --help`` to see every option of a command. To enable ta
 shell, run ``cadmetrics --install-completion`` (or ``cadmetrics --show-completion`` to print the
 script).
 
-STL files work with the base package (``pip install cadmetrics``). STEP files need
-``pip install "cadmetrics[step]"``.
+STL files work with every installation. STEP files need the ``step`` extra; see
+:ref:`Install <getting-started-install>`.
 
 Output: terminal or CSV
 -----------------------

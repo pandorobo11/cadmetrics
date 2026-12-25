@@ -314,8 +314,8 @@ msgstr "``STEP support requires the optional dependency: cadmetrics[step].``"
 msgid "The STEP reader is not installed."
 msgstr "STEP 読み込み用のパッケージがインストールされていない。"
 
-msgid "Install it with ``pip install \"cadmetrics[step]\"`` (or ``uv sync --extra step``)."
-msgstr "``pip install \"cadmetrics[step]\"``\\ （または ``uv sync --extra step``）でインストールする。"
+msgid "Install cadmetrics again with ``[step]``; see :ref:`Install <getting-started-install>`. In a source checkout, run ``uv sync --extra step``."
+msgstr "``[step]`` を付けて cadmetrics をインストールし直す（\\ :ref:`インストール <getting-started-install>` を参照）。ソースのチェックアウトでは ``uv sync --extra step`` を実行する。"
 
 msgid "``PySide6 GUI dependencies are not installed. Run: uv sync --extra gui``"
 msgstr "``PySide6 GUI dependencies are not installed. Run: uv sync --extra gui``"
@@ -323,8 +323,8 @@ msgstr "``PySide6 GUI dependencies are not installed. Run: uv sync --extra gui``
 msgid "The GUI libraries are not installed."
 msgstr "GUI 用のライブラリがインストールされていない。"
 
-msgid "Install them with ``pip install \"cadmetrics[gui]\"`` (or ``uv sync --extra gui``)."
-msgstr "``pip install \"cadmetrics[gui]\"``\\ （または ``uv sync --extra gui``）でインストールする。"
+msgid "Install cadmetrics again with ``[gui]``; see :ref:`Install <getting-started-install>`. In a source checkout, run ``uv sync --extra gui``."
+msgstr "``[gui]`` を付けて cadmetrics をインストールし直す（\\ :ref:`インストール <getting-started-install>` を参照）。ソースのチェックアウトでは ``uv sync --extra gui`` を実行する。"
 
 msgid "Files and formats"
 msgstr "ファイルと形式"

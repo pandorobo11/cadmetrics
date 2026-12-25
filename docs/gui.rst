@@ -10,13 +10,8 @@ projected-area sweeps, and saving the results as CSV.
 Start the GUI
 -------------
 
-Install cadmetrics with the GUI, and STEP support if you need it:
-
-.. code-block:: bash
-
-   pip install "cadmetrics[step,gui]"
-
-Then start it:
+Install cadmetrics with the GUI, and STEP support if you need it, as described in
+:ref:`Getting Started <getting-started-install>`. Then start it:
 
 .. code-block:: bash
 

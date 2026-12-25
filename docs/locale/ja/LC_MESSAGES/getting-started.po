@@ -17,44 +17,53 @@ msgstr "このページでは、付属の ``satellite`` サンプルモデルを
 msgid "Install"
 msgstr "インストール"
 
-msgid "Install cadmetrics with STEP and GUI support (Python 3.12 to 3.14):"
-msgstr "STEP 対応と GUI を含めて cadmetrics をインストールします（Python 3.12〜3.14）。"
+msgid "cadmetrics needs Python 3.12 to 3.14. On macOS, the GUI also needs macOS 14.4 or newer."
+msgstr "cadmetrics には Python 3.12〜3.14 が必要です。macOS で GUI を使うには、macOS 14.4 以降も必要です。"
 
-msgid "On macOS, the GUI needs macOS 14.4 or newer."
-msgstr "macOS で GUI を使うには、macOS 14.4 以降が必要です。"
+msgid "cadmetrics is distributed on GitHub, not on PyPI:"
+msgstr "cadmetrics は PyPI ではなく GitHub で配布しています。"
 
-msgid "If you need less:"
-msgstr "必要な機能だけを入れる場合は次のコマンドを使います。"
+msgid "Open the Releases page of the cadmetrics repository on GitHub and download the ``.whl`` file of the latest version."
+msgstr "GitHub にある cadmetrics リポジトリの Releases ページを開き、最新版の ``.whl`` ファイルをダウンロードします。"
 
-msgid "command"
-msgstr "コマンド"
+msgid "In the folder that contains the file, install it with STEP and GUI support. Replace ``X.Y.Z`` with the version in the file name:"
+msgstr "保存したフォルダで次のコマンドを実行し、STEP 対応と GUI を含めてインストールします。``X.Y.Z`` はファイル名のバージョンに置き換えます。"
+
+msgid "If you need less, change the part in square brackets:"
+msgstr "必要な機能だけを入れる場合は、角括弧の部分を変えます。"
+
+msgid "after the file name"
+msgstr "ファイル名の後ろ"
 
 msgid "what you get"
 msgstr "インストールされる内容"
 
-msgid "``pip install cadmetrics``"
-msgstr "``pip install cadmetrics``"
+msgid "nothing"
+msgstr "なし"
 
 msgid "CLI and Python API, STL files only"
 msgstr "CLI と Python API（STL ファイルのみ対応）"
 
-msgid "``pip install \"cadmetrics[step]\"``"
-msgstr "``pip install \"cadmetrics[step]\"``"
+msgid "``[step]``"
+msgstr "``[step]``"
 
 msgid "adds STEP files"
 msgstr "STEP ファイル対応を追加"
 
-msgid "``pip install \"cadmetrics[gui]\"``"
-msgstr "``pip install \"cadmetrics[gui]\"``"
+msgid "``[gui]``"
+msgstr "``[gui]``"
 
 msgid "adds the GUI"
 msgstr "GUI を追加"
 
-msgid "``pip install \"cadmetrics[all]\"``"
-msgstr "``pip install \"cadmetrics[all]\"``"
+msgid "``[all]``"
+msgstr "``[all]``"
 
 msgid "everything, same as ``[step,gui]``"
 msgstr "すべて（``[step,gui]`` と同じ）"
+
+msgid "To update, download the new ``.whl`` file and run the same command."
+msgstr "更新するときは、新しい ``.whl`` ファイルをダウンロードして同じコマンドを実行します。"
 
 msgid "Expected results for ``satellite``"
 msgstr "``satellite`` の期待される結果"

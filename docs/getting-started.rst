@@ -4,32 +4,41 @@ Getting Started
 This walkthrough takes you from installation to your first complete measurement using the bundled
 ``satellite`` sample model. You can follow whichever interface you prefer: GUI, CLI, or Python.
 
+.. _getting-started-install:
+
 Install
 -------
 
-Install cadmetrics with STEP and GUI support (Python 3.12 to 3.14):
+cadmetrics needs Python 3.12 to 3.14. On macOS, the GUI also needs macOS 14.4 or newer.
 
-.. code-block:: bash
+cadmetrics is distributed on GitHub, not on PyPI:
 
-   pip install "cadmetrics[step,gui]"
+1. Open the Releases page of the cadmetrics repository on GitHub and download the ``.whl`` file of the
+   latest version.
+2. In the folder that contains the file, install it with STEP and GUI support. Replace ``X.Y.Z`` with
+   the version in the file name:
 
-On macOS, the GUI needs macOS 14.4 or newer.
+   .. code-block:: bash
 
-If you need less:
+      pip install "./cadmetrics-X.Y.Z-py3-none-any.whl[step,gui]"
+
+If you need less, change the part in square brackets:
 
 .. list-table::
    :header-rows: 1
 
-   * - command
+   * - after the file name
      - what you get
-   * - ``pip install cadmetrics``
+   * - nothing
      - CLI and Python API, STL files only
-   * - ``pip install "cadmetrics[step]"``
+   * - ``[step]``
      - adds STEP files
-   * - ``pip install "cadmetrics[gui]"``
+   * - ``[gui]``
      - adds the GUI
-   * - ``pip install "cadmetrics[all]"``
+   * - ``[all]``
      - everything, same as ``[step,gui]``
+
+To update, download the new ``.whl`` file and run the same command.
 
 Expected results for ``satellite``
 ----------------------------------

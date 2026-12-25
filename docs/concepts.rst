@@ -109,7 +109,7 @@ STEP and STL files
 ------------------
 
 cadmetrics reads STL (ASCII and binary) and STEP (``.step``, ``.stp``) files. STEP support needs the
-``step`` extra (``pip install "cadmetrics[step]"``).
+``step`` extra; see :ref:`Install <getting-started-install>`.
 
 - **STEP** files hold exact CAD geometry. Volume, surface area, and base area are calculated from
   that exact geometry by default.
