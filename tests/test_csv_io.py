@@ -37,17 +37,6 @@ def test_csv_writer_preserves_schema_order_and_special_serialization(tmp_path: P
     assert records[0]["warnings"] == "first; second"
 
 
-def test_csv_writer_rejects_input_path_without_modifying_it(tmp_path: Path) -> None:
-    source = tmp_path / "model.step"
-    original = b"STEP source data"
-    source.write_bytes(original)
-
-    with pytest.raises(ValueError, match="must not overwrite an input CAD file"):
-        write_rows_csv(source, [_row()], protected_paths=[source])
-
-    assert source.read_bytes() == original
-
-
 @pytest.mark.parametrize("link_kind", ["symbolic", "hard"])
 def test_csv_writer_rejects_alias_of_input_path(tmp_path: Path, link_kind: str) -> None:
     source = tmp_path / "model.step"

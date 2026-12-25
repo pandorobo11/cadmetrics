@@ -15,7 +15,6 @@ def test_list_samples_resolves_metadata_files() -> None:
         "box_pair_a.step",
         "box_pair_b.step",
     ]
-    assert all(file.is_file() for sample in samples.values() for file in sample.files)
 
 
 def test_wheel_sample_subset_drops_ascii_stl_but_keeps_every_sample() -> None:

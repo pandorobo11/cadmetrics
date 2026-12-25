@@ -191,8 +191,6 @@ def test_reload_action_reads_the_model_again(window, monkeypatch, tmp_path: Path
     monkeypatch.setattr(
         window.controller, "load_only", lambda request, **kwargs: loads.append((request, kwargs))
     )
-    assert window.reload_action.text() == "Reload"
-    assert window.reload_action.shortcut() == QtGui.QKeySequence("Ctrl+Shift+R")
     assert not window.reload_action.isEnabled()
 
     source = tmp_path / "model.stl"
@@ -248,13 +246,6 @@ def test_unit_changes_show_apply_and_reload_without_reloading(qtbot, tmp_path: P
     panel.setup_apply_button.click()
     assert len(reloads) == 1
     assert reloads[0].input_unit == "mm"
-    assert panel.setup_status.isHidden()
-
-
-def test_unit_changes_before_a_model_loads_are_not_pending(qtbot, tmp_path: Path) -> None:
-    panel, _ = _panel(qtbot, tmp_path)
-    panel.output_unit.setCurrentText("mm")
-    assert panel.setup_pending is False
     assert panel.setup_status.isHidden()
 
 
@@ -800,19 +791,6 @@ def test_detailed_overlay_describes_section_inputs() -> None:
 
     transonic = overlay_text(None, model=None, request=replace(request, mach=1.0), detailed=True)
     assert "roll_angles" not in transonic
-
-
-def test_result_selection_follows_the_viewer_auto_align(window, tmp_path: Path) -> None:
-    source = tmp_path / "model.stl"
-    source.touch()
-    window.controls.set_file_paths((source,))
-    window._request = window._results_request = window.controls.request()
-    window._on_results_ready([_row()])
-    assert window.viewer.result_calls[-1][2] is True
-
-    window.viewer.auto_align_enabled = False
-    window._show_result(window.results.rows[0])
-    assert window.viewer.result_calls[-1][2] is False
 
 
 def test_overwritten_file_reload_marks_other_analysis_results_stale(

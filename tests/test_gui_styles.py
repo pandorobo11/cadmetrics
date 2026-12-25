@@ -45,11 +45,9 @@ def _stylesheet_warnings(app, stylesheet: str) -> list[str]:
 
 
 def test_stylesheet_has_no_parse_warnings(app):
-    assert not _stylesheet_warnings(app, application_stylesheet())
-
-
-def test_parse_warning_check_detects_a_broken_stylesheet(app):
+    # The check itself must notice a broken stylesheet.
     assert _stylesheet_warnings(app, "QPushButton { color: ; ")
+    assert not _stylesheet_warnings(app, application_stylesheet())
 
 
 def test_disabled_primary_button_differs_from_enabled(app):

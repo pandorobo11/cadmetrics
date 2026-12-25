@@ -50,17 +50,17 @@ git push origin vX.Y.Z
 Pushing a `v*` tag automatically builds the package and creates a GitHub Release with the
 wheel and source distribution attached.
 
-CI also runs a package smoke job on Ubuntu. It builds the wheel, installs the base package,
-installs the `step` extra and reads a STEP sample, then installs the `gui` extra and imports the
-GUI dependencies. The GUI smoke check constructs and displays the packaged main window with an
-offscreen Qt backend and a lightweight viewer substitute, so packaging and widget-composition
-failures are detected without depending on a working GPU or VTK rendering context.
+CI builds the distributions once, alongside the tests, and uploads them as a run-scoped artifact.
+The package smoke job on Ubuntu downloads it, installs the base package, installs the `step` extra
+and reads a STEP sample, then installs the `gui` extra and imports the GUI dependencies. The GUI
+smoke check constructs and displays the packaged main window with an offscreen Qt backend and a
+lightweight viewer substitute, so packaging and widget-composition failures are detected without
+depending on a working GPU or VTK rendering context.
 
-The CI package job uploads the built distributions as a run-scoped artifact. A separate clean
-install job downloads that exact artifact, installs the wheel with both `step` and `gui` extras in
-a fresh Python environment outside the checkout, and exercises the installed CLI, STEP support,
-packaged documentation, and GUI. This keeps package validation tied to the artifact that was
-actually built instead of rebuilding it in a later job.
+A separate clean install job downloads that exact artifact, installs the wheel with both `step` and
+`gui` extras in a fresh Python environment outside the checkout, and exercises the installed CLI,
+STEP support, packaged documentation, and GUI. This keeps package validation tied to the artifact
+that was actually built instead of rebuilding it in a later job.
 
 During `uv build`, `hatch_build.py` embeds the current git hash into the package as
 `cadmetrics._build.GIT_HASH`. This lets installed wheels report `cadmetrics_hash` even though
@@ -77,7 +77,8 @@ open `index.html` in a browser to read the documentation offline.
 The package targets Python 3.12, 3.13, and 3.14 (`>=3.12,<3.15`). The development
 interpreter in `.python-version` remains 3.12, as do the minimum syntax targets
 for Ruff and mypy. CI explicitly selects each matrix interpreter for both sync
-and execution; it tests all three versions on Linux, macOS, and Windows.
+and execution; it tests all three versions on Linux, macOS, and Windows. Ruff and mypy
+target Python 3.12 whatever interpreter runs them, so only the Linux 3.12 job runs them.
 The clean-install job additionally checks wheel and sdist installs on all three
 Python versions on Linux. These jobs must pass before merging compatibility changes.
 

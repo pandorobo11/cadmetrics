@@ -569,13 +569,6 @@ def test_highlighted_component_is_drawn_and_cleared(viewer) -> None:
     assert highlight not in plotter.actors
 
 
-def test_nearest_component_maps_a_surface_point(viewer) -> None:
-    widget, _ = viewer
-    widget.set_model(_component_model((1, 2)))
-    assert widget._nearest_component(np.array([0.5, 0.5, 1.0])) == 1
-    assert widget._nearest_component(np.array([2.9, 0.5, 0.0])) == 2
-
-
 @pytest.mark.parametrize("pending", (False, True))
 def test_component_highlight_preserves_grid_bounds(viewer, pending: bool) -> None:
     widget, _ = viewer

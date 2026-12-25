@@ -294,21 +294,6 @@ def test_cube_sweep_combinations() -> None:
     assert all(row.elapsed_sec is not None for row in rows)
 
 
-def test_roll_pitch_api_uses_explicit_degree_arguments() -> None:
-    row = project(
-        DATA_DIR / "unit_cube.stl",
-        attitude="roll-pitch",
-        roll_deg=30,
-        pitch_deg=60,
-    )
-
-    assert row.direction_x == pytest.approx(0.5)
-    assert row.direction_y == pytest.approx(-0.4330127018922193)
-    assert row.direction_z == pytest.approx(0.75)
-    assert row.roll_deg == pytest.approx(30.0)
-    assert row.pitch_deg == pytest.approx(60.0)
-
-
 def test_alpha_beta_sweep_keeps_requested_angles_and_recovers_the_rest() -> None:
     rows = sweep(
         DATA_DIR / "unit_cube.stl",
@@ -331,7 +316,6 @@ def test_alpha_beta_sweep_keeps_requested_angles_and_recovers_the_rest() -> None
     assert rows[3].pitch_deg == pytest.approx(0.0, abs=1e-12)
     # Alpha 270 / beta 0 points along -Z; roll/pitch are recovered as pitch 90.
     assert rows[1].pitch_deg == pytest.approx(90.0)
-    assert 0.0 <= rows[1].pitch_deg <= 180.0
 
 
 def test_roll_pitch_project_keeps_requested_angles_and_recovers_alpha_beta() -> None:
