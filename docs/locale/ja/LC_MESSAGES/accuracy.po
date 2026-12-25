@@ -41,6 +41,12 @@ msgstr "シルエット（輪郭）を計算するとき、cadmetrics は曲面�
 msgid "The error can go either way. For a convex shape such as a sphere, the mesh sits slightly inside the true outline, so projected area comes out a little low. Around a round hole the mesh cuts into the hole, so the area comes out a little high. A coarse mesh is therefore not a safe upper or lower limit."
 msgstr "誤差は大きめに出ることも小さめに出ることもあります。球のような凸形状ではメッシュが本来の輪郭のわずかに内側を通るため、投影面積はやや小さくなります。一方、円形の穴の周囲ではメッシュが穴の内側に入り込むため、面積はやや大きくなります。したがって、粗いメッシュの結果を安全な上限値や下限値とみなすことはできません。"
 
+msgid "Coarse and fine meshes of a disk and of a round hole, with the area error in orange"
+msgstr "円板と丸穴を粗いメッシュと細かいメッシュで表した図。面積の誤差をオレンジ色で示す"
+
+msgid "Left: a coarse and a fine mesh of a round outline. Right: the same for a round hole in a plate. Orange is the error in the area: missing on the left (−), extra on the right (+)."
+msgstr "左: 円形の輪郭を粗いメッシュと細かいメッシュで表したもの。右: 板にあけた丸穴を同じように表したもの。オレンジ色の部分が面積の誤差で、左では不足し（−）、右では余分に数えられます（+）。"
+
 msgid "Flat-faced shapes, such as boxes, have no mesh error."
 msgstr "直方体のように平面だけで構成された形状では、メッシュによる誤差は生じません。"
 

@@ -14,6 +14,12 @@ msgstr "断面とエリアルール"
 msgid "cadmetrics can calculate how the cross-sectional area of a model changes from nose to tail. This curve, the *area distribution* S(x), is what the transonic and supersonic area rules look at: the smoother it is, the lower the wave drag. Use it to find where the area grows too quickly, for example where the wing joins the fuselage, and to compare design changes."
 msgstr "cadmetrics では、モデルの断面積が機首から後端にかけてどのように変化するかを計算できます。この曲線である\\ **断面積分布** S(x) は、遷音速および超音速のエリアルール（面積法則）で注目される量であり、滑らかであるほど造波抵抗が小さくなります。主翼と胴体の接合部など、断面積が急に増える箇所を見つけたり、設計変更を比較したりするときに使います。"
 
+msgid "A body with swept wings above its section area curve S(x)"
+msgstr "後退翼の付いた胴体と、その下に描いた断面積分布の曲線 S(x)"
+
+msgid "The solid line is the area distribution of the model above it. The dashed line is the body alone: the wing adds a bump between the two vertical lines."
+msgstr "実線は、上に描いたモデルの断面積分布です。破線は胴体だけの場合で、2 本の縦線の間では主翼の分だけ断面積が増えています。"
+
 msgid "What is calculated"
 msgstr "計算される内容"
 
@@ -25,6 +31,12 @@ msgstr "**マッハ 1**\\ （既定）: 切断面は流れに垂直です。Whit
 
 msgid "**Above Mach 1**: the planes lean back at the Mach angle μ = asin(1/M), as used by Jones' supersonic area rule. Leaning planes cut the model differently depending on which side they lean toward, so cadmetrics cuts them at several *roll angles* θ around the flow and gives one area distribution for each. θ = 0° leans toward +Y and θ = 90° toward +Z."
 msgstr "**マッハ 1 超**: 切断面はマッハ角 μ = asin(1/M) だけ後方に傾きます。Jones の超音速エリアルールで使われる方法です。傾いた面はどの方向に傾くかによってモデルの切り方が変わるため、流れの周りに複数の\\ **ロール角** θ で切断し、ロール角ごとに 1 本の断面積分布を求めます。θ = 0° は +Y 方向に傾き、θ = 90° は +Z 方向に傾きます。"
+
+msgid "Cutting planes at Mach 1 and above Mach 1, and the roll angle"
+msgstr "マッハ 1 とマッハ 1 超の切断面、およびロール角"
+
+msgid "Left and center: the model from above, with the cutting planes at Mach 1 and above Mach 1 (θ = 0°). Right: the model from behind, with the direction the planes lean toward at a roll angle θ."
+msgstr "左と中央: モデルを上から見た図で、それぞれマッハ 1 とマッハ 1 超（θ = 0°）の切断面を示しています。右: モデルを後ろから見た図で、ロール角 θ のときに切断面が傾く方向を示しています。"
 
 msgid "Every section area is the area of the cut seen along the flow, that is, projected onto the plane normal to the flow. ``x`` is where the cutting plane crosses the flow axis through the model origin. With the flow along +X and at Mach 1 this is simply the X position of the plane; above Mach 1 it runs past the ends of the model, because tilted planes touch the model before and after the axis does."
 msgstr "すべての断面積は、流れの方向から見た切り口の面積、つまり流れに垂直な面へ投影した面積です。``x`` は切断面がモデル原点を通る流れの軸と交わる位置です。流れが +X 方向でマッハ 1 のときは単純に切断面の X 座標になりますが、マッハ 1 を超えると、傾いた面が軸より先にモデルへ触れたり軸より後まで触れたりするため、モデルの前後端を超える範囲に広がります。"

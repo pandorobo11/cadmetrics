@@ -94,8 +94,8 @@ keeps Sphinx's compiled translations out of `docs/`.
 
 ## Images
 
-Images live in `docs/assets/`. Both languages use the same files, so do not add text to an image;
-use numbers and explain them on the page. Show only the part of the window that the text needs, so
+Images live in `docs/assets/`. Both languages use the same files, so do not add words to an image;
+use numbers or symbols and explain them on the page. Show only the part of the window that the text needs, so
 that fewer GUI changes make an image out of date.
 
 Every `gui-*.png` image comes from one script. Run it on a desktop after a GUI change that is visible in them:
@@ -113,6 +113,17 @@ Commit only the images whose content changed, because every version stays in the
 - `gui-sections.png`: a cutting plane and the section area chart
 - `gui-direction.png`: the projection direction arrow and the centroid marker
 - `gui-components.png`: the component list and its two previews
+
+Three explanatory figures come from another script, which needs no desktop. Edit the script, not the
+SVG files:
+
+```bash
+uv run python scripts/draw_doc_figures.py
+```
+
+- `section-area.svg`: a winged body and its area distribution, calculated by cadmetrics
+- `cutting-planes.svg`: the cutting planes at and above Mach 1, and the roll angle
+- `mesh-error.svg`: the area error of coarse and fine meshes
 
 `attitude-angles.svg` is drawn by hand; edit the file directly.
 

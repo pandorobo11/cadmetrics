@@ -30,6 +30,12 @@ true outline, so projected area comes out a little low. Around a round hole the 
 hole, so the area comes out a little high. A coarse mesh is therefore not a safe upper or lower
 limit.
 
+.. image:: assets/mesh-error.svg
+   :alt: Coarse and fine meshes of a disk and of a round hole, with the area error in orange
+
+Left: a coarse and a fine mesh of a round outline. Right: the same for a round hole in a plate.
+Orange is the error in the area: missing on the left (−), extra on the right (+).
+
 Flat-faced shapes, such as boxes, have no mesh error.
 
 .. _accuracy-mesh-settings:

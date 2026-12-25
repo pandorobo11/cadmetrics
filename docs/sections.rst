@@ -6,6 +6,12 @@ curve, the *area distribution* S(x), is what the transonic and supersonic area r
 the smoother it is, the lower the wave drag. Use it to find where the area grows too quickly, for
 example where the wing joins the fuselage, and to compare design changes.
 
+.. image:: assets/section-area.svg
+   :alt: A body with swept wings above its section area curve S(x)
+
+The solid line is the area distribution of the model above it. The dashed line is the body alone:
+the wing adds a bump between the two vertical lines.
+
 .. _sections-what-is-calculated:
 
 What is calculated
@@ -21,6 +27,12 @@ area inside each cut. By default the flow runs along +X; see
   supersonic area rule. Leaning planes cut the model differently depending on which side they
   lean toward, so cadmetrics cuts them at several *roll angles* θ around the flow and gives one
   area distribution for each. θ = 0° leans toward +Y and θ = 90° toward +Z.
+
+.. image:: assets/cutting-planes.svg
+   :alt: Cutting planes at Mach 1 and above Mach 1, and the roll angle
+
+Left and center: the model from above, with the cutting planes at Mach 1 and above Mach 1 (θ = 0°).
+Right: the model from behind, with the direction the planes lean toward at a roll angle θ.
 
 Every section area is the area of the cut seen along the flow, that is, projected onto the plane
 normal to the flow. ``x`` is where the cutting plane crosses the flow axis through the model
