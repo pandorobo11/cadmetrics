@@ -310,10 +310,15 @@ def test_gui_documentation_action_builds_then_reuses_local_site(
     source_file.parent.mkdir(parents=True)
     source_file.touch()
     (project / "docs").mkdir()
-    (project / "README.md").write_text("# Initial documentation\n", encoding="utf-8")
-    (project / "LICENSE").write_text("MIT\n", encoding="utf-8")
-    (project / "mkdocs.yml").write_text("site_name: GUI docs test\n", encoding="utf-8")
+    (project / "README.md").touch()
+    page = project / "docs" / "index.rst"
+    page.write_text("Initial documentation\n=====================\n", encoding="utf-8")
+    (project / "pyproject.toml").write_text('[project]\nversion = "1.2.3"\n', encoding="utf-8")
+    (project / "docs" / "conf.py").touch()
     monkeypatch.setattr(pyside_app, "__file__", str(source_file))
+    monkeypatch.setattr(
+        pyside_app, "_documentation_page_for_language", lambda index, locale_name: index
+    )
     opened = []
     monkeypatch.setattr(
         pyside_app.QtGui.QDesktopServices, "openUrl", lambda url: opened.append(url) or True
@@ -330,7 +335,7 @@ def test_gui_documentation_action_builds_then_reuses_local_site(
     assert len(opened) == 1
     index = Path(opened[0].toLocalFile())
     assert "Initial documentation" in index.read_text(encoding="utf-8")
-    (project / "README.md").write_text("# Changed documentation\n", encoding="utf-8")
+    page.write_text("Changed documentation\n=====================\n", encoding="utf-8")
 
     documentation.trigger()
 
@@ -587,3 +592,15 @@ def _row() -> MeasurementRow:
         projected_area=0.8,
         is_watertight=True,
     )
+
+
+def test_documentation_opens_japanese_pages_for_japanese_locale(tmp_path: Path) -> None:
+    index = tmp_path / "site" / "index.html"
+    japanese = tmp_path / "site" / "ja" / "index.html"
+    japanese.parent.mkdir(parents=True)
+    index.touch()
+
+    assert pyside_app._documentation_page_for_language(index, "ja_JP") == index
+    japanese.touch()
+    assert pyside_app._documentation_page_for_language(index, "ja_JP") == japanese
+    assert pyside_app._documentation_page_for_language(index, "en_US") == index

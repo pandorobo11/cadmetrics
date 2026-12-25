@@ -1,0 +1,168 @@
+# Japanese translations for the cadmetrics documentation.
+msgid ""
+msgstr ""
+"Project-Id-Version: cadmetrics\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Common Tasks"
+msgstr "よくある作業"
+
+msgid "Short recipes for everyday jobs in cadmetrics. Each recipe links to the full guide when you need more detail."
+msgstr "cadmetrics での日常的な作業を短い手順にまとめました。詳しい説明が必要な場合は、各手順のリンク先を参照してください。"
+
+msgid "The Python examples assume that you ran ``from cadmetrics import measure, project, sweep`` first."
+msgstr "Python の例では、先に ``from cadmetrics import measure, project, sweep`` を実行しておいてください。"
+
+msgid "My STL was exported in millimeters"
+msgstr "STL ファイルがミリメートル単位で出力されている"
+
+msgid "STL files do not store a length unit, so cadmetrics assumes meters by default. Tell cadmetrics that the file is in millimeters, and choose whatever output unit you want for the results."
+msgstr "STL ファイルには長さの単位が保存されないため、cadmetrics は既定でメートルとみなします。ファイルがミリメートル単位であることを指定し、結果の出力単位を好みの単位に設定してください。"
+
+msgid "**GUI**: In ``Setup``, set ``Input unit`` to ``mm``, then click ``Apply & Reload`` (or ``Run Sweep``)."
+msgstr "**GUI**: ``Setup`` で ``Input unit`` を ``mm`` に設定し、``Apply & Reload``\\ （または ``Run Sweep``）をクリックします。"
+
+msgid "**CLI**:"
+msgstr "**CLI**:"
+
+msgid "**Python**:"
+msgstr "**Python**:"
+
+msgid "See :ref:`Units <concepts-units>`."
+msgstr "詳しくは\\ :ref:`単位 <concepts-units>`\\ を参照してください。"
+
+msgid "My model's axes are different"
+msgstr "モデルの座標軸の向きが異なる"
+
+msgid "cadmetrics expects **X aft, Y right, Z up**. If your CAD model uses other axes, remap them instead of rotating and re-exporting the file."
+msgstr "cadmetrics では **X が後方、Y が右、Z が上** を前提としています。CAD モデルの軸の向きが異なる場合、ファイルを回転して再出力するのではなく、軸の対応付け（axis map）で変換できます。"
+
+msgid "Common maps:"
+msgstr "よく使う対応付け:"
+
+msgid "**Y up, X aft** (right-handed, so +Z is left): ``x,-z,y``"
+msgstr "**Y が上、X が後方**\\ （右手系なので +Z が左）: ``x,-z,y``"
+
+msgid "**Nose toward +X, Z up** (model faces the opposite way): ``-x,-y,z``"
+msgstr "**機首が +X 方向、Z が上**\\ （前後が逆向き）: ``-x,-y,z``"
+
+msgid "Steps:"
+msgstr "手順:"
+
+msgid "**GUI**: Open ``Advanced``, set ``Axis map``, and click ``Apply & Reload``."
+msgstr "**GUI**: ``Advanced`` を開いて ``Axis map`` を設定し、``Apply & Reload`` をクリックします。"
+
+msgid "See :ref:`Coordinate system <concepts-coordinate-system>`."
+msgstr "詳しくは\\ :ref:`座標系 <concepts-coordinate-system>`\\ を参照してください。"
+
+msgid "Get final, precise numbers"
+msgstr "最終結果用に高精度な数値を得る"
+
+msgid "The default STEP mesh setting (``auto``, GUI ``Fast``) is tuned for exploring many directions quickly. For final projected-area numbers or CAD comparisons, switch to the finer setting (``auto-precise``, GUI ``Precise``)."
+msgstr "既定の STEP メッシュ設定（``auto``、GUI では ``Fast``）は、多くの方向を素早く探索するために調整されています。最終的な投影面積の数値が必要な場合や CAD ソフトと比較する場合は、より細かい設定（``auto-precise``、GUI では ``Precise``）に切り替えてください。"
+
+msgid "**GUI**: Open ``Advanced``, set ``Mesh quality`` to ``Precise``, and click ``Run Sweep``."
+msgstr "**GUI**: ``Advanced`` を開いて ``Mesh quality`` を ``Precise`` に設定し、``Run Sweep`` をクリックします。"
+
+msgid "See :doc:`Accuracy and Mesh Settings <accuracy>`."
+msgstr "詳しくは\\ :doc:`精度とメッシュ設定 <accuracy>`\\ を参照してください。"
+
+msgid "Compare two versions of a design fairly"
+msgstr "2 つの設計案を公平に比較する"
+
+msgid "Keep the mesh settings, units, axis map, and attitude grid identical between runs so differences come from the geometry and not from the mesh. For STEP models, ``auto`` and ``auto-precise`` scale with the model's bounding box; if the overall size changed noticeably between versions, pass a fixed numeric mesh deflection and angular deflection instead."
+msgstr "結果の差がメッシュではなく形状の違いによるものになるよう、メッシュ設定、単位、軸の対応付け、姿勢の角度条件を揃えて実行します。STEP モデルでは ``auto`` と ``auto-precise`` はモデルのバウンディングボックスに応じてスケールされるため、設計案の間で全体の大きさが大きく変わった場合は、メッシュ偏差（mesh deflection）と角度偏差（angular deflection）を固定の数値で指定してください。"
+
+msgid "**GUI**: Use the same ``Output unit``, ``Axis map``, and ``Mesh quality`` (or uncheck ``Auto`` on ``Mesh deflection`` and ``Angular deflection`` to fix both numbers)."
+msgstr "**GUI**: 同じ ``Output unit``、``Axis map``、``Mesh quality`` を使います（数値を固定する場合は ``Mesh deflection`` と ``Angular deflection`` の ``Auto`` のチェックを外します）。"
+
+msgid "See :ref:`Mesh settings <accuracy-mesh-settings>`."
+msgstr "詳しくは\\ :ref:`メッシュ設定 <accuracy-mesh-settings>`\\ を参照してください。"
+
+msgid "Measure only some STEP parts, or cut a part away"
+msgstr "STEP の一部の部品だけを計測する、または部品を差し引く"
+
+msgid "When a STEP file contains several solid bodies, you can keep only selected components (``filter`` mode) or cut the unselected components out of the selected ones (``subtract`` mode)."
+msgstr "STEP ファイルに複数のソリッドが含まれる場合、選択したコンポーネントだけを残す（``filter`` モード）か、選択外のコンポーネントを選択したコンポーネントから差し引く（``subtract`` モード）ことができます。"
+
+msgid "**GUI**: Open ``Components``, check the parts you want to keep, choose ``Exclude unchecked (default)`` or ``Subtract unchecked`` in ``Mode``, and click ``Apply & Reload``."
+msgstr "**GUI**: ``Components`` を開いて残したい部品にチェックを入れ、``Mode`` で ``Exclude unchecked (default)``\\ （除外）または ``Subtract unchecked``\\ （差し引き）を選んで ``Apply & Reload`` をクリックします。"
+
+msgid "**CLI**: First list the 1-based component numbers, then run with ``--step-component``:"
+msgstr "**CLI**: 先に 1 始まりのコンポーネント番号を確認してから、``--step-component`` を指定して実行します。"
+
+msgid "See :ref:`STEP components <concepts-step-components>`."
+msgstr "詳しくは :ref:`STEP コンポーネント <concepts-step-components>`\\ を参照してください。"
+
+msgid "Combine several files into one model"
+msgstr "複数のファイルを 1 つのモデルにまとめる"
+
+msgid "Pass multiple files of the same format (all STEP or all STL) to measure them together as one combined model. STEP files are merged into one solid so overlaps are counted once; STL files are combined without merging."
+msgstr "同じ形式のファイル（すべて STEP またはすべて STL）を複数指定すると、1 つの結合モデルとしてまとめて計測できます。STEP ファイルは 1 つのソリッドに結合されるため重なりは 1 回だけ数えられます。STL ファイルは結合せずにまとめて扱われます。"
+
+msgid "**GUI**: In ``File`` > ``Open…``, select all the files together, or drag them onto the window at once."
+msgstr "**GUI**: ``File`` > ``Open…`` ですべてのファイルをまとめて選択するか、ウィンドウにまとめてドラッグします。"
+
+msgid "See :ref:`Several files as one model <concepts-several-files-as-one-model>`."
+msgstr "詳しくは\\ :ref:`複数ファイルを 1 つのモデルとして扱う <concepts-several-files-as-one-model>`\\ を参照してください。"
+
+msgid "Measure many models in one go"
+msgstr "多数のモデルをまとめて計測する"
+
+msgid "cadmetrics measures one combined model per call. To measure a folder of separate models, loop over them in your shell or in Python."
+msgstr "cadmetrics は 1 回の実行で 1 つのモデル（または結合モデル）を計測します。フォルダ内の複数モデルを個別に計測するには、シェルや Python でループ処理を行います。"
+
+msgid "**CLI** (one CSV per model):"
+msgstr "**CLI**\\ （モデルごとに 1 つの CSV を出力）:"
+
+msgid "**Python** (all models in one CSV):"
+msgstr "**Python**\\ （すべてのモデルを 1 つの CSV に出力）:"
+
+msgid "Find the angle with the largest or smallest projected area"
+msgstr "投影面積が最大または最小になる角度を探す"
+
+msgid "Run a sweep over the angles of interest, then inspect the summary or sort the rows by ``projected_area``."
+msgstr "対象となる角度範囲でスイープを実行し、サマリーを確認するか ``projected_area`` で並び替えます。"
+
+msgid "**GUI**: Run the sweep, then click the ``Projected area`` column header in the table to sort from smallest to largest (click again to reverse)."
+msgstr "**GUI**: スイープを実行した後、テーブルの ``Projected area`` 列ヘッダーをクリックすると昇順に並び替わります（もう一度クリックすると降順になります）。"
+
+msgid "**CLI**: ``cadmetrics sweep`` prints a summary table with ``min``, ``max``, and ``avg`` projected area and the angles where ``min`` and ``max`` occur:"
+msgstr "**CLI**: ``cadmetrics sweep`` を実行すると、投影面積の ``min``、``max``、``avg`` と、``min`` および ``max`` が生じる角度のサマリー表が表示されます。"
+
+msgid "Get a drag coefficient from wave drag D/q"
+msgstr "造波抵抗 D/q から抗力係数を求める"
+
+msgid "Cross-section results report zero-lift wave drag as ``D/q`` (drag divided by dynamic pressure), which has units of area (the square of the output unit). Divide it by your reference area ``S_ref`` (in the same area unit) to get a wave-drag coefficient ``CD_wave = (D/q) / S_ref``."
+msgstr "断面計算の結果では、ゼロ揚力造波抵抗が ``D/q``\\ （抵抗を動圧で割った値）として出力されます。単位は面積（出力単位の 2 乗）です。同じ面積単位の代表面積 ``S_ref`` で割ると、造波抵抗係数 ``CD_wave = (D/q) / S_ref`` が得られます。"
+
+msgid "**CLI / GUI**: Take ``mean_wave_drag_area`` from the CSV (or the ``D/q`` column of the summary) and divide it by your reference area."
+msgstr "**CLI / GUI**: CSV の ``mean_wave_drag_area``\\ （またはサマリーの ``D/q`` 列）を代表面積で割ります。"
+
+msgid "See :doc:`Cross Sections and the Area Rule <sections>` for what ``D/q`` includes and when it applies."
+msgstr "``D/q`` に含まれる内容や適用条件については\\ :doc:`断面とエリアルール <sections>`\\ を参照してください。"
+
+msgid "Trace a saved CSV back to its settings and version"
+msgstr "保存済み CSV の設定とバージョンを追跡する"
+
+msgid "Every CSV row records the inputs, mesh settings, and software version that produced it. Check these columns when auditing or reproducing an older result:"
+msgstr "CSV の各行には、その出力を生成した入力、メッシュ設定、ソフトウェアのバージョンが記録されています。過去の結果を確認・再現するときは、次の列を参照してください。"
+
+msgid "**Inputs**: ``file``, ``step_components``, ``step_component_names``, ``step_component_mode``, ``input_unit``, ``output_unit``"
+msgstr "**入力**: ``file``、``step_components``、``step_component_names``、``step_component_mode``、``input_unit``、``output_unit``"
+
+msgid "**Calculation settings**: ``mesh_deflection``, ``angular_deflection``, ``base_tolerance``, ``method``"
+msgstr "**計算設定**: ``mesh_deflection``、``angular_deflection``、``base_tolerance``、``method``"
+
+msgid "**Software version**: ``cadmetrics_version``, ``cadmetrics_hash`` (``-dirty`` means the source tree had uncommitted local edits)"
+msgstr "**ソフトウェアバージョン**: ``cadmetrics_version``、``cadmetrics_hash``\\ （``-dirty`` が付いている場合は、ソースツリーに未コミットのローカル変更があったことを示します）"
+
+msgid "**Diagnostics**: ``warnings``"
+msgstr "**診断情報**: ``warnings``"
+
+msgid "See :doc:`Result Columns <results>` for the full list of columns."
+msgstr "すべての列の一覧は\\ :doc:`結果の列 <results>`\\ を参照してください。"

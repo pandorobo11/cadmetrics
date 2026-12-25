@@ -1,0 +1,228 @@
+# Japanese translations for the cadmetrics documentation.
+msgid ""
+msgstr ""
+"Project-Id-Version: cadmetrics\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Using Python"
+msgstr "Python での使い方"
+
+msgid "The Python API lets you run cadmetrics from your own scripts and notebooks. It gives the same results as the GUI and the CLI."
+msgstr "Python API を使うと、ご自身のスクリプトやノートブックから cadmetrics を実行できます。結果は GUI や CLI と同じです。"
+
+msgid "function"
+msgstr "関数"
+
+msgid "what it does"
+msgstr "処理内容"
+
+msgid "returns"
+msgstr "戻り値"
+
+msgid "``measure(files, ...)``"
+msgstr "``measure(files, ...)``"
+
+msgid "volume, surface area, base area, and bounds"
+msgstr "体積、表面積、ベース面積（後端の平らな面の面積）、範囲（バウンディングボックス）を計算する"
+
+msgid "one ``MeasurementRow``"
+msgstr "1 件の ``MeasurementRow``"
+
+msgid "``project(files, ...)``"
+msgstr "``project(files, ...)``"
+
+msgid "projected area for one direction"
+msgstr "1 つの投影方向に対する投影面積を計算する"
+
+msgid "``sweep(files, ...)``"
+msgstr "``sweep(files, ...)``"
+
+msgid "projected area for a range of angles"
+msgstr "角度範囲に対する投影面積を計算する"
+
+msgid "a list of ``MeasurementRow``"
+msgstr "``MeasurementRow`` のリスト"
+
+msgid "``sections(files, ...)``"
+msgstr "``sections(files, ...)``"
+
+msgid "cross-sectional area distribution along the flow"
+msgstr "流れに沿った断面積分布を計算する"
+
+msgid "a ``CrossSectionResult``"
+msgstr "``CrossSectionResult``"
+
+msgid "``inspect_model(files, ...)``"
+msgstr "``inspect_model(files, ...)``"
+
+msgid "load the model and report its details"
+msgstr "モデルを読み込み、詳細情報を取得する"
+
+msgid "a ``ModelData``"
+msgstr "``ModelData``"
+
+msgid "``files`` is one path, or a list of paths that are treated as one model (see :ref:`Several files as one model <concepts-several-files-as-one-model>`)."
+msgstr "``files`` には 1 つのパス、または 1 つのモデルとしてまとめて扱うパスのリストを指定します（:ref:`複数ファイルを 1 つのモデルとして扱う <concepts-several-files-as-one-model>`\\ を参照）。"
+
+msgid "Measure a model"
+msgstr "モデルを計測する"
+
+msgid "A ``MeasurementRow`` has one attribute for each :doc:`result column <results>`, for example ``row.projected_area`` or ``row.alpha_deg``. Values that do not apply are ``None``."
+msgstr "``MeasurementRow`` には、各\\ :doc:`結果の列 <results>`\\ に対応する属性（``row.projected_area`` や ``row.alpha_deg`` など）があります。該当しない値は ``None`` になります。"
+
+msgid "Projected area for one direction"
+msgstr "1 方向の投影面積を求める"
+
+msgid "Choose the attitude mode with ``attitude``. Angle arguments end in ``_deg`` because they are in degrees."
+msgstr "``attitude`` で姿勢モードを指定します。角度の引数は度単位（degree）であることを示すため、末尾に ``_deg`` が付きます。"
+
+msgid "Arguments from another mode cannot be mixed in. For example, ``beta_deg`` is rejected with ``attitude=\"roll-pitch\"``, and ``direction`` is required with ``attitude=\"vector\"``. See :doc:`Attitude Angles <attitude>`."
+msgstr "異なる姿勢モードの引数を混ぜて指定することはできません。たとえば、``attitude=\"roll-pitch\"`` で ``beta_deg`` を指定するとエラーになります。また、``attitude=\"vector\"`` では ``direction`` が必須です。詳しくは\\ :doc:`姿勢の角度 <attitude>`\\ を参照してください。"
+
+msgid "Sweep a range of angles"
+msgstr "角度範囲をスイープする"
+
+msgid "Each angle accepts a number or a ``\"start:end:step\"`` range string. Every combination is calculated:"
+msgstr "各角度には数値または ``\"start:end:step\"`` 形式の範囲文字列を指定できます。すべての組み合わせが計算されます。"
+
+msgid "The range rules are the same as in the CLI: ``end`` is included when the steps land on it, and one sweep can have at most 10,000 combinations. With ``attitude=\"vector\"``, ``sweep`` returns one row."
+msgstr "範囲指定のルールは CLI と同じです。ステップがちょうど ``end`` に到達する場合は ``end`` も含まれ、1 回のスイープで指定できる組み合わせは最大 10,000 件です。``attitude=\"vector\"`` の場合、``sweep`` は 1 行だけ返します。"
+
+msgid "To follow progress, pass ``progress_callback``. It is called with the number of finished rows, the total, and the newest row:"
+msgstr "進捗を確認したい場合は ``progress_callback`` を渡します。完了した行数、総行数、最新の行の 3 つを引数として呼び出されます。"
+
+msgid "Save results as CSV"
+msgstr "結果を CSV として保存する"
+
+msgid "``MeasurementRow.to_csv_row()`` returns a dictionary with the same columns the CLI and GUI write:"
+msgstr "``MeasurementRow.to_csv_row()`` は、CLI や GUI が出力するのと同じ列構成の辞書を返します。"
+
+msgid "Cross sections"
+msgstr "断面"
+
+msgid "``sections`` cuts the model with planes along the flow and returns a ``CrossSectionResult``. ``alpha_deg`` and ``beta_deg`` set the flow direction (default 0, along +X). See :doc:`Cross Sections and the Area Rule <sections>` for the background."
+msgstr "``sections`` は流れに沿った切断面でモデルを切断し、``CrossSectionResult`` を返します。流れの方向は ``alpha_deg`` と ``beta_deg`` で指定します（既定は 0、+X 方向）。背景や考え方は\\ :doc:`断面とエリアルール <sections>`\\ を参照してください。"
+
+msgid "Each ``SectionSeries`` also has ``length``, ``volume`` (the area integrated along x), ``area_slope``, ``fitted_area_slope``, ``wave_drag_area``, ``wave_drag_spectrum``, ``sears_haack_area``, ``sears_haack_area_slope``, and ``sears_haack_drag_area``. ``wave_drag_spectrum`` is the D/q of each sine term from n = 1; ``result.wave_drag_spectrum`` averages it over the roll angles. ``result.rows()`` returns one ``SectionRow`` per cutting plane, and ``SectionRow.to_csv_row()`` gives the same columns as the CLI and GUI. To follow progress, pass ``progress_callback(done, total)`` with two arguments: the number of finished sections and the total (unlike ``sweep``, which passes three arguments)."
+msgstr "各 ``SectionSeries`` には、``length``、``volume``\\ （x に沿って断面積を積分した値）、``area_slope``、``fitted_area_slope``、``wave_drag_area``、``wave_drag_spectrum``、``sears_haack_area``、``sears_haack_area_slope``、``sears_haack_drag_area`` の属性もあります。``wave_drag_spectrum`` は n = 1 から始まる正弦級数の各項の D/q であり、``result.wave_drag_spectrum`` はそれをロール角全体で平均した値です。``result.rows()`` は切断面ごとに 1 件の ``SectionRow`` を返し、``SectionRow.to_csv_row()`` は CLI や GUI と同じ列構成の辞書を返します。進捗を確認する場合は、完了した断面数と総断面数の 2 引数を受け取る ``progress_callback(done, total)`` を渡します（3 引数を受け取る ``sweep`` とは異なります）。"
+
+msgid "Check a model and its components"
+msgstr "モデルとコンポーネントを確認する"
+
+msgid "``inspect_model`` loads the model and returns its details without calculating projected area:"
+msgstr "``inspect_model`` はモデルを読み込み、投影面積を計算せずに詳細情報を返します。"
+
+msgid "Use the order of ``component_names`` to choose STEP components. Numbers start at 1:"
+msgstr "STEP コンポーネントを選択するときは、``component_names`` の並び順を使って 1 始まりの番号で指定します。"
+
+msgid "``step_component_mode=\"filter\"`` (the default) leaves the other components out; ``\"subtract\"`` cuts them away. See :ref:`STEP components <concepts-step-components>`."
+msgstr "``step_component_mode=\"filter\"``\\ （既定）では選択外のコンポーネントを除外し、``\"subtract\"`` では選択外のコンポーネントを差し引きます。詳しくは :ref:`STEP コンポーネント <concepts-step-components>`\\ を参照してください。"
+
+msgid "Options"
+msgstr "オプション"
+
+msgid "All five functions (``measure``, ``project``, ``sweep``, ``sections``, and ``inspect_model``) accept these keyword arguments:"
+msgstr "5 つの関数すべて（``measure``、``project``、``sweep``、``sections``、``inspect_model``）で次のキーワード引数が使えます。"
+
+msgid "argument"
+msgstr "引数"
+
+msgid "default"
+msgstr "既定値"
+
+msgid "meaning"
+msgstr "意味"
+
+msgid "``input_unit``"
+msgstr "``input_unit``"
+
+msgid "``\"auto\"``"
+msgstr "``\"auto\"``"
+
+msgid "Length unit of the model file. ``\"auto\"`` reads it from STEP files and uses ``\"m\"`` for STL."
+msgstr "モデルファイルの入力単位。``\"auto\"`` は STEP ファイルから単位を読み取り、STL ファイルには ``\"m\"`` を適用する。"
+
+msgid "``output_unit``"
+msgstr "``output_unit``"
+
+msgid "``\"m\"``"
+msgstr "``\"m\"``"
+
+msgid "Unit for all results: ``\"m\"``, ``\"mm\"``, ``\"cm\"``, ``\"in\"``, or ``\"ft\"``."
+msgstr "すべての結果の出力単位（``\"m\"``、``\"mm\"``、``\"cm\"``、``\"in\"``、``\"ft\"``）。"
+
+msgid "``axis_map``"
+msgstr "``axis_map``"
+
+msgid "``\"x,y,z\"``"
+msgstr "``\"x,y,z\"``"
+
+msgid "Which of your model's axes become cadmetrics X, Y, Z, for example ``\"x,-z,y\"``."
+msgstr "モデルのどの軸を cadmetrics の X、Y、Z に割り当てるかを指定する軸の対応付け（axis map）。例: ``\"x,-z,y\"``。"
+
+msgid "``step_components``"
+msgstr "``step_components``"
+
+msgid "all"
+msgstr "すべて"
+
+msgid "Tuple of 1-based STEP components to include."
+msgstr "対象に含める 1 始まりの STEP コンポーネント番号のタプル。"
+
+msgid "``step_component_mode``"
+msgstr "``step_component_mode``"
+
+msgid "``\"filter\"``"
+msgstr "``\"filter\"``"
+
+msgid "``\"filter\"`` or ``\"subtract\"``."
+msgstr "``\"filter\"``\\ （除外）または ``\"subtract\"``\\ （差し引き）。"
+
+msgid "``step_metric_source``"
+msgstr "``step_metric_source``"
+
+msgid "``\"brep\"``"
+msgstr "``\"brep\"``"
+
+msgid "Source of STEP volume and surface area: ``\"brep\"`` (exact CAD geometry) or ``\"mesh\"`` (generated triangle mesh)."
+msgstr "STEP の体積・表面積の計算元。``\"brep\"``\\ （B-Rep：CAD の正確な形状データ）または ``\"mesh\"``\\ （生成された三角形メッシュ）。"
+
+msgid "``mesh_deflection``"
+msgstr "``mesh_deflection``"
+
+msgid "STEP mesh fineness (allowed gap between the true surface and the triangle mesh): ``\"auto\"``, ``\"auto-precise\"``, or a number in the output unit."
+msgstr "STEP のメッシュ偏差（mesh deflection：元の曲面と三角形メッシュの間で許容する最大ずれ）。``\"auto\"``、``\"auto-precise\"``、または出力単位での数値。"
+
+msgid "``angular_deflection``"
+msgstr "``angular_deflection``"
+
+msgid "Largest angle allowed between neighboring mesh triangles in radians, or ``\"auto\"``."
+msgstr "隣接するメッシュ三角形の間で許容する最大角度の角度偏差（angular deflection、ラジアン単位）、または ``\"auto\"``。"
+
+msgid "``base_tolerance``"
+msgstr "``base_tolerance``"
+
+msgid "``1e-6``"
+msgstr "``1e-6``"
+
+msgid "How close to the rear end a face must be to count as base area, as a fraction of the model size."
+msgstr "ベース面積として数えるために後端からどれだけ近い位置にあるべきかを、モデルサイズに対する比率で指定する。"
+
+msgid "These match the CLI options of the same name (see :ref:`Using the CLI <cli-options>`) and the GUI's ``Advanced`` settings. For the mesh options, see :doc:`Accuracy and Mesh Settings <accuracy>`."
+msgstr "これらは同じ名前の CLI オプション（:ref:`CLI の使い方 <cli-options>`\\ を参照）や GUI の ``Advanced`` 設定と対応しています。メッシュ関連オプションの詳細は\\ :doc:`精度とメッシュ設定 <accuracy>`\\ を参照してください。"
+
+msgid "Version and sample models"
+msgstr "バージョンとサンプルモデル"
+
+msgid "``cadmetrics.__version__`` and ``cadmetrics.cadmetrics_version()`` return the installed version string."
+msgstr "``cadmetrics.__version__`` および ``cadmetrics.cadmetrics_version()`` は、インストールされているバージョン文字列を返します。"
+
+msgid "``cadmetrics.cadmetrics_hash()`` returns the source revision hash (with ``-dirty`` if there were local changes)."
+msgstr "``cadmetrics.cadmetrics_hash()`` は、ソースのリビジョンハッシュを返します（ローカルに未コミットの変更がある場合は末尾に ``-dirty`` が付きます）。"
+
+msgid "``cadmetrics.samples.samples_dir()`` returns the ``Path`` to the folder containing the bundled :doc:`sample models <samples>`."
+msgstr "``cadmetrics.samples.samples_dir()`` は、同梱の\\ :doc:`サンプルモデル <samples>`\\ が入っているフォルダの ``Path`` を返します。"

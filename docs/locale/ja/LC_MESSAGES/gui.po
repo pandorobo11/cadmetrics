@@ -1,0 +1,546 @@
+# Japanese translations for the cadmetrics documentation.
+msgid ""
+msgstr ""
+"Project-Id-Version: cadmetrics\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Using the GUI"
+msgstr "GUI の使い方"
+
+msgid "The cadmetrics GUI is a desktop app for opening STL or STEP models, checking them in 3D, running projected-area sweeps, and saving the results as CSV."
+msgstr "cadmetrics GUI は、STL や STEP モデルを開いて 3D で確認し、投影面積のスイープを実行して結果を CSV に保存できるデスクトップアプリです。"
+
+msgid "cadmetrics GUI showing a satellite STEP sweep"
+msgstr "衛星 STEP モデルのスイープを表示する cadmetrics GUI"
+
+msgid "Start the GUI"
+msgstr "GUI を起動する"
+
+msgid "Install cadmetrics with the GUI, and STEP support if you need it:"
+msgstr "GUI と、必要に応じて STEP 対応を含めて cadmetrics をインストールします。"
+
+msgid "Then start it:"
+msgstr "次のコマンドで起動します。"
+
+msgid "Window layout"
+msgstr "ウィンドウの構成"
+
+msgid "**Left panel**: settings, from top to bottom:"
+msgstr "**左パネル**: 上から順に次の設定項目が並びます。"
+
+msgid "``Projected area`` / ``Sections``: which calculation to run"
+msgstr "``Projected area`` / ``Sections``: 実行する計算の種類"
+
+msgid "``Setup``: file and units"
+msgstr "``Setup``: ファイルと単位"
+
+msgid "``Attitude``: the directions to calculate (``Sections`` with the ``Sections`` calculation)"
+msgstr "``Attitude``: 計算する方向（``Sections`` 選択時は ``Sections`` に切り替わります）"
+
+msgid "``Components``: which STEP solids to include"
+msgstr "``Components``: 計算に含める STEP ソリッド"
+
+msgid "``Shape Display``: what the 3D view shows"
+msgstr "``Shape Display``: 3D ビューの表示内容"
+
+msgid "``Advanced``: axis map and mesh settings"
+msgstr "``Advanced``: 軸の対応付け（axis map）とメッシュ設定"
+
+msgid "``Model Details``: a summary of the loaded model"
+msgstr "``Model Details``: 読み込んだモデルの概要"
+
+msgid "**Bottom of the left panel**: the loaded model's name, ``Run Sweep``, and ``Cancel``"
+msgstr "**左パネル下部**: 読み込んだモデル名、``Run Sweep``\\ （計算の実行）、``Cancel``\\ （中止）"
+
+msgid "**3D view** (right): the model, with ``Controls``, view preset, ``Fit``, ``Auto-align``, and ``Save View…`` buttons above it"
+msgstr "**3D ビュー**\\ （右側）: モデルの表示領域。上部に ``Controls``、視点プリセット、``Fit``、``Auto-align``、``Save View…`` ボタンがあります。"
+
+msgid "**Results** (below the 3D view): the result table or chart"
+msgstr "**結果**\\ （3D ビューの下）: 結果テーブルまたはグラフ"
+
+msgid "**Status bar** (bottom): progress and messages"
+msgstr "**ステータスバー**\\ （最下部）: 進捗とメッセージ"
+
+msgid "``Components``, ``Shape Display``, ``Advanced``, and ``Model Details`` are collapsed until you need them. Click a section title to open or close it. To give the 3D view and results the full window width, click ``Controls`` above the view or choose ``View`` > ``Hide Controls`` (⌘B / Ctrl+B)."
+msgstr "``Components``、``Shape Display``、``Advanced``、``Model Details`` は必要なときまで折りたたまれた状態です。セクションのタイトルをクリックすると開閉できます。3D ビューと結果をウィンドウ全幅に表示したい場合は、ビュー上部の ``Controls`` をクリックするか、``View`` > ``Hide Controls``\\ （⌘B / Ctrl+B）を選びます。"
+
+msgid "Window size and position, panel split sizes, whether the left control panel is shown or hidden, preferred ``Output unit``, last opened folder, and recent files are remembered between launches. ``Input unit`` always resets to ``auto`` on launch so a previous STL override does not silently rescale a later STEP file."
+msgstr "ウィンドウのサイズと位置、パネルの分割比率、左パネルの表示・非表示、前回使った ``Output unit``、最後に開いたフォルダ、最近使ったファイルは、次回起動時にも引き継がれます。一方、``Input unit`` は起動のたびに必ず ``auto`` に戻ります。前回の STL 用の単位指定が、別の STEP ファイルのスケールを誤って変えてしまうのを防ぐためです。"
+
+msgid "Basic workflow"
+msgstr "基本的な流れ"
+
+msgid "Open one or more STL files, or one or more STEP files."
+msgstr "1 つ以上の STL ファイル、または 1 つ以上の STEP ファイルを開きます。"
+
+msgid "Check ``Input unit`` and ``Output unit``."
+msgstr "``Input unit`` と ``Output unit`` を確認します。"
+
+msgid "Choose the attitude mode and enter the angles."
+msgstr "姿勢のモードを選び、角度を入力します。"
+
+msgid "Click ``Run Sweep`` (⌘R / Ctrl+R)."
+msgstr "``Run Sweep``\\ （⌘R / Ctrl+R）をクリックします。"
+
+msgid "Click a row in the results to see that direction in the 3D view."
+msgstr "結果の行をクリックすると、3D ビューがその方向に向きます。"
+
+msgid "Click ``Save CSV…`` (⌘S / Ctrl+S) to save the results."
+msgstr "``Save CSV…``\\ （⌘S / Ctrl+S）をクリックして結果を保存します。"
+
+msgid "Open a model"
+msgstr "モデルを開く"
+
+msgid "Any of these opens a model:"
+msgstr "次のいずれかの方法でモデルを開けます。"
+
+msgid "click ``Browse``"
+msgstr "``Browse`` をクリックする"
+
+msgid "choose ``File`` > ``Open…`` (⌘O / Ctrl+O)"
+msgstr "``File`` > ``Open…``\\ （⌘O / Ctrl+O）を選ぶ"
+
+msgid "choose ``File`` > ``Open Recent`` to reopen a recently loaded model"
+msgstr "``File`` > ``Open Recent`` から最近読み込んだモデルをもう一度開く"
+
+msgid "drag files onto the window"
+msgstr "ファイルをウィンドウにドラッグ＆ドロップする"
+
+msgid "type a path in the ``File`` field and press Enter"
+msgstr "``File`` 欄にパスを入力して Enter キーを押す"
+
+msgid "To try cadmetrics on a sample model, choose ``File`` > ``Open Sample…``. The file dialog opens in the folder of :doc:`sample models <samples>`."
+msgstr "サンプルモデルで試す場合は ``File`` > ``Open Sample…`` を選びます。:doc:`サンプルモデル <samples>`\\ のフォルダでファイルダイアログが開きます。"
+
+msgid "If you edit and overwrite the CAD file on disk, running a calculation or choosing ``File`` > ``Reload`` (⇧⌘R / Ctrl+Shift+R) automatically reads the updated file from disk."
+msgstr "ディスク上の CAD ファイルを編集して上書きした場合、計算を実行するか ``File`` > ``Reload``\\ （⇧⌘R / Ctrl+Shift+R）を選ぶと、更新されたファイルが自動で再読み込みされます。"
+
+msgid "The model appears in the 3D view as soon as it loads. To open several files as one model, select them together. They must all be STL or all be STEP (see :ref:`Several files as one model <concepts-several-files-as-one-model>`)."
+msgstr "読み込みが終わると、すぐに 3D ビューにモデルが表示されます。複数ファイルを 1 つのモデルとして開くには、複数のファイルをまとめて選択します。すべてのファイルが STL、またはすべて STEP である必要があります（:ref:`複数ファイルを 1 つのモデルとして扱う <concepts-several-files-as-one-model>`\\ を参照）。"
+
+msgid "After a file opens, the ``File`` field shows only its name. Hover over it to see the full path."
+msgstr "ファイルを開いた後、``File`` 欄にはファイル名だけが表示されます。カーソルを合わせるとフルパスを確認できます。"
+
+msgid "Set the units"
+msgstr "単位を設定する"
+
+msgid "``Input unit``: the length unit of the model file. ``auto`` reads the unit from STEP files and assumes meters for STL files."
+msgstr "``Input unit``: モデルファイルの長さの単位です。``auto`` は STEP ファイルから単位を読み取り、STL ファイルはメートルとみなします。"
+
+msgid "``Output unit``: the unit for all results, the overlay, and CSV files."
+msgstr "``Output unit``: すべての結果、オーバーレイ、CSV ファイルに使う単位です。"
+
+msgid "STL files do not store a unit. If yours was exported in millimeters, choose ``mm``."
+msgstr "STL ファイルには単位情報が含まれません。ミリメートルで書き出したファイルの場合は ``mm`` を選んでください。"
+
+msgid "After a model is loaded, changing ``Input unit`` or ``Output unit`` shows an ``Apply & Reload`` button in ``Setup`` so you can reload the 3D view and model metrics right away, or wait for the next ``Run Sweep`` / ``Run Sections`` to apply them."
+msgstr "モデルを読み込んだ後に ``Input unit`` または ``Output unit`` を変更すると、``Setup`` 内に ``Apply & Reload`` ボタンが表示されます。これをクリックすれば 3D ビューとモデルの計測値をすぐに更新できます。そのまま次の ``Run Sweep`` / ``Run Sections`` を実行して反映させることもできます。"
+
+msgid "Set the attitude"
+msgstr "姿勢を設定する"
+
+msgid "Choose a ``Mode`` in the ``Attitude`` section:"
+msgstr "``Attitude`` セクションで ``Mode`` を選びます。"
+
+msgid "``Alpha / Beta``: angle of attack and sideslip"
+msgstr "``Alpha / Beta``: 迎角（alpha）と横滑り角（beta）"
+
+msgid "``Roll / Pitch``: roll and pitch"
+msgstr "``Roll / Pitch``: ロールとピッチ"
+
+msgid "``Unit vector``: one direction given as X, Y, Z"
+msgstr "``Unit vector``: X、Y、Z で指定する 1 つの方向"
+
+msgid "For the angle modes, each angle has ``Start``, ``End``, and ``Step`` fields in degrees. cadmetrics calculates every value from ``Start`` to ``End`` in steps of ``Step``, for every combination of the two angles. For example, alpha 0 to 90 step 5 and beta −10 to 10 step 5 gives 19 × 5 = 95 results. The number of results is shown below the fields."
+msgstr "角度モードでは、それぞれの角度に度（°）単位の ``Start``、``End``、``Step`` 欄があります。cadmetrics は ``Start`` から ``End`` まで ``Step`` 刻みの値を生成し、2 つの角度のすべての組み合わせを計算します。たとえば alpha を 0〜90 刻み 5、beta を −10〜10 刻み 5 にすると、19 × 5 = 95 件の結果になります。計算件数は入力欄の下に表示されます。"
+
+msgid "To calculate a single angle, set ``Start`` and ``End`` to the same value. ``Step`` is then ignored."
+msgstr "単一の角度だけ計算したい場合は、``Start`` と ``End`` に同じ値を入れます。このとき ``Step`` は無視されます。"
+
+msgid "``End`` is included when the steps land on it exactly. Otherwise the last value is the last step before ``End``."
+msgstr "刻み幅がちょうど ``End`` に一致する場合は ``End`` も含まれます。一致しない場合は ``End`` の手前の最後の刻みまでが計算されます。"
+
+msgid "To count down, enter a ``Start`` larger than ``End`` and a negative ``Step``."
+msgstr "大きい角度から順に計算したい場合は、``Start`` を ``End`` より大きくし、``Step`` に負の値を入れます。"
+
+msgid "One sweep can have at most 10,000 results."
+msgstr "1 回のスイープで計算できるのは最大 10,000 件です。"
+
+msgid "``Unit vector`` calculates exactly one direction. The vector does not need to have length 1, but it cannot be (0, 0, 0)."
+msgstr "``Unit vector`` は指定した 1 方向だけを計算します。ベクトルの長さは 1 である必要はありませんが、(0, 0, 0) は指定できません。"
+
+msgid "See :doc:`Attitude Angles <attitude>` for what each angle means."
+msgstr "各角度の定義は\\ :doc:`姿勢の角度 <attitude>`\\ を参照してください。"
+
+msgid "Run and cancel"
+msgstr "実行と中止"
+
+msgid "Click ``Run Sweep`` (⌘R / Ctrl+R). Rows appear in the results as each direction finishes, and the status bar shows progress."
+msgstr "``Run Sweep``\\ （⌘R / Ctrl+R）をクリックします。各方向の計算が終わるたびに結果の行が追加され、ステータスバーに進捗が表示されます。"
+
+msgid "If ``Run Sweep`` is disabled, the reason is shown just above it, for example a missing file, an invalid step, a zero unit vector, or no component selected."
+msgstr "``Run Sweep`` が無効になっているときは、その理由がボタンのすぐ上に表示されます（ファイルが存在しない、刻み幅が不正、単位ベクトルがゼロ、コンポーネントが 1 つも選ばれていないなど）。"
+
+msgid "``Cancel`` (⌘. / Ctrl+.) stops the sweep after the direction currently being calculated. Rows that are already finished stay in the table. Loading a STEP file and merging solids cannot be interrupted; if you close the window during one of these steps, the app waits for it to finish."
+msgstr "``Cancel``\\ （⌘. / Ctrl+.）を押すと、現在計算中の方向が終わった時点でスイープを中止します。すでに計算が終わった行はテーブルに残ります。なお、STEP ファイルの読み込みとソリッドの結合は途中で中断できません。この処理中にウィンドウを閉じると、処理が終わるまでアプリが待機します。"
+
+msgid "If you change a setting after a sweep, the old rows stay visible but are dimmed and marked ``Results are out of date — Run Sweep to update.`` You can still look at them and save them; each row keeps the settings it was calculated with. Opening a different model clears the results. If the model was loaded again with other units, components, or axes for the other calculation (projected area or sections), the old results are not drawn in the 3D view, because they would not match the model shown."
+msgstr "スイープ後に設定を変更すると、以前の結果の行は薄く表示されたまま残り、``Results are out of date — Run Sweep to update.`` と表示されます。この状態でも結果の閲覧や保存はでき、各行にはその計算に使われた設定が保持されています。別のモデルを開くと結果はクリアされます。また、もう一方の計算（投影面積または断面）のために別の単位・コンポーネント・軸でモデルを再読み込みした場合、表示中のモデルと一致しなくなるため、古い結果は 3D ビューに描画されません。"
+
+msgid "Read the results"
+msgstr "結果の見方"
+
+msgid "Table"
+msgstr "テーブル"
+
+msgid "The table starts with the active attitude mode's columns followed by ``Projected area``, the other angle pair, centroid (the center of the silhouette), and the model values. Scroll sideways to see all columns."
+msgstr "テーブルの先頭には、選択中の姿勢モードの列が並び、続いて ``Projected area``、もう一方の角度ペア、図心（シルエット（輪郭）の中心）、モデルの各値が表示されます。すべての列を見るには横にスクロールしてください。"
+
+msgid "Click a row to point the 3D view along that row's direction and show its values in the overlay."
+msgstr "行をクリックすると、3D ビューがその行の投影方向に向き、オーバーレイにその行の値が表示されます。"
+
+msgid "Click a column header to sort."
+msgstr "列ヘッダーをクリックすると並べ替えられます。"
+
+msgid "Press ⌘C / Ctrl+C to copy the selected row, or ⇧⌘C / Ctrl+Shift+C to copy every row in the current sort order. Rows are copied with a header row as tab-separated text, ready to paste into a spreadsheet."
+msgstr "⌘C / Ctrl+C で選択中の行をコピーでき、⇧⌘C / Ctrl+Shift+C で現在の並び順のまま全行をコピーできます。コピーされるテキストはヘッダー行付きのタブ区切り形式で、表計算ソフトにそのまま貼り付けられます。"
+
+msgid "Right-click a cell for ``Copy Value`` (just that value), ``Copy Row``, and ``Copy All Rows``."
+msgstr "セルを右クリックすると、``Copy Value``\\ （そのセルの値のみ）、``Copy Row``、``Copy All Rows`` を選べます。"
+
+msgid "Copied values keep 12 significant digits."
+msgstr "コピーされる数値は有効数字 12 桁を保持します。"
+
+msgid "Numbers are shown with 6 significant digits. CSV files keep full precision."
+msgstr "テーブル上の数値は有効数字 6 桁で表示されます。CSV ファイルには完全な精度で保存されます。"
+
+msgid "Column headers include the unit, for example ``Projected area (m²)``."
+msgstr "列ヘッダーには単位が付きます（例: ``Projected area (m²)``）。"
+
+msgid "The ``File`` column is hidden because every row comes from the same loaded model. Copied rows and CSV files still include it."
+msgstr "すべての行が同じ読み込み済みモデルに対する結果であるため、``File`` 列は画面上では非表示になっています。ただし、コピーした行や CSV ファイルには含まれます。"
+
+msgid "See :doc:`Result Columns <results>` for the meaning of each column."
+msgstr "各列の意味は\\ :doc:`結果の列 <results>`\\ を参照してください。"
+
+msgid "Chart"
+msgstr "グラフ"
+
+msgid "Click ``Chart`` above the results to plot projected area against the swept angle. By default, the angle with more values goes on the x axis; choose another angle in ``X axis`` to swap them. Each value of the other angle becomes one line."
+msgstr "結果の上部にある ``Chart`` をクリックすると、スイープした角度に対する投影面積をグラフで表示できます。既定では値の数が多い方の角度が横軸になり、``X axis`` で別の角度を選ぶと軸を入れ替えられます。もう一方の角度の各値がそれぞれの折れ線になります。"
+
+msgid "Point at a point to see its values. Click it to select that row, just like in the table."
+msgstr "点にカーソルを合わせると値が表示されます。クリックするとテーブルと同じようにその行が選択されます。"
+
+msgid "After clicking the chart, use the ``Left`` / ``Right`` arrow keys to step along the selected line, or drag from a point along a curve to scrub smoothly through points."
+msgstr "グラフをクリックした後、``Left`` / ``Right`` 矢印キーで選択中の線上を 1 点ずつ移動できます。また、点から曲線に沿ってドラッグすると滑らかに点をたどれます。"
+
+msgid "Up to 8 lines get their own colors and a legend. With 9 to 24 lines, the lines go from light to dark blue in value order."
+msgstr "線が 8 本以下のときは、それぞれ別の色と凡例が付きます。9〜24 本のときは、値の順に薄い青から濃い青のグラデーションで描画されます。"
+
+msgid "Unit-vector results, a single direction, and sweeps with more than 24 lines cannot be charted; use the table instead."
+msgstr "単位ベクトルの結果、単一方向のみの結果、線が 25 本以上になるスイープはグラフ表示できません。テーブルを使ってください。"
+
+msgid "``Save Chart…`` saves the chart as PNG or SVG. SVG is useful for documents because it stays sharp when scaled."
+msgstr "``Save Chart…`` でグラフを PNG または SVG 形式で保存できます。SVG は拡大縮小してもくっきり表示されるため、資料への貼り付けに向いています。"
+
+msgid "Save the results"
+msgstr "結果を保存する"
+
+msgid "``Save CSV…`` (⌘S / Ctrl+S, also in the ``File`` menu) saves every result row with all columns, at full precision. Export dialogs suggest filenames derived from the loaded model (such as ``<model>_results.csv`` or ``<model>_chart.png``)."
+msgstr "``Save CSV…``\\ （⌘S / Ctrl+S、``File`` メニューからも実行可能）は、すべての結果行とすべての列を完全な精度で保存します。保存ダイアログでは、読み込んだモデル名に基づくファイル名（``<model>_results.csv`` や ``<model>_chart.png`` など）が自動で提案されます。"
+
+msgid "Cross sections"
+msgstr "断面"
+
+msgid "To calculate the cross-sectional area distribution for area-rule studies instead of projected area:"
+msgstr "投影面積の代わりに、エリアルール（面積法則）の検討に向けた断面積分布を計算する手順は次の通りです。"
+
+msgid "Click ``Sections`` at the top of the left panel. The ``Attitude`` section is replaced by ``Sections``, and ``Run Sweep`` becomes ``Run Sections``."
+msgstr "左パネル上部の ``Sections`` をクリックします。``Attitude`` セクションが ``Sections`` に切り替わり、``Run Sweep`` が ``Run Sections`` に変わります。"
+
+msgid "Set ``Sections`` (number of cutting planes), ``Mach``, ``Alpha``, and ``Beta``. Above Mach 1, also set ``Roll angles`` and check ``Mirror-symmetric about XZ`` if the left and right halves match."
+msgstr "``Sections``\\ （切断面の数）、``Mach``、``Alpha``、``Beta`` を設定します。マッハ数が 1 より大きい場合は ``Roll angles`` も設定し、モデルの左右が対称な場合は ``Mirror-symmetric about XZ`` にチェックを入れます。"
+
+msgid "Click ``Run Sections`` (⌘R / Ctrl+R)."
+msgstr "``Run Sections``\\ （⌘R / Ctrl+R）をクリックします。"
+
+msgid "The results appear below the 3D view as a ``Chart`` or ``Table``:"
+msgstr "結果は 3D ビューの下に ``Chart`` または ``Table`` として表示されます。"
+
+msgid "Use ``Area`` or ``Slope`` to plot the section area or its slope against x."
+msgstr "``Area`` または ``Slope`` で、x に対する断面積またはその傾きをグラフ表示します。"
+
+msgid "Use ``Terms`` to plot the wave drag by sine term."
+msgstr "``Terms`` で、正弦級数の項ごとの造波抵抗を表示します。"
+
+msgid "Above Mach 1, use ``Roll angles`` to plot the wave drag of each roll angle, and use ``Roll angle`` to show every roll angle or one of them."
+msgstr "マッハ数が 1 より大きいときは、``Roll angles`` で各ロール角 θ の造波抵抗を表示でき、``Roll angle`` で全ロール角の表示または 1 つのロール角の選択ができます。"
+
+msgid "Check ``Sears-Haack`` to overlay the reference curve."
+msgstr "``Sears-Haack`` にチェックを入れると、基準となる Sears-Haack 体の曲線を重ねて表示します。"
+
+msgid "Click a chart point or table row, drag along the ``Area`` or ``Slope`` curve, or press the ``Left`` / ``Right`` arrow keys to move the cutting plane and section outline in the 3D view."
+msgstr "グラフの点やテーブルの行をクリックする、``Area`` や ``Slope`` の曲線に沿ってドラッグする、または ``Left`` / ``Right`` 矢印キーを押すと、3D ビュー上の切断面と断面輪郭が移動します。"
+
+msgid "Use ``Save Chart…`` or ``Save CSV…`` to export the chart or table."
+msgstr "``Save Chart…`` や ``Save CSV…`` でグラフやテーブルを書き出せます。"
+
+msgid "Switching between ``Projected area`` and ``Sections`` keeps both sets of results. The section table supports column sorting and copying the same way as the :ref:`result table <gui-table>`."
+msgstr "``Projected area`` と ``Sections`` を切り替えても、両方の結果は保持されます。断面テーブルの並べ替えやコピーは\\ :ref:`結果テーブル <gui-table>`\\ と同じ操作で使えます。"
+
+msgid "See :doc:`Cross Sections and the Area Rule <sections>` for what the values mean."
+msgstr "各値の意味は\\ :doc:`断面とエリアルール <sections>`\\ を参照してください。"
+
+msgid "Use the 3D view"
+msgstr "3D ビューの操作"
+
+msgid "Use the mouse to move the view:"
+msgstr "マウスで視点を動かせます。"
+
+msgid "drag to rotate"
+msgstr "ドラッグ: 回転"
+
+msgid "scroll to zoom"
+msgstr "スクロール: 拡大・縮小"
+
+msgid "Shift-drag (or drag with the middle button) to pan"
+msgstr "Shift+ドラッグ（または中ボタンドラッグ）: 平行移動"
+
+msgid "The buttons above the view show the model from ``+X``, ``-X``, ``+Y``, ``-Y``, ``+Z``, or ``-Z``, or from one of two angled views: ``-X-Y+Z`` (from above) and ``+X+Y-Z`` (from below). Each label names the side the camera looks from. The chosen view is kept when you open another model."
+msgstr "ビュー上部のボタンを使うと、``+X``、``-X``、``+Y``、``-Y``、``+Z``、``-Z`` の各方向、または斜め視点の ``-X-Y+Z``\\ （上から）と ``+X+Y-Z``\\ （下から）からモデルを表示できます。各ラベルは、カメラがどちら側からモデルを見るかを表します。選んだ視点は別のモデルを開いても維持されます。"
+
+msgid "``Fit`` re-centers and fits the model without changing the current viewing angle."
+msgstr "``Fit``: 現在の視線の向きを変えずに、モデルを中央に収めます。"
+
+msgid "``Auto-align`` (on by default in ``Projected area`` mode) automatically points the camera along each selected result row's projection direction. Turn it off to inspect a sweep from a fixed viewing angle."
+msgstr "``Auto-align``\\ （``Projected area`` モードでは既定でオン）: 結果の行を選ぶたびに、カメラをその行の投影方向に自動で合わせます。固定した視点のままスイープ結果を確認したいときはオフにしてください。"
+
+msgid "``Save View…`` above the view, or ``File`` > ``Save View Image…`` (⇧⌘S / Ctrl+Shift+S), saves the current view as PNG."
+msgstr "ビュー上部の ``Save View…``、または ``File`` > ``Save View Image…``\\ （⇧⌘S / Ctrl+Shift+S）で、現在の 3D ビューを PNG 画像として保存できます。"
+
+msgid "After a sweep, selecting a result row shows the red projection direction arrow and the yellow projected-area centroid marker (and aligns the camera when ``Auto-align`` is on)."
+msgstr "スイープ後に結果の行を選ぶと、赤い投影方向の矢印と黄色い投影面積の図心マーカーが表示されます（``Auto-align`` がオンならカメラも自動で向きを合わせます）。"
+
+msgid "The overlay"
+msgstr "オーバーレイ"
+
+msgid "The panel in the upper-left corner of the view shows the file, units, surface area, base area, and volume. When a result row is selected, it also shows that row's attitude and projected area. Values that are not available are shown as ``n/a``."
+msgstr "3D ビュー左上のパネルには、ファイル名、単位、表面積、ベース面積（後端の平らな面の面積）、体積が表示されます。結果の行を選択しているときは、その行の姿勢と投影面積も表示されます。取得できない値は ``n/a`` と表示されます。"
+
+msgid "Shape Display options"
+msgstr "Shape Display のオプション"
+
+msgid "Open ``Shape Display`` to change what the view shows."
+msgstr "``Shape Display`` を開くと、3D ビューの表示方法を変更できます。"
+
+msgid "Rendering:"
+msgstr "描画:"
+
+msgid "``Transparent``: draw the model see-through"
+msgstr "``Transparent``: モデルを半透明で表示する"
+
+msgid "``Mesh edges``: draw the triangle edges"
+msgstr "``Mesh edges``: 三角形の辺を描画する"
+
+msgid "``Feature edges``: draw sharp edges (on by default)"
+msgstr "``Feature edges``: 鋭角な稜線を描画する（既定でオン）"
+
+msgid "Annotations:"
+msgstr "注釈:"
+
+msgid "``Overlay``: the value panel in the upper-left (on by default)"
+msgstr "``Overlay``: 左上の数値パネル（既定でオン）"
+
+msgid "``Detailed overlay``: add bounds and calculation details to the overlay"
+msgstr "``Detailed overlay``: 範囲（バウンディングボックス）や計算の詳細をオーバーレイに追加する"
+
+msgid "``Grid``: coordinate grid with axis labels (on by default; also used in saved images)"
+msgstr "``Grid``: 軸ラベル付きの座標グリッド（既定でオン、保存画像にも含まれます）"
+
+msgid "``Projection arrow``: the red direction arrow (on by default)"
+msgstr "``Projection arrow``: 赤い投影方向の矢印（既定でオン）"
+
+msgid "``Centroid``: the yellow centroid marker (on by default)"
+msgstr "``Centroid``: 黄色い図心マーカー（既定でオン）"
+
+msgid "``Base face``: highlight the base face in yellow (available when one is found)"
+msgstr "``Base face``: ベース面を黄色で強調表示する（ベース面が見つかった場合のみ有効）"
+
+msgid "``Newly exposed surface``: highlight surfaces created by subtraction in orange (available in ``Subtract unchecked`` mode when there are any)"
+msgstr "``Newly exposed surface``: 差し引きで新しく露出した面をオレンジ色で強調表示する（``Subtract unchecked`` モードで該当する面がある場合のみ有効）"
+
+msgid "Choose STEP components"
+msgstr "STEP コンポーネントの選択"
+
+msgid "When a STEP file contains several solids, the ``Components`` section opens and lists them. Names come from the STEP file; unnamed solids are listed as ``Component 1``, ``Component 2``, and so on. With several files, the list is grouped by file name."
+msgstr "STEP ファイルに複数のソリッドが含まれていると、``Components`` セクションが開いて一覧が表示されます。名前は STEP ファイルから読み込まれ、名前のないソリッドは ``Component 1``、``Component 2`` のように表示されます。複数ファイルを開いた場合はファイル名ごとにグループ化されます。"
+
+msgid "Clear a checkbox to leave that solid out. ``All`` and ``None`` check or clear the whole list."
+msgstr "チェックボックスを外すと、そのソリッドを計算から外せます。``All`` と ``None`` で一覧全体を一括チェック・解除できます。"
+
+msgid "Point at a name to highlight that solid in the 3D view (in violet, drawn on top so hidden parts can be found)."
+msgstr "一覧の名前にカーソルを合わせると、対応するソリッドが 3D ビュー上で紫色に強調表示されます（他の部品に隠れた部分も見つけやすいよう、最前面に描画されます）。"
+
+msgid "Double-click a part in the 3D view to toggle its checkbox."
+msgstr "3D ビュー上で部品をダブルクリックすると、そのチェックボックスを切り替えられます。"
+
+msgid "With nine or more components, a ``Filter components`` field lets you narrow the list. ``All`` and ``None`` then act on the listed components only."
+msgstr "コンポーネントが 9 個以上ある場合は ``Filter components`` 欄が表示され、一覧を絞り込めます。このとき ``All`` と ``None`` は絞り込まれた項目だけに作用します。"
+
+msgid "``Mode`` decides what happens to unchecked components:"
+msgstr "``Mode`` で、チェックを外したコンポーネントの扱いを選びます。"
+
+msgid "``Exclude unchecked (default)``: they are left out."
+msgstr "``Exclude unchecked (default)``: 計算から除外します。"
+
+msgid "``Subtract unchecked``: they are cut away from the checked components. Faces created by the cut are shown in orange and reported as ``newly_exposed_surface_area`` instead of ``surface_area``."
+msgstr "``Subtract unchecked``: チェックしたコンポーネントから差し引き（切り取り）ます。切り取りによってできた面はオレンジ色で表示され、``surface_area`` ではなく ``newly_exposed_surface_area`` として報告されます。"
+
+msgid "Changes are not applied immediately. The section title shows ``Components · changes pending``, and the 3D view shows a rough preview: checked parts in the model color, unchecked parts in faint grey (or translucent red when subtracting). The preview does not perform the cut, and the overlay values still describe the applied selection. Click ``Apply & Reload`` to apply the change, or just click ``Run Sweep``, which applies it too."
+msgstr "変更はすぐには反映されません。セクションタイトルに ``Components · changes pending`` と表示され、3D ビューに簡易プレビューが表示されます（チェック済みの部品は通常色、未チェックの部品は薄い灰色、差し引き時は半透明の赤）。このプレビューでは実際の切り取りは行われず、オーバーレイの数値も適用前の選択状態のままです。変更を反映するには ``Apply & Reload`` をクリックするか、そのまま ``Run Sweep`` をクリックしてください（実行時に自動で反映されます）。"
+
+msgid "The checked components are saved in the ``step_components`` and ``step_component_names`` columns, so you can always tell which parts a result includes. Component selection is available for STEP files only."
+msgstr "チェックしたコンポーネントは結果の ``step_components`` 列と ``step_component_names`` 列に保存されるため、どの部品を含めて計算したかを後から確認できます。コンポーネント選択は STEP ファイルのみ対応しています。"
+
+msgid "Advanced settings"
+msgstr "詳細設定"
+
+msgid "Open ``Advanced`` when you need to change the axes or the mesh settings. Changes are marked ``Advanced · changes pending`` and are used on the next ``Run Sweep``. Click ``Apply & Reload`` to reload the model with them right away."
+msgstr "軸の向きやメッシュ設定を変更したいときは ``Advanced`` を開きます。変更すると ``Advanced · changes pending`` と表示され、次の ``Run Sweep`` で適用されます。すぐにモデルを再読み込みして反映したい場合は ``Apply & Reload`` をクリックしてください。"
+
+msgid "``Axis map``: choose which of your model's axes becomes cadmetrics X, Y, and Z. Choose a minus sign, such as ``-Z``, for an axis that points the other way. See :ref:`Coordinate system <concepts-coordinate-system>`."
+msgstr "``Axis map``: モデルのどの軸を cadmetrics の X、Y、Z に割り当てるかを選びます。向きが逆の軸には ``-Z`` のようにマイナスを付けます。詳細は\\ :ref:`座標系 <concepts-coordinate-system>`\\ を参照してください。"
+
+msgid "``STEP metrics``: where STEP volume and surface area come from. ``B-Rep (default)`` uses the exact CAD geometry (boundary representation). ``Mesh`` uses the generated triangle mesh, which is useful when comparing with an STL export."
+msgstr "``STEP metrics``: STEP ファイルの体積と表面積の計算元を選びます。``B-Rep (default)`` は B-Rep（CAD の正確な形状データ）を使います。``Mesh`` は生成した三角形メッシュを使うため、STL 書き出し結果と比較したいときに便利です。"
+
+msgid "``Mesh quality``: ``Fast (default)`` is good for exploring many directions quickly. ``Precise`` makes a finer mesh for more accurate projected area but is several times slower."
+msgstr "``Mesh quality``: ``Fast (default)`` は多くの方向を素早く調べるのに適しています。``Precise`` はより細かいメッシュを生成して投影面積の精度を高めますが、計算時間は数倍かかります。"
+
+msgid "``Mesh deflection``: with ``Auto`` checked (default), follows ``Mesh quality``. Uncheck ``Auto`` to enter the deflection (the largest allowed gap between the true surface and the mesh), in the output unit."
+msgstr "``Mesh deflection``: ``Auto`` がオン（既定）のときは ``Mesh quality`` に従います。``Auto`` を外すと、メッシュ偏差（mesh deflection：元の曲面とメッシュの間で許容する最大のずれ）を出力単位で直接入力できます。"
+
+msgid "``Angular deflection``: with ``Auto`` checked (default), follows ``Mesh quality`` (``0.3``, or ``0.1`` with ``Precise``). Uncheck ``Auto`` to enter the largest angle between neighboring mesh triangles, in radians."
+msgstr "``Angular deflection``: ``Auto`` がオン（既定）のときは ``Mesh quality`` に従います（通常は ``0.3``、``Precise`` では ``0.1``）。``Auto`` を外すと、角度偏差（angular deflection：隣り合うメッシュ三角形間の最大許容角度）をラジアンで入力できます。"
+
+msgid "``Base tolerance``: how close to the rear end (largest X) a face must be to count as base area, as a fraction of the model size. Displayed in scientific notation (such as ``1e-6``), and rarely needs changing."
+msgstr "``Base tolerance``: ベース面積として計上する面が後端（X 最大位置）からどれだけ近ければよいかを、モデルサイズに対する比率で指定します。``1e-6`` のような指数表記で表示され、変更が必要になることはほとんどありません。"
+
+msgid "The mesh settings only affect STEP files. They change projected area and the 3D display, but not the default B-Rep volume and surface area. See :doc:`Accuracy and Mesh Settings <accuracy>` for guidance."
+msgstr "メッシュ設定は STEP ファイルにのみ影響します。投影面積と 3D 表示には影響しますが、既定の B-Rep による体積・表面積には影響しません。設定の目安は\\ :doc:`精度とメッシュ設定 <accuracy>`\\ を参照してください。"
+
+msgid "Model Details"
+msgstr "Model Details"
+
+msgid "``Model Details`` shows a text summary of the loaded model: format, number of vertices and faces, bounds, volume, surface area, base area, whether the shape is closed (``watertight``, meaning it has no holes or gaps), the number of selected components, and any warnings. Check it after loading if a value looks wrong; see :doc:`Troubleshooting <troubleshooting>` for common warnings."
+msgstr "``Model Details`` には読み込んだモデルのテキスト概要が表示されます。形式、頂点数と面数、範囲、体積、表面積、ベース面積、閉じた形状（watertight：穴や隙間がないか）の判定、選択中のコンポーネント数、および警告を確認できます。読み込み後に数値がおかしいと感じたらここを確認してください。よくある警告は\\ :doc:`トラブルシューティング <troubleshooting>`\\ で解説しています。"
+
+msgid "Keyboard shortcuts"
+msgstr "キーボードショートカット"
+
+msgid "Action"
+msgstr "操作"
+
+msgid "macOS"
+msgstr "macOS"
+
+msgid "Windows / Linux"
+msgstr "Windows / Linux"
+
+msgid "Open model (``File`` > ``Open…``)"
+msgstr "モデルを開く（``File`` > ``Open…``）"
+
+msgid "``⌘O``"
+msgstr "``⌘O``"
+
+msgid "``Ctrl+O``"
+msgstr "``Ctrl+O``"
+
+msgid "Reload model from disk (``File`` > ``Reload``)"
+msgstr "ディスクからモデルを再読み込み（``File`` > ``Reload``）"
+
+msgid "``⇧⌘R``"
+msgstr "``⇧⌘R``"
+
+msgid "``Ctrl+Shift+R``"
+msgstr "``Ctrl+Shift+R``"
+
+msgid "Run calculation (``Run Sweep`` / ``Run Sections``)"
+msgstr "計算を実行（``Run Sweep`` / ``Run Sections``）"
+
+msgid "``⌘R``"
+msgstr "``⌘R``"
+
+msgid "``Ctrl+R``"
+msgstr "``Ctrl+R``"
+
+msgid "Cancel calculation"
+msgstr "計算を中止"
+
+msgid "``⌘.``"
+msgstr "``⌘.``"
+
+msgid "``Ctrl+.``"
+msgstr "``Ctrl+.``"
+
+msgid "Save CSV (``File`` > ``Save CSV…``)"
+msgstr "CSV を保存（``File`` > ``Save CSV…``）"
+
+msgid "``⌘S``"
+msgstr "``⌘S``"
+
+msgid "``Ctrl+S``"
+msgstr "``Ctrl+S``"
+
+msgid "Save 3D view image (``File`` > ``Save View Image…``)"
+msgstr "3D ビュー画像を保存（``File`` > ``Save View Image…``）"
+
+msgid "``⇧⌘S``"
+msgstr "``⇧⌘S``"
+
+msgid "``Ctrl+Shift+S``"
+msgstr "``Ctrl+Shift+S``"
+
+msgid "Show or hide left panel (``View`` > ``Hide Controls``)"
+msgstr "左パネルの表示・非表示（``View`` > ``Hide Controls``）"
+
+msgid "``⌘B``"
+msgstr "``⌘B``"
+
+msgid "``Ctrl+B``"
+msgstr "``Ctrl+B``"
+
+msgid "Copy selected row (in table)"
+msgstr "選択行をコピー（テーブル上）"
+
+msgid "``⌘C``"
+msgstr "``⌘C``"
+
+msgid "``Ctrl+C``"
+msgstr "``Ctrl+C``"
+
+msgid "Copy all rows (in table)"
+msgstr "全行をコピー（テーブル上）"
+
+msgid "``⇧⌘C``"
+msgstr "``⇧⌘C``"
+
+msgid "``Ctrl+Shift+C``"
+msgstr "``Ctrl+Shift+C``"
+
+msgid "Step along selected line (in chart)"
+msgstr "選択中の線上を移動（グラフ上）"
+
+msgid "``Left`` / ``Right``"
+msgstr "``Left`` / ``Right``"
+
+msgid "Open this documentation"
+msgstr "ドキュメントを開く"
+
+msgid "Choose ``Help`` > ``Documentation`` to open this documentation in your web browser. It is included with cadmetrics and works offline."
+msgstr "``Help`` > ``Documentation`` を選ぶと、このドキュメントが Web ブラウザで開きます。cadmetrics に同梱されているため、オフラインでも閲覧できます。"

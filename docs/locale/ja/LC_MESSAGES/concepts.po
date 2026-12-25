@@ -1,0 +1,240 @@
+# Japanese translations for the cadmetrics documentation.
+msgid ""
+msgstr ""
+"Project-Id-Version: cadmetrics\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Key Concepts"
+msgstr "基本的な考え方"
+
+msgid "This page explains the ideas you need to read cadmetrics results correctly. The GUI, the CLI, and the Python API all follow the same rules."
+msgstr "このページでは、cadmetrics の結果を正しく読み解くために必要な考え方を説明します。GUI、CLI、Python API のいずれも同じルールに従います。"
+
+msgid "What cadmetrics measures"
+msgstr "cadmetrics が計測する値"
+
+msgid "value"
+msgstr "項目"
+
+msgid "what it means"
+msgstr "意味"
+
+msgid "result column"
+msgstr "結果の列"
+
+msgid "Volume"
+msgstr "体積"
+
+msgid "The volume enclosed by the model. Only available for closed (:ref:`watertight <glossary-watertight>`, with no holes or gaps) shapes."
+msgstr "モデルの内側の体積。穴や隙間のない\\ :ref:`閉じた形状（watertight） <glossary-watertight>`\\ の場合にのみ計算できます。"
+
+msgid "``volume``"
+msgstr "``volume``"
+
+msgid "Surface area"
+msgstr "表面積"
+
+msgid "The total area of the model's outer surface."
+msgstr "モデルの外面の合計面積。"
+
+msgid "``surface_area``"
+msgstr "``surface_area``"
+
+msgid "Base area"
+msgstr "ベース面積（後端の平らな面の面積）"
+
+msgid "The area of the flat faces at the very rear of the model (the largest X position). Useful as the base area for base-drag estimates."
+msgstr "モデルの最後端（X 座標が最大の位置）にある平らな面の面積。ベース抗力の推定におけるベース面積として使えます。"
+
+msgid "``base_area``"
+msgstr "``base_area``"
+
+msgid "Projected area"
+msgstr "投影面積"
+
+msgid "The area of the model's silhouette when you look at it along one direction."
+msgstr "ある方向からモデルを見たときのシルエット（輪郭）の面積。"
+
+msgid "``projected_area``"
+msgstr "``projected_area``"
+
+msgid "Projected centroid"
+msgstr "投影図心"
+
+msgid "The center of that silhouette."
+msgstr "そのシルエットの中心。"
+
+msgid "``centroid_u``, ``centroid_v``, ``centroid_x/y/z``"
+msgstr "``centroid_u``, ``centroid_v``, ``centroid_x/y/z``"
+
+msgid "Bounds"
+msgstr "範囲（バウンディングボックス）"
+
+msgid "The smallest and largest X, Y, and Z coordinates of the model."
+msgstr "モデルの X、Y、Z 座標の最小値と最大値。"
+
+msgid "``x_min`` … ``z_max``"
+msgstr "``x_min`` … ``z_max``"
+
+msgid "Section area"
+msgstr "断面積"
+
+msgid "The area of a cut through the model along the flow, for area-rule studies. See :doc:`Cross Sections and the Area Rule <sections>`."
+msgstr "エリアルール（面積法則）の検討に向けて、流れ方向に沿ってモデルを切断した断面の面積。詳細は\\ :doc:`断面とエリアルール <sections>`\\ を参照してください。"
+
+msgid "separate section results"
+msgstr "断面用の別テーブル"
+
+msgid "Projected area is the outline area only. Where parts of the model overlap in the view, that area is counted once, which is what you want for drag-area screening."
+msgstr "投影面積は外形の輪郭面積のみを測ります。視線上でモデルの部品同士が重なる部分は 1 回だけ計上されるため、抗力面積のおおまかな検討に適しています。"
+
+msgid "Area values use the square of the output unit (for example m²) and volume uses its cube (m³). See :doc:`Result Columns <results>` for every column."
+msgstr "面積は出力単位の 2 乗（例: m²）、体積は 3 乗（例: m³）で表されます。すべての列の定義は\\ :doc:`結果の列 <results>`\\ を参照してください。"
+
+msgid "Coordinate system"
+msgstr "座標系"
+
+msgid "cadmetrics assumes the following axes for the model:"
+msgstr "cadmetrics では、モデルの座標軸を次のように定義しています。"
+
+msgid "**X**: aft (toward the rear)"
+msgstr "**X**: 後方（後端に向かう向き）"
+
+msgid "**Y**: right"
+msgstr "**Y**: 右"
+
+msgid "**Z**: up"
+msgstr "**Z**: 上"
+
+msgid "The rear of the model is therefore at the largest X value, which is where the base area is measured."
+msgstr "したがって、モデルの後端は X 座標が最大の位置になり、そこでベース面積が計測されます。"
+
+msgid "If your CAD model uses different axes, you do not need to change the CAD file. Use the axis map to tell cadmetrics which of your axes is its X, Y, and Z:"
+msgstr "お使いの CAD モデルの軸が異なる場合でも、CAD ファイルを修正する必要はありません。軸の対応付け（axis map）を使って、モデルのどの軸を cadmetrics の X、Y、Z に対応させるかを指定します。"
+
+msgid "GUI: ``Advanced`` > ``Axis map``"
+msgstr "GUI: ``Advanced`` > ``Axis map``"
+
+msgid "CLI: ``--axis-map`` (for example ``--axis-map x,-z,y``)"
+msgstr "CLI: ``--axis-map``\\ （例: ``--axis-map x,-z,y``）"
+
+msgid "Python: ``axis_map=\"x,-z,y\"``"
+msgstr "Python: ``axis_map=\"x,-z,y\"``"
+
+msgid "``x,-z,y`` means: cadmetrics X is your X, cadmetrics Y is your −Z, and cadmetrics Z is your Y. Each of your axes must be used exactly once."
+msgstr "``x,-z,y`` は「cadmetrics の X をモデルの X、Y をモデルの −Z、Z をモデルの Y にする」という意味です。元の 3 軸（x、y、z）をそれぞれ 1 回ずつ使う必要があります。"
+
+msgid "Projection direction and attitude"
+msgstr "投影方向と姿勢"
+
+msgid "Projected area depends on the direction you look from. cadmetrics calls this the projection direction, and you can give it in three ways:"
+msgstr "投影面積はどの方向から見るかによって変わります。cadmetrics ではこの方向を投影方向と呼び、次の 3 通りの方法で指定できます。"
+
+msgid "**Alpha / Beta**: angle of attack and sideslip, as used in aerodynamics"
+msgstr "**Alpha / Beta**: 空力で用いられる迎角（alpha）と横滑り角（beta）"
+
+msgid "**Roll / Pitch**: how far the direction tilts away from +X (pitch) and around which side (roll)"
+msgstr "**Roll / Pitch**: +X 方向からどれだけ傾けるか（ピッチ）と、どの向きに傾けるか（ロール）"
+
+msgid "**Unit vector**: the direction as ``x, y, z`` numbers"
+msgstr "**単位ベクトル**: 方向を ``x, y, z`` の数値で直接指定"
+
+msgid "With all angles at 0 the direction is +X, so you see the model from the front. The angles describe the direction you look from, not a rotation of the model."
+msgstr "すべての角度が 0 のときの方向は +X で、モデルを正面から見た状態になります。角度が表すのは「見る方向」であり、モデル自体を回転させるわけではありません。"
+
+msgid "In the GUI and with the CLI ``sweep`` command you can give a range of angles. cadmetrics then calculates every combination, for example every alpha from 0 to 90° for every beta from −10 to 10°. One calculation is limited to 10,000 combinations."
+msgstr "GUI や CLI の ``sweep`` コマンドでは、角度の範囲を指定できます。たとえば alpha を 0〜90°、beta を −10〜10° と指定すると、cadmetrics はすべての組み合わせを計算します。1 回の計算で指定できる組み合わせの上限は 10,000 件です。"
+
+msgid "See :doc:`Attitude Angles <attitude>` for the exact definitions and formulas."
+msgstr "正確な定義と計算式は\\ :doc:`姿勢の角度 <attitude>`\\ を参照してください。"
+
+msgid "Units"
+msgstr "単位"
+
+msgid "**Input unit** is the length unit of the model file. The default ``auto`` reads the unit from a STEP file and assumes meters for STL, because STL files do not store a unit."
+msgstr "**入力単位**: モデルファイルの長さの単位です。既定値の ``auto`` では、STEP ファイルはファイル内の単位を読み取り、STL ファイルは単位情報を持たないためメートルとみなします。"
+
+msgid "**Output unit** is the unit used for all results. The default is ``m``."
+msgstr "**出力単位**: すべての結果に使う単位です。既定値は ``m`` です。"
+
+msgid "Supported units are ``m``, ``mm``, ``cm``, ``in``, and ``ft``."
+msgstr "対応している単位は ``m``、``mm``、``cm``、``in``、``ft`` です。"
+
+msgid "STL files exported in millimeters are common. In that case, set the input unit to ``mm``. Otherwise, with the same output unit, lengths will be 1000 times too large, areas 1,000,000 times too large, and volumes 1,000,000,000 times too large. For STEP files, keep ``auto`` unless you know the unit stored in the file is wrong: an explicit input unit reinterprets the numbers in the file."
+msgstr "ミリメートルで書き出された STL ファイルはよくあります。その場合は入力単位を ``mm`` に設定してください。設定しないまま同じ出力単位で計算すると、長さは 1,000 倍、面積は 1,000,000 倍、体積は 1,000,000,000 倍になってしまいます。STEP ファイルについては、ファイルに保存された単位が誤っていると分かっている場合を除き、``auto`` のままにしてください。入力単位を明示的に指定すると、ファイル内の数値が別の単位として再解釈されます。"
+
+msgid "STEP and STL files"
+msgstr "STEP ファイルと STL ファイル"
+
+msgid "cadmetrics reads STL (ASCII and binary) and STEP (``.step``, ``.stp``) files. STEP support needs the ``step`` extra (``pip install \"cadmetrics[step]\"``)."
+msgstr "cadmetrics は STL（ASCII・バイナリ）と STEP（``.step``、``.stp``）ファイルを読み込めます。STEP 対応には ``step`` オプション（``pip install \"cadmetrics[step]\"``）が必要です。"
+
+msgid "**STEP** files hold exact CAD geometry. Volume, surface area, and base area are calculated from that exact geometry by default."
+msgstr "**STEP** ファイルは CAD の正確な形状データを保持しています。既定では、体積、表面積、ベース面積はこの正確な形状データから計算されます。"
+
+msgid "**STL** files hold a triangle mesh, so every value is calculated from the triangles."
+msgstr "**STL** ファイルは三角形メッシュのみを保持しているため、すべての値が三角形から計算されます。"
+
+msgid "Projected area is always calculated from a triangle mesh. For STEP files cadmetrics generates that mesh itself, and its fineness affects the result slightly. See :doc:`Accuracy and Mesh Settings <accuracy>`."
+msgstr "投影面積は常に三角形メッシュから計算されます。STEP ファイルの場合、cadmetrics が内部でメッシュを生成するため、メッシュの細かさによって結果がわずかに変わります。詳細は\\ :doc:`精度とメッシュ設定 <accuracy>`\\ を参照してください。"
+
+msgid "Several files as one model"
+msgstr "複数ファイルを 1 つのモデルとして扱う"
+
+msgid "You can open several files at once. cadmetrics treats them as one combined model, for example a fuselage, wings, and tail stored in separate files."
+msgstr "複数のファイルを同時に開くことができます。たとえば胴体、主翼、尾翼が別々のファイルに分かれている場合でも、cadmetrics はそれらを 1 つの結合モデルとして扱います。"
+
+msgid "All files must be the same format: STEP and STL cannot be mixed."
+msgstr "すべてのファイルは同じ形式である必要があります（STEP と STL は混在できません）。"
+
+msgid "**STEP** files are merged into one solid before measuring, so places where parts overlap are counted only once."
+msgstr "**STEP** ファイルは計測前に 1 つのソリッドに結合されるため、部品同士が重なっている部分も 1 回だけ計上されます。"
+
+msgid "**STL** files are simply put together. Where parts overlap, volume and surface area count the overlap twice. Projected area is still correct, because overlaps in the silhouette are counted once."
+msgstr "**STL** ファイルはそのまま並べて結合されます。部品同士が重なっている場合、体積と表面積では重なり部分が 二重に計上されます。ただし投影面積はシルエットの重なりを 1 回だけ数えるため、正しく計算されます。"
+
+msgid "STEP components"
+msgstr "STEP コンポーネント"
+
+msgid "A STEP file often contains several solid bodies, called components here. You can choose which of them to include:"
+msgstr "STEP ファイルには複数のソリッドが含まれていることが多く、cadmetrics ではこれらをコンポーネントと呼びます。計算に含めるコンポーネントは次のように選択できます。"
+
+msgid "GUI: the ``Components`` section"
+msgstr "GUI: ``Components`` セクション"
+
+msgid "CLI: ``--step-component INDEX`` (repeat it for each component)"
+msgstr "CLI: ``--step-component INDEX``\\ （複数指定する場合は繰り返す）"
+
+msgid "Python: ``step_components=(1, 3)``"
+msgstr "Python: ``step_components=(1, 3)``"
+
+msgid "Components are numbered from 1. With several files, numbering continues across files in the order you gave them. Use the GUI list or ``cadmetrics inspect`` to see the numbers and names."
+msgstr "コンポーネント番号は 1 から始まります。複数ファイルを読み込んだ場合は、指定したファイル順に連番が振られます。番号と名前を確認するには、GUI の一覧または ``cadmetrics inspect`` を使ってください。"
+
+msgid "There are two ways to treat the components you leave out:"
+msgstr "選択から外したコンポーネントの扱い方は 2 通りあります。"
+
+msgid "**Exclude** (default): they are simply left out."
+msgstr "**除外**\\ （既定）: 単純に計算から省きます。"
+
+msgid "**Subtract**: they are cut away from the components you keep. Use this, for example, to remove a cavity or a mounting part from the main body."
+msgstr "**差し引き**: 選択したコンポーネントから、選択外のコンポーネントの形状を切り取ります。本体から内部の空洞や取り付け部品を差し引きたいときなどに使います。"
+
+msgid "Subtracting can create new faces where material was cut away. These :ref:`newly exposed surfaces <glossary-newly-exposed-surface>` are not included in ``surface_area`` or ``base_area``. Their area is reported separately as ``newly_exposed_surface_area``, and the GUI highlights them in orange."
+msgstr "差し引きを行うと、切り取られた箇所に新しい面ができます。これらの\\ :ref:`新しく露出した面 <glossary-newly-exposed-surface>`\\ は ``surface_area`` や ``base_area`` には含まれません。面積は ``newly_exposed_surface_area`` として別に報告され、GUI ではオレンジ色で強調表示されます。"
+
+msgid "What cadmetrics does not do"
+msgstr "cadmetrics が行わないこと"
+
+msgid "It does not repair broken geometry. Fix open, self-intersecting, or otherwise invalid models in your CAD or mesh tool first."
+msgstr "破損した形状の修復は行いません。開いた形状、自己交差、その他不正な形状は、あらかじめ CAD ソフトやメッシュ編集ツールで修正してください。"
+
+msgid "It measures one combined model at a time."
+msgstr "一度に計測できるのは 1 つの結合モデルのみです。"
+
+msgid "It writes results as CSV; it does not create Excel or HTML reports."
+msgstr "結果の出力形式は CSV です。Excel ファイルや HTML レポートは生成しません。"

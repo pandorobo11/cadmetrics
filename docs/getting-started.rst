@@ -1,0 +1,143 @@
+Getting Started
+===============
+
+This walkthrough takes you from installation to your first complete measurement using the bundled
+``satellite`` sample model. You can follow whichever interface you prefer: GUI, CLI, or Python.
+
+Install
+-------
+
+Install cadmetrics with STEP and GUI support (Python 3.12 to 3.14):
+
+.. code-block:: bash
+
+   pip install "cadmetrics[step,gui]"
+
+If you need less:
+
+.. list-table::
+   :header-rows: 1
+
+   * - command
+     - what you get
+   * - ``pip install cadmetrics``
+     - CLI and Python API, STL files only
+   * - ``pip install "cadmetrics[step]"``
+     - adds STEP files
+   * - ``pip install "cadmetrics[gui]"``
+     - adds the GUI
+   * - ``pip install "cadmetrics[all]"``
+     - everything, same as ``[step,gui]``
+
+Expected results for ``satellite``
+----------------------------------
+
+The ``satellite`` sample is a closed STEP model stored in millimeters, about 3.31 m long and 1 m
+wide. With the default output unit (``m``), every interface gives the same model values:
+
+.. list-table::
+   :header-rows: 1
+
+   * - value
+     - expected result
+   * - Volume
+     - ``2.561 m³``
+   * - Surface area
+     - ``11.680 m²``
+   * - Base area
+     - ``0.785 m²``
+   * - Projected area at alpha ``0°``
+     - ``0.784 m²`` (fast mesh) / ``0.785 m²`` (precise)
+   * - Projected area at alpha ``60°``
+     - ``3.178 m²`` (fast mesh) / ``3.180 m²`` (precise)
+   * - Projected area at alpha ``75°``
+     - ``3.343 m²`` (largest in a ``0:90:15`` sweep)
+
+GUI
+---
+
+1. Start the app:
+
+   .. code-block:: bash
+
+      cadmetrics-gui
+
+2. Choose ``File`` > ``Open Sample…``, open the ``satellite`` folder, and select ``satellite.step``.
+   The model appears in the 3D view, and the upper-left overlay shows volume ``2.561 m³``, surface
+   area ``11.680 m²``, and base area ``0.785 m²``.
+
+3. In ``Setup``, check that ``Input unit`` is ``auto`` and ``Output unit`` is ``m``.
+
+4. In ``Attitude``, choose ``Alpha / Beta``. Set ``Alpha`` ``Start`` to ``0``, ``End`` to ``90``, and ``Step``
+   to ``15``. Set ``Beta`` ``Start`` and ``End`` to ``0``.
+
+5. Click ``Run Sweep``. Seven rows appear in the table.
+
+6. Click a row (for example alpha ``60``) to point the 3D view along that direction and show its
+   projected area (``3.178 m²``) in the overlay.
+
+7. Click ``Chart`` above the results to plot projected area against alpha.
+
+8. Click ``Save CSV…`` to save the table.
+
+CLI
+---
+
+Find the bundled sample folder, measure the model, and run the same alpha sweep:
+
+.. code-block:: bash
+
+   MODEL="$(cadmetrics samples --path)/satellite/satellite.step"
+
+   # volume, surface area, base area, and bounds
+   cadmetrics measure "$MODEL"
+
+   # projected area from alpha 0° to 90° in 15° steps, saved as CSV
+   cadmetrics sweep "$MODEL" --alpha 0:90:15 --beta 0 --out satellite_sweep.csv
+
+``measure`` prints a table with ``volume`` (``2.56132892301``), ``surface_area`` (``11.6803136932``), and
+``base_area`` (``0.785398163397``). ``sweep`` writes ``satellite_sweep.csv`` and prints a summary:
+
+.. code-block:: text
+
+   min  0.783968244882  (alpha 0, beta 0)
+   max  3.34263062523   (alpha 75, beta 0)
+   avg  2.44966355693
+
+Python
+------
+
+.. code-block:: python
+
+   from cadmetrics import measure, sweep
+   from cadmetrics.samples import samples_dir
+
+   model = samples_dir() / "satellite" / "satellite.step"
+
+   metrics = measure(model)
+   print(f"volume={metrics.volume:.3f} m³, surface={metrics.surface_area:.3f} m²")
+
+   rows = sweep(model, attitude="alpha-beta", alpha_deg="0:90:15", beta_deg=0)
+   for row in rows:
+       print(f"alpha={row.alpha_deg:4.0f}°  projected_area={row.projected_area:.3f} m²")
+
+This prints:
+
+.. code-block:: text
+
+   volume=2.561 m³, surface=11.680 m²
+   alpha=   0°  projected_area=0.784 m²
+   alpha=  15°  projected_area=1.532 m²
+   alpha=  30°  projected_area=2.231 m²
+   alpha=  45°  projected_area=2.797 m²
+   alpha=  60°  projected_area=3.178 m²
+   alpha=  75°  projected_area=3.343 m²
+   alpha=  90°  projected_area=3.283 m²
+
+Next steps
+----------
+
+- :doc:`Key Concepts <concepts>`: axes, units, STEP vs STL, and components
+- :doc:`Common Tasks <common-tasks>`: short recipes for everyday problems
+- :doc:`Using the GUI <gui>`, :doc:`Using the CLI <cli>`, and :doc:`Using Python <api>`: full guides for
+  each interface

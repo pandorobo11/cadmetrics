@@ -8,7 +8,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from cadmetrics.docs_site import build_documentation_site
+from cadmetrics.docs_site import JAPANESE_SITE_DIR, build_documentation_site
 from cadmetrics.samples import samples_dir
 
 try:
@@ -772,7 +772,10 @@ if QtWidgets is not None:
                 except Exception as exc:
                     self._show_error(str(exc))
                     return
-            url = QtCore.QUrl.fromLocalFile(str(self._documentation_index))
+            index = _documentation_page_for_language(
+                self._documentation_index, QtCore.QLocale.system().name()
+            )
+            url = QtCore.QUrl.fromLocalFile(str(index))
             if not QtGui.QDesktopServices.openUrl(url):
                 self._show_error("Could not open the documentation site in the default browser.")
 
@@ -915,6 +918,15 @@ def _documentation_site_index(
     if not index.is_file():
         raise RuntimeError("Bundled cadmetrics documentation index was not found.")
     return index, None
+
+
+def _documentation_page_for_language(index: Path, locale_name: str) -> Path:
+    """Open the Japanese documentation when the system language is Japanese."""
+    if locale_name.lower().startswith("ja"):
+        japanese = index.parent / JAPANESE_SITE_DIR / index.name
+        if japanese.is_file():
+            return japanese
+    return index
 
 
 if __name__ == "__main__":

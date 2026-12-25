@@ -1,0 +1,156 @@
+# Japanese translations for the cadmetrics documentation.
+msgid ""
+msgstr ""
+"Project-Id-Version: cadmetrics\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Sample Models"
+msgstr "サンプルモデル"
+
+msgid "cadmetrics comes with small test models whose answers are known. Use them to try cadmetrics or to check that it works as expected on your computer."
+msgstr "cadmetrics には、正解値が分かっている小さなテスト用モデルが付属しています。cadmetrics を試したり、お使いの環境で期待通りに動作するか確認したりするときに使えます。"
+
+msgid "Open a sample"
+msgstr "サンプルを開く"
+
+msgid "GUI: choose ``File`` > ``Open Sample…``. The file dialog opens in the sample folder."
+msgstr "GUI: ``File`` > ``Open Sample…`` を選びます。ファイルダイアログがサンプルフォルダで開きます。"
+
+msgid "CLI: ``cadmetrics samples`` lists the sample files, and ``cadmetrics samples --path`` prints the sample folder."
+msgstr "CLI: ``cadmetrics samples`` でサンプルファイルの一覧を表示し、``cadmetrics samples --path`` でサンプルフォルダのパスを出力します。"
+
+msgid "Python: ``cadmetrics.samples.samples_dir()`` returns the sample folder."
+msgstr "Python: ``cadmetrics.samples.samples_dir()`` がサンプルフォルダのパスを返します。"
+
+msgid "Use the folder path to run a sample from the command line:"
+msgstr "フォルダのパスを使って、コマンドラインからサンプルを実行できます。"
+
+msgid "When you run cadmetrics from a copy of the source repository, the sample folder is its ``samples/`` folder, so ``samples/unit_cube/unit_cube.step`` also works from the repository root."
+msgstr "ソースリポジトリのクローンから実行している場合、サンプルフォルダはリポジトリ内の ``samples/`` フォルダになるため、リポジトリのルートから ``samples/unit_cube/unit_cube.step`` と指定することもできます。"
+
+msgid "What is included"
+msgstr "含まれているファイル"
+
+msgid "Most samples come as a STEP file and a binary STL file. The package installed with ``pip`` includes every STEP and binary STL file, plus one ASCII (text) STL example, ``unit_cube/unit_cube_ascii.stl``. The source repository also has ASCII STL versions of the other models; they contain the same triangles as the binary STL files."
+msgstr "ほとんどのサンプルには、STEP ファイルとバイナリ STL ファイルの両方が用意されています。``pip`` でインストールしたパッケージには、すべての STEP ファイルとバイナリ STL ファイルに加えて、ASCII（テキスト）STL の例として ``unit_cube/unit_cube_ascii.stl`` が含まれています。ソースリポジトリには他のモデルの ASCII STL 版もありますが、三角形データはバイナリ STL と同じです。"
+
+msgid "``open_cube_missing_face`` has no STEP file, because it exists to show the \"not watertight\" (open mesh) warning for STL."
+msgstr "``open_cube_missing_face`` には STEP ファイルがありません。STL で「閉じた形状（watertight）ではない」（開いたメッシュ）警告を確認するためのモデルだからです。"
+
+msgid "``multi_file_step_components`` has no STL file. Open ``box_pair_a.step`` and ``box_pair_b.step`` together."
+msgstr "``multi_file_step_components`` には STL ファイルがありません。``box_pair_a.step`` と ``box_pair_b.step`` を一緒に開いて使います。"
+
+msgid "The STEP samples are stored in millimeters; with ``Input unit`` ``auto`` they give the same meter values as the STL files."
+msgstr "STEP サンプルはミリメートル単位で保存されています。``Input unit`` を ``auto`` にすれば、STL ファイルと同じメートル単位の結果が得られます。"
+
+msgid "Expected values"
+msgstr "期待される値"
+
+msgid "The values below are in meters, which is what you get with the default settings."
+msgstr "次の値はメートル単位で、既定設定で実行したときの結果です。"
+
+msgid "name"
+msgstr "名前"
+
+msgid "what it shows"
+msgstr "確認できる内容"
+
+msgid "expected values"
+msgstr "期待される値"
+
+msgid "``unit_cube``"
+msgstr "``unit_cube``"
+
+msgid "the simplest closed solid"
+msgstr "最も単純な閉じたソリッド"
+
+msgid "volume ``1``, surface ``6``, base ``1``, projection from +X ``1``"
+msgstr "体積 ``1``、表面積 ``6``、ベース面積（後端の平らな面の面積） ``1``、+X からの投影面積 ``1``"
+
+msgid "``box_1x2x3``"
+msgstr "``box_1x2x3``"
+
+msgid "that directions and axes are right"
+msgstr "方向と座標軸が正しいことの確認"
+
+msgid "volume ``6``, surface ``22``, base ``6``, projection from +X ``6``"
+msgstr "体積 ``6``、表面積 ``22``、ベース面積 ``6``、+X からの投影面積 ``6``"
+
+msgid "``sphere_r1``"
+msgstr "``sphere_r1``"
+
+msgid "a shape that looks the same from every direction"
+msgstr "どの方向から見ても同じに見える形状"
+
+msgid "volume ``4/3·π``, surface ``4·π``, base ``0``, projection ``π``"
+msgstr "体積 ``4/3·π``、表面積 ``4·π``、ベース面積 ``0``、投影面積 ``π``"
+
+msgid "``cylinder_x_r1_l2``"
+msgstr "``cylinder_x_r1_l2``"
+
+msgid "a curved shape that depends on direction"
+msgstr "方向によって見え方が変わる曲面形状"
+
+msgid "volume ``2·π``, surface ``6·π``, base ``π``, projection from +X ``π``"
+msgstr "体積 ``2·π``、表面積 ``6·π``、ベース面積 ``π``、+X からの投影面積 ``π``"
+
+msgid "``two_boxes_overlap_projection``"
+msgstr "``two_boxes_overlap_projection``"
+
+msgid "overlapping silhouettes are counted once"
+msgstr "重なったシルエット（輪郭）が 1 回だけ計上されること"
+
+msgid "volume ``2``, surface ``12``, projection from +X ``1``"
+msgstr "体積 ``2``、表面積 ``12``、+X からの投影面積 ``1``"
+
+msgid "``two_boxes_intersecting``"
+msgstr "``two_boxes_intersecting``"
+
+msgid "STEP merges overlapping solids; STL does not"
+msgstr "STEP は重なったソリッドを結合し、STL は結合しないこと"
+
+msgid "STEP volume ``1.5``, surface ``8``; STL volume ``2``, surface ``12``; projection from +X ``1``"
+msgstr "STEP: 体積 ``1.5``、表面積 ``8`` / STL: 体積 ``2``、表面積 ``12`` / +X からの投影面積 ``1``"
+
+msgid "``multi_file_step_components``"
+msgstr "``multi_file_step_components``"
+
+msgid "choosing components across two STEP files"
+msgstr "2 つの STEP ファイルにまたがるコンポーネントの選択"
+
+msgid "all components: volume ``4``, surface ``24``; components 2 and 3: volume ``2``, surface ``12``"
+msgstr "全コンポーネント: 体積 ``4``、表面積 ``24`` / コンポーネント 2 と 3: 体積 ``2``、表面積 ``12``"
+
+msgid "``open_cube_missing_face``"
+msgstr "``open_cube_missing_face``"
+
+msgid "an STL with a hole, which has no volume"
+msgstr "穴があり体積を計算できない STL"
+
+msgid "surface ``5``, projection from +X ``1``, not watertight"
+msgstr "表面積 ``5``、+X からの投影面積 ``1``、閉じた形状ではない"
+
+msgid "``frame_with_hole``"
+msgstr "``frame_with_hole``"
+
+msgid "a hole and a concave outline"
+msgstr "穴と凹んだ輪郭を持つ形状"
+
+msgid "volume ``0.8``, surface ``17.6``, projection from +Z ``8``"
+msgstr "体積 ``0.8``、表面積 ``17.6``、+Z からの投影面積 ``8``"
+
+msgid "``satellite``"
+msgstr "``satellite``"
+
+msgid "a realistic model checked against Fusion 360"
+msgstr "Fusion 360 と照合済みの実用的なモデル"
+
+msgid "volume about ``2.561`` m³ (``2.561E+09`` mm³)"
+msgstr "体積 約 ``2.561`` m³（``2.561E+09`` mm³）"
+
+msgid "The full list of expected values is in :download:`samples/metadata.json <../samples/metadata.json>`, which is also in the sample folder."
+msgstr "期待される値の完全な一覧は :download:`samples/metadata.json <../samples/metadata.json>`\\ にあり、同じファイルがサンプルフォルダにも入っています。"

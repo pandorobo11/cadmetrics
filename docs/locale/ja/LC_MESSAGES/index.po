@@ -1,0 +1,129 @@
+# Japanese translations for the cadmetrics documentation.
+msgid ""
+msgstr ""
+"Project-Id-Version: cadmetrics\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Start Here"
+msgstr "入門"
+
+msgid "Guides"
+msgstr "ガイド"
+
+msgid "Reference"
+msgstr "リファレンス"
+
+msgid "cadmetrics"
+msgstr "cadmetrics"
+
+msgid "``cadmetrics`` measures CAD models for aerodynamic and drag-area work. Give it an STL or STEP file and it calculates the model's volume, surface area, base area, and projected area from any direction, including sweeps over ranges of angles."
+msgstr "``cadmetrics`` は、空力や抗力面積の検討に向けて CAD モデルを計測するためのツールです。STL ファイルまたは STEP ファイルを読み込むと、モデルの体積、表面積、ベース面積（後端の平らな面の面積）、および任意の方向からの投影面積を計算します。角度の範囲を指定したスイープにも対応しています。"
+
+msgid "You can use it three ways: a desktop GUI, a command-line tool, and a Python library. All three give the same results."
+msgstr "デスクトップ GUI、コマンドラインツール（CLI）、Python ライブラリの 3 通りの使い方ができ、どれを使っても同じ結果が得られます。"
+
+msgid "cadmetrics GUI showing a satellite STEP sweep"
+msgstr "衛星 STEP モデルのスイープを表示する cadmetrics GUI"
+
+msgid "Features"
+msgstr "主な機能"
+
+msgid "Reads STL (ASCII and binary) and STEP (``.step``, ``.stp``) files"
+msgstr "STL（ASCII・バイナリ）および STEP（``.step``、``.stp``）ファイルの読み込み"
+
+msgid "Calculates volume, surface area, base area (the flat rear faces), and model bounds"
+msgstr "体積、表面積、ベース面積、モデルの範囲（バウンディングボックス）の計算"
+
+msgid "Calculates projected area (the silhouette area) for any direction, counting overlapping parts once, together with the silhouette's center"
+msgstr "任意の方向から見た投影面積（シルエットの面積）と、シルエットの中心の計算。重なった部分は 1 回だけ数えます"
+
+msgid "Sweeps angle of attack / sideslip or roll / pitch ranges"
+msgstr "迎角（alpha） / 横滑り角（beta）、またはロール / ピッチの範囲指定によるスイープ"
+
+msgid "Calculates the cross-sectional area distribution for area-rule studies, including Mach planes, with a wave-drag estimate compared with the ideal Sears-Haack body"
+msgstr "エリアルール（面積法則）の検討に向けた断面積分布の計算（マッハ面に対応、理想的な Sears-Haack 体と比較した造波抵抗の推定を含む）"
+
+msgid "Treats several files as one model, and lets you include, exclude, or subtract STEP components"
+msgstr "複数ファイルを 1 つのモデルとして扱う機能と、STEP コンポーネントの選択・除外・差し引き"
+
+msgid "Shows the model and results in an interactive 3D view and chart"
+msgstr "インタラクティブな 3D ビューとグラフによるモデル・結果の表示"
+
+msgid "Saves results as CSV, including the settings and cadmetrics version used"
+msgstr "使用した設定や cadmetrics のバージョンを含めた CSV 形式での結果保存"
+
+msgid "Before you start"
+msgstr "始める前に"
+
+msgid "cadmetrics uses **X aft, Y right, Z up**. If your model uses other axes, set the axis map."
+msgstr "cadmetrics の座標軸は **X が後方、Y が右、Z が上** です。モデルの軸が異なる場合は、軸の対応付け（axis map）を設定してください。"
+
+msgid "STL files have no unit and are read as **meters** by default. Set the input unit to ``mm`` if your STL was exported in millimeters."
+msgstr "STL ファイルには単位情報がないため、既定では **メートル** として読み込まれます。ミリメートルで書き出した STL の場合は、入力単位を ``mm`` に設定してください。"
+
+msgid "Projected area is calculated from a triangle mesh. The default is tuned for speed; use the precise setting for final numbers."
+msgstr "投影面積は三角形メッシュから計算されます。既定設定は速度優先のため、最終的な数値を得る際は高精度設定（``Precise`` / ``auto-precise``）を使ってください。"
+
+msgid ":doc:`Key Concepts <concepts>` explains these in a few minutes."
+msgstr "これらの詳細は\\ :doc:`基本的な考え方 <concepts>`\\ で数分で確認できます。"
+
+msgid "Documentation"
+msgstr "ドキュメント"
+
+msgid "Start Here:"
+msgstr "入門:"
+
+msgid ":doc:`Getting Started <getting-started>`: install and run your first measurement"
+msgstr ":doc:`はじめに <getting-started>`: インストールと最初の計測"
+
+msgid ":doc:`Key Concepts <concepts>`: what cadmetrics measures, axes, units, and components"
+msgstr ":doc:`基本的な考え方 <concepts>`: cadmetrics が計測する値、軸、単位、コンポーネント"
+
+msgid "Guides:"
+msgstr "ガイド:"
+
+msgid ":doc:`Using the GUI <gui>`"
+msgstr ":doc:`GUI の使い方 <gui>`"
+
+msgid ":doc:`Using the CLI <cli>`"
+msgstr ":doc:`CLI の使い方 <cli>`"
+
+msgid ":doc:`Using Python <api>`"
+msgstr ":doc:`Python での使い方 <api>`"
+
+msgid ":doc:`Common Tasks <common-tasks>`: short recipes for everyday problems"
+msgstr ":doc:`よくある作業 <common-tasks>`: 日常的な用途ごとの短い手順集"
+
+msgid ":doc:`Cross Sections and the Area Rule <sections>`"
+msgstr ":doc:`断面とエリアルール <sections>`"
+
+msgid "Reference:"
+msgstr "リファレンス:"
+
+msgid ":doc:`Attitude Angles <attitude>`"
+msgstr ":doc:`姿勢の角度 <attitude>`"
+
+msgid ":doc:`Result Columns <results>`"
+msgstr ":doc:`結果の列 <results>`"
+
+msgid ":doc:`Accuracy and Mesh Settings <accuracy>`"
+msgstr ":doc:`精度とメッシュ設定 <accuracy>`"
+
+msgid ":doc:`Area Rule Background <area-rule-background>`"
+msgstr ":doc:`エリアルールの背景 <area-rule-background>`"
+
+msgid ":doc:`Troubleshooting <troubleshooting>`"
+msgstr ":doc:`トラブルシューティング <troubleshooting>`"
+
+msgid ":doc:`Sample Models <samples>`"
+msgstr ":doc:`サンプルモデル <samples>`"
+
+msgid ":doc:`Glossary <glossary>`"
+msgstr ":doc:`用語集 <glossary>`"
+
+msgid "The documentation is available in English and Japanese. In the GUI, ``Help`` > ``Documentation`` opens it offline; use the link at the top of each page to change languages (on a narrow screen, it is in the menu)."
+msgstr "ドキュメントは英語と日本語の両方で利用できます。GUI では ``Help`` > ``Documentation`` からオフラインで開けます。言語は、各ページの上部にあるリンクで切り替えられます（画面の幅が狭いときはメニューの中にあります）。"
