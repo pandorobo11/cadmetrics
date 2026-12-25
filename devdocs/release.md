@@ -44,12 +44,17 @@ Before tagging a release:
 6. Run `uv run mypy`.
 7. Run `uv run pytest -n auto`.
 8. Commit the version bump and changes.
-9. Create and push a matching tag, for example:
+9. Wait until `Test (macos-latest, Python 3.13)` succeeds in the CI run for that commit on `main`.
+   If GitHub had no macOS runner, rerun the failed job.
+10. Create and push a matching tag, for example:
 
 ```bash
 git tag vX.Y.Z
 git push origin vX.Y.Z
 ```
+
+The release workflow refuses a commit without a successful macOS test. Pull requests also run that
+test, but it does not block merging, because GitHub often has no free macOS arm64 runner.
 
 Pushing a `v*` tag automatically builds the package and creates a GitHub Release with the wheel
 attached. The release text is the notes file followed by GitHub's list of merged pull requests; the
@@ -91,11 +96,12 @@ hand for v0.14.0 on macOS with Python 3.12:
 The package targets Python 3.12, 3.13, and 3.14 (`>=3.12,<3.15`). The development
 interpreter in `.python-version` remains 3.12, as do the minimum syntax targets
 for Ruff and mypy. CI explicitly selects each matrix interpreter for both sync
-and execution; it tests all three versions on Linux, macOS, and Windows. Ruff and mypy
-target Python 3.12 whatever interpreter runs them, so only the Linux jobs run them: Ruff once, and
-mypy once for each platform (`--platform linux`, `win32`, and `darwin`).
+and execution; it tests all three versions on Linux and Windows, and 3.13 on macOS.
+Ruff and mypy target Python 3.12 whatever interpreter runs them, so only the Linux jobs run them:
+Ruff once, and mypy once for each platform (`--platform linux`, `win32`, and `darwin`).
 The clean-install job additionally checks wheel and sdist installs on all three
-Python versions on Linux. These jobs must pass before merging compatibility changes.
+Python versions on Linux. These jobs, including the macOS one, must pass before merging
+compatibility changes.
 
 When widening the range, retain existing dependency versions where possible,
 regenerate `uv.lock`, and run `uv sync --locked --python VERSION --extra step
