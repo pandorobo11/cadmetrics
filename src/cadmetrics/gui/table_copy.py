@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import sys
 from collections.abc import Callable, Iterable, Sequence
 
 from PySide6 import QtCore, QtGui, QtWidgets
@@ -23,47 +22,26 @@ def tsv(header: Sequence[str], rows: Iterable[Sequence[CsvValue]]) -> str:
     return "\n".join(lines) + "\n"
 
 
-class _SelectedRowDelegate(QtWidgets.QStyledItemDelegate):
-    """Keep row highlighting when Cocoa must receive a single selected cell."""
+class RowTableView(QtWidgets.QTableView):
+    """A table that selects one whole row at a time."""
 
-    def __init__(self, table: QtWidgets.QTableView) -> None:
-        super().__init__(table)
-        self._table = table
+    def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setSelectionBehavior(self.SelectionBehavior.SelectRows)
+        self.setSelectionMode(self.SelectionMode.SingleSelection)
 
-    def paint(
+    def selectionCommand(
         self,
-        painter: QtGui.QPainter,
-        option: QtWidgets.QStyleOptionViewItem,
         index: QtCore.QModelIndex | QtCore.QPersistentModelIndex,
-    ) -> None:
-        row_option = QtWidgets.QStyleOptionViewItem(option)
-        if (
-            self._table.selectionModel().hasSelection()
-            and index.row() == self._table.currentIndex().row()
-        ):
-            row_option.state |= QtWidgets.QStyle.StateFlag.State_Selected
-        super().paint(painter, row_option, index)
+        event: QtCore.QEvent | None = None,
+    ) -> QtCore.QItemSelectionModel.SelectionFlag:
+        """Keep the current row selected when it is clicked with Command or Ctrl.
 
-
-def configure_row_selection(table: QtWidgets.QTableView) -> bool:
-    """Select one row at a time; return True when it is a single cell painted as a row.
-
-    Qt 6.11.1's Cocoa selectedChildren enumerator can invalidate sibling accessible cell
-    pointers while materializing a whole selected row. On macOS, keep one native selected
-    cell and paint the same full-row highlight.
-    """
-    cocoa = sys.platform == "darwin"
-    table.setSelectionBehavior(
-        QtWidgets.QAbstractItemView.SelectionBehavior.SelectItems
-        if cocoa
-        else QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows
-    )
-    table.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.SingleSelection)
-    if cocoa:
-        table.setItemDelegate(_SelectedRowDelegate(table))
-        table.selectionModel().currentRowChanged.connect(lambda *_: table.viewport().update())
-        table.selectionModel().selectionChanged.connect(lambda *_: table.viewport().update())
-    return cocoa
+        Qt would deselect it, while the chart and the 3D view still show that row.
+        """
+        flags = QtCore.QItemSelectionModel.SelectionFlag
+        command = super().selectionCommand(index, event)
+        return flags.ClearAndSelect | flags.Rows if command & flags.Deselect else command
 
 
 class TableCopyActions:

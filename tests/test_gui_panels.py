@@ -10,7 +10,6 @@ pytest.importorskip("PySide6")
 from PySide6 import QtCore, QtWidgets
 
 import cadmetrics.gui.pyside_app as pyside_app
-import cadmetrics.gui.table_copy as table_copy
 from cadmetrics.gui.control_panel import ControlPanel
 from cadmetrics.gui.results_panel import ResultsPanel
 from cadmetrics.gui.results_panel import DISPLAY_FIELDS
@@ -237,9 +236,7 @@ def _row() -> MeasurementRow:
     )
 
 
-@pytest.mark.parametrize("platform", ["darwin", "linux"])
-def test_result_selection_keeps_row_preview_with_cocoa_single_cell(qtbot, monkeypatch, platform):
-    monkeypatch.setattr(table_copy.sys, "platform", platform)
+def test_result_selection_selects_whole_rows_and_updates_the_preview(qtbot):
     panel = ResultsPanel()
     qtbot.addWidget(panel)
     panel.resize(900, 250)
@@ -252,29 +249,12 @@ def test_result_selection_keeps_row_preview_with_cocoa_single_cell(qtbot, monkey
     panel.table.setFocus()
     qtbot.waitUntil(lambda: panel.table.hasFocus())
 
-    expected = 1 if platform == "darwin" else len(DISPLAY_FIELDS)
+    expected = len(DISPLAY_FIELDS)
     assert len(panel.table.selectionModel().selectedIndexes()) == expected
     assert selected[-1] is rows[1]
     qtbot.keyClick(panel.table, QtCore.Qt.Key.Key_Up)
     assert selected[-1] is rows[0]
     assert len(panel.table.selectionModel().selectedIndexes()) == expected
-
-    if platform == "darwin":
-        # Only the first cell is natively selected, but the visible full row must
-        # still be highlighted. Compare blank areas in multiple actual painted cells.
-        visible = [c for c in range(len(DISPLAY_FIELDS)) if not panel.table.isColumnHidden(c)][:3]
-        assert not panel.table.selectionModel().isSelected(panel.table.model().index(0, visible[2]))
-        image = panel.table.viewport().grab().toImage()
-        colors = []
-        for column in visible:
-            rect = panel.table.visualRect(panel.table.model().index(0, column))
-            colors.append(image.pixelColor(rect.right() - 8, rect.bottom() - 5))
-        # The focused cell may have a distinct focus decoration; unselected
-        # cells in the current row must share the highlight, not the background.
-        assert colors[1] == colors[2]
-        for column, color in zip(visible, colors, strict=True):
-            rect = panel.table.visualRect(panel.table.model().index(1, column))
-            assert color != image.pixelColor(rect.right() - 8, rect.bottom() - 5)
 
     panel.clear()
     assert not panel.table.selectionModel().hasSelection()
