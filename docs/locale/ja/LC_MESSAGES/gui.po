@@ -14,9 +14,6 @@ msgstr "GUI の使い方"
 msgid "The cadmetrics GUI is a desktop app for opening STL or STEP models, checking them in 3D, running projected-area sweeps, and saving the results as CSV."
 msgstr "cadmetrics GUI は、STL や STEP モデルを開いて 3D で確認し、投影面積のスイープを実行して結果を CSV に保存できるデスクトップアプリです。"
 
-msgid "cadmetrics GUI showing a satellite STEP sweep"
-msgstr "衛星 STEP モデルのスイープを表示する cadmetrics GUI"
-
 msgid "Start the GUI"
 msgstr "GUI を起動する"
 
@@ -25,6 +22,9 @@ msgstr ":ref:`はじめに <getting-started-install>` の手順で、GUI と、�
 
 msgid "Window layout"
 msgstr "ウィンドウの構成"
+
+msgid "cadmetrics window with numbers 1 to 5 on its parts"
+msgstr "各部に 1〜5 の番号を付けた cadmetrics のウィンドウ"
 
 msgid "**Left panel**: settings, from top to bottom:"
 msgstr "**左パネル**: 上から順に次の設定項目が並びます。"
@@ -230,6 +230,12 @@ msgstr "グラフ"
 msgid "Click ``Chart`` above the results to plot projected area against the swept angle. By default, the angle with more values goes on the x axis; choose another angle in ``X axis`` to swap them. Each value of the other angle becomes one line."
 msgstr "結果の上部にある ``Chart`` をクリックすると、スイープした角度に対する投影面積をグラフで表示できます。既定では値の数が多い方の角度が横軸になり、``X axis`` で別の角度を選ぶと軸を入れ替えられます。もう一方の角度の各値がそれぞれの折れ線になります。"
 
+msgid "For example, alpha 0 to 90 step 5 and beta 0 to 40 step 10 give five lines, one for each beta:"
+msgstr "たとえば alpha を 0〜90（刻み 5）、beta を 0〜40（刻み 10）にすると、beta ごとに 1 本、合計 5 本の線になります。"
+
+msgid "Projected area against alpha, with one line for each beta"
+msgstr "alpha に対する投影面積のグラフ。beta ごとに 1 本の線"
+
 msgid "Point at a point to see its values. Click it to select that row, just like in the table."
 msgstr "点にカーソルを合わせると値が表示されます。クリックするとテーブルと同じようにその行が選択されます。"
 
@@ -266,8 +272,14 @@ msgstr "``Sections``\\ （切断面の数）、``Mach``、``Alpha``、``Beta`` �
 msgid "Click ``Run Sections`` (⌘R / Ctrl+R)."
 msgstr "``Run Sections``\\ （⌘R / Ctrl+R）をクリックします。"
 
-msgid "The results appear below the 3D view as a ``Chart`` or ``Table``:"
-msgstr "結果は 3D ビューの下に ``Chart`` または ``Table`` として表示されます。"
+msgid "The results appear below the 3D view as a ``Chart`` or ``Table``. The 3D view shows the cutting plane of the selected section and its outline in red:"
+msgstr "結果は 3D ビューの下に ``Chart``\\ （グラフ）または ``Table``\\ （表）で表示されます。3D ビューには、選択した断面の切断面と、赤い輪郭が表示されます。"
+
+msgid "Cutting plane in the 3D view above the section area chart"
+msgstr "3D ビューの切断面と、その下の断面積グラフ"
+
+msgid "The yellow notice in this image is a warning about the result: the ``satellite`` sample has a blunt nose, so its wave drag is not meaningful. The section areas are not affected."
+msgstr "図の黄色い通知は、結果についての警告です。``satellite`` サンプルは先端が平らなため、造波抵抗の値には意味がありません。断面積には影響しません。"
 
 msgid "Use ``Area`` or ``Slope`` to plot the section area or its slope against x."
 msgstr "``Area`` または ``Slope`` で、x に対する断面積またはその傾きをグラフ表示します。"
@@ -320,8 +332,11 @@ msgstr "``Auto-align``\\ （``Projected area`` モードでは既定でオン）
 msgid "``Save View…`` above the view, or ``File`` > ``Save View Image…`` (⇧⌘S / Ctrl+Shift+S), saves the current view as PNG."
 msgstr "ビュー上部の ``Save View…``、または ``File`` > ``Save View Image…``\\ （⇧⌘S / Ctrl+Shift+S）で、現在の 3D ビューを PNG 画像として保存できます。"
 
-msgid "After a sweep, selecting a result row shows the red projection direction arrow and the yellow projected-area centroid marker (and aligns the camera when ``Auto-align`` is on)."
-msgstr "スイープ後に結果の行を選ぶと、赤い投影方向の矢印と黄色い投影面積の図心マーカーが表示されます（``Auto-align`` がオンならカメラも自動で向きを合わせます）。"
+msgid "After a sweep, selecting a result row shows the red projection direction arrow and the yellow projected-area centroid marker (and aligns the camera when ``Auto-align`` is on). The camera then looks along the arrow. To see the arrow from the side, click a view button such as ``-X-Y+Z``:"
+msgstr "スイープ後に結果の行を選ぶと、赤い投影方向の矢印と黄色い投影面積の図心マーカーが表示されます（``Auto-align`` がオンならカメラも自動で向きを合わせます）。このときカメラは矢印に沿った方向を向きます。矢印を横から見るには、``-X-Y+Z`` などのビューボタンをクリックします。"
+
+msgid "Red projection direction arrow and yellow centroid marker on the model"
+msgstr "モデル上の赤い投影方向の矢印と黄色い図心マーカー"
 
 msgid "The overlay"
 msgstr "オーバーレイ"
@@ -400,6 +415,12 @@ msgstr "``Subtract unchecked``: チェックしたコンポーネントから差
 
 msgid "Changes are not applied immediately. The section title shows ``Components · changes pending``, and the 3D view shows a rough preview: checked parts in the model color, unchecked parts in faint grey (or translucent red when subtracting). The preview does not perform the cut, and the overlay values still describe the applied selection. Click ``Apply & Reload`` to apply the change, or just click ``Run Sweep``, which applies it too."
 msgstr "変更はすぐには反映されません。セクションタイトルに ``Components · changes pending`` と表示され、3D ビューに簡易プレビューが表示されます（チェック済みの部品は通常色、未チェックの部品は薄い灰色、差し引き時は半透明の赤）。このプレビューでは実際の切り取りは行われず、オーバーレイの数値も適用前の選択状態のままです。変更を反映するには ``Apply & Reload`` をクリックするか、そのまま ``Run Sweep`` をクリックしてください（実行時に自動で反映されます）。"
+
+msgid "Component list with one part unchecked, and its previews when excluding and subtracting"
+msgstr "1 つの部品のチェックを外したコンポーネントの一覧と、除外時・差し引き時のプレビュー"
+
+msgid "From left to right: the list with ``2: Component 2`` unchecked, the preview with ``Exclude unchecked (default)``, and the preview with ``Subtract unchecked``."
+msgstr "左から順に、``2: Component 2`` のチェックを外した一覧、``Exclude unchecked (default)`` のプレビュー、``Subtract unchecked`` のプレビューです。"
 
 msgid "The checked components are saved in the ``step_components`` and ``step_component_names`` columns, so you can always tell which parts a result includes. Component selection is available for STEP files only."
 msgstr "チェックしたコンポーネントは結果の ``step_components`` 列と ``step_component_names`` 列に保存されるため、どの部品を含めて計算したかを後から確認できます。コンポーネント選択は STEP ファイルのみ対応しています。"

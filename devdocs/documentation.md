@@ -93,13 +93,25 @@ keeps Sphinx's compiled translations out of `docs/`.
 
 ## Images
 
-Images live in `docs/assets/`.
+Images live in `docs/assets/`. Both languages use the same files, so do not add text to an image;
+use numbers and explain them on the page. Show only the part of the window that the text needs, so
+that fewer GUI changes make an image out of date.
 
-- `gui-main.png`: PySide6 GUI screenshot with the satellite STEP sample loaded, alpha sweep
-  configured, the 3D viewer visible, and the results area shown.
+Every image comes from one script. Run it on a desktop after a GUI change that is visible in them:
 
-When refreshing `gui-main.png`, use a representative STEP sample and keep the left control
-panel visible so the README remains useful without additional context.
+```bash
+uv run python scripts/capture_gui_images.py
+```
+
+It opens the GUI, sets up each state with the bundled samples, and overwrites `docs/assets/gui-*.png`.
+Commit only the images whose content changed, because every version stays in the git history.
+
+- `gui-main.png`: the whole window with an alpha sweep, used in the README and on the home page
+- `gui-layout.png`: the same window with numbered parts
+- `gui-chart-lines.png`: the chart of a sweep over two angles
+- `gui-sections.png`: a cutting plane and the section area chart
+- `gui-direction.png`: the projection direction arrow and the centroid marker
+- `gui-components.png`: the component list and its two previews
 
 ## Sample models
 
