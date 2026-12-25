@@ -566,6 +566,25 @@ def test_sorting_keeps_selection_mapped_to_source_rows(qtbot) -> None:
     assert view_model.index(1, alpha).data() == "15"
 
 
+def test_selecting_from_the_chart_returns_to_the_first_visible_column(qtbot) -> None:
+    panel = ResultsPanel()
+    qtbot.addWidget(panel)
+    panel.resize(600, 300)
+    panel.show()
+    panel.set_rows([replace(_row(), alpha_deg=float(alpha)) for alpha in range(3)])
+    scroll = panel.table.horizontalScrollBar()
+    scroll.setValue(scroll.maximum())
+    assert scroll.value() > 0
+    panel.chart_view_button.setChecked(True)
+
+    panel.chart.row_clicked.emit(1)
+    panel.table_view_button.setChecked(True)
+
+    assert panel.table.currentIndex().column() == DISPLAY_FIELDS.index("alpha_deg")
+    assert len(panel.table.selectionModel().selectedIndexes()) == len(DISPLAY_FIELDS)
+    qtbot.waitUntil(lambda: scroll.value() == 0)
+
+
 def test_copy_selected_row_as_tsv(qtbot) -> None:
     panel = ResultsPanel()
     qtbot.addWidget(panel)

@@ -196,6 +196,27 @@ def test_sections_table_copies_a_value_the_row_and_all_rows(qtbot) -> None:
     assert len(clipboard.text().splitlines()) == len(panel.rows) + 1
 
 
+def test_selecting_from_the_chart_returns_to_the_first_visible_column(qtbot) -> None:
+    panel = SectionsPanel()
+    qtbot.addWidget(panel)
+    panel.resize(600, 300)
+    panel.show()
+    panel.set_result(_cube_result())
+    panel.table_view_button.setChecked(True)
+    scroll = panel.table.horizontalScrollBar()
+    scroll.setValue(scroll.maximum())
+    assert scroll.value() > 0
+    panel.chart_view_button.setChecked(True)
+
+    panel.chart.row_clicked.emit(1)
+    panel.table_view_button.setChecked(True)
+
+    visible = [c for c, key in enumerate(SECTION_DISPLAY_FIELDS) if key != "file"]
+    assert panel.table.currentIndex().column() == visible[0]
+    assert len(panel.table.selectionModel().selectedIndexes()) == len(SECTION_DISPLAY_FIELDS)
+    qtbot.waitUntil(lambda: scroll.value() == 0)
+
+
 def test_supersonic_chart_has_one_line_per_roll_angle() -> None:
     result = _cube_result(mach=1.5, theta_count=4)
     data = section_chart_data(result.rows())

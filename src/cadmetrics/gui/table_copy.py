@@ -22,10 +22,26 @@ def tsv(header: Sequence[str], rows: Iterable[Sequence[CsvValue]]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def configure_row_selection(table: QtWidgets.QTableView) -> None:
-    """Select one whole row at a time."""
-    table.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
-    table.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.SingleSelection)
+class RowTableView(QtWidgets.QTableView):
+    """A table that selects one whole row at a time."""
+
+    def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setSelectionBehavior(self.SelectionBehavior.SelectRows)
+        self.setSelectionMode(self.SelectionMode.SingleSelection)
+
+    def selectionCommand(
+        self,
+        index: QtCore.QModelIndex | QtCore.QPersistentModelIndex,
+        event: QtCore.QEvent | None = None,
+    ) -> QtCore.QItemSelectionModel.SelectionFlag:
+        """Keep the current row selected when it is clicked with Command or Ctrl.
+
+        Qt would deselect it, while the chart and the 3D view still show that row.
+        """
+        flags = QtCore.QItemSelectionModel.SelectionFlag
+        command = super().selectionCommand(index, event)
+        return flags.ClearAndSelect | flags.Rows if command & flags.Deselect else command
 
 
 class TableCopyActions:

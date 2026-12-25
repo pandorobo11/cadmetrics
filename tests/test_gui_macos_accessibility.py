@@ -49,6 +49,10 @@ def items(array):
     ]
 
 
+def text(cell, attribute):
+    return send(send(cell, attribute), "UTF8String", ctypes.c_char_p).decode()
+
+
 def check(panel, select, row_count):
     panel.table_view_button.setChecked(True)
     panel.resize(900, 300)
@@ -65,7 +69,9 @@ def check(panel, select, row_count):
     )
     assert native
     # Create the native rows and cells before asking for the selected ones.
-    for row in items(send(native, "accessibilityRows")):
+    native_rows = items(send(native, "accessibilityRows"))
+    assert len(native_rows) == row_count
+    for row in native_rows:
         assert items(send(row, "accessibilityChildren"))
     for row in range(row_count):
         select(row)
@@ -74,14 +80,13 @@ def check(panel, select, row_count):
         assert QtGui.QAccessible.accessibleInterface(table_id) is not None
         # macOS lists the selected cells that are on screen.
         on_screen = [
-            index
+            index.data()
             for index in table.selectionModel().selectedIndexes()
             if table.visualRect(index).intersects(table.viewport().rect())
         ]
-        assert len(selected) == len(on_screen) > 1, (len(selected), len(on_screen))
-        for cell in selected:
-            role = send(cell, "accessibilityRole")
-            assert send(role, "UTF8String", ctypes.c_char_p) == b"AXCell"
+        assert len(on_screen) > 1
+        assert [text(cell, "accessibilityTitle") for cell in selected] == on_screen
+        assert {text(cell, "accessibilityRole") for cell in selected} == {"AXCell"}
     panel.close()
 
 

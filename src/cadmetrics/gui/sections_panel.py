@@ -26,8 +26,8 @@ from cadmetrics.gui.results_chart import (
 )
 from cadmetrics.gui.results_model import SORT_ROLE, ResultsSortProxyModel
 from cadmetrics.gui.table_copy import (
+    RowTableView,
     TableCopyActions,
-    configure_row_selection,
     full_precision,
     tsv,
 )
@@ -807,7 +807,7 @@ class SectionsPanel(QtWidgets.QWidget):
 
         self.chart = SectionsChart()
         self.chart.row_clicked.connect(self._chart_row_clicked)
-        self.table = QtWidgets.QTableView()
+        self.table = RowTableView()
         self.table.setProperty("stale", False)
         self._table_model = SectionTableModel(self.table)
         self._sort_model = ResultsSortProxyModel(self.table)
@@ -825,7 +825,6 @@ class SectionsPanel(QtWidgets.QWidget):
         self.table.setSortingEnabled(True)
         header.setSortIndicatorShown(True)
         self.table.setAlternatingRowColors(True)
-        configure_row_selection(self.table)
         self.table.verticalHeader().setVisible(False)
         self.table.verticalHeader().setDefaultSectionSize(24)
         for column, key in enumerate(SECTION_DISPLAY_FIELDS):
@@ -915,8 +914,12 @@ class SectionsPanel(QtWidgets.QWidget):
     def select_row(self, index: int) -> None:
         """Select a section by its station order, whatever the table's sort."""
         if 0 <= index < len(self._rows):
-            proxy_index = self._sort_model.mapFromSource(self._table_model.index(index, 0))
-            self.table.selectRow(proxy_index.row())
+            column = next(
+                c for c in range(len(SECTION_DISPLAY_FIELDS)) if not self.table.isColumnHidden(c)
+            )
+            self.table.setCurrentIndex(
+                self._sort_model.mapFromSource(self._table_model.index(index, column))
+            )
 
     def _source_row(self, index: QtCore.QModelIndex | QtCore.QPersistentModelIndex) -> int | None:
         if not index.isValid():
