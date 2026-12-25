@@ -64,13 +64,14 @@ def test_modified_clicks_and_keys_keep_the_row_selected(qtbot):
 
     click(1, 0)
     assert selected() == [(1, 0), (1, 1), (1, 2)]
-    # Qt itself deselects a selected row on a Command or Ctrl click and on Ctrl+Left/Right.
+    # Qt itself deselects a selected row on a Command or Ctrl click and on these keys.
     click(1, 2, ctrl)
     assert selected() == [(1, 0), (1, 1), (1, 2)]
     assert table.currentIndex().column() == 2
     click(1, 2, ctrl)
     assert selected() == [(1, 0), (1, 1), (1, 2)]
-    qtbot.keyClick(table, QtCore.Qt.Key.Key_Space, ctrl)
-    assert selected() == [(1, 0), (1, 1), (1, 2)]
+    for key in (QtCore.Qt.Key.Key_Space, QtCore.Qt.Key.Key_Left, QtCore.Qt.Key.Key_Right):
+        qtbot.keyClick(table, key, ctrl)
+        assert selected() == [(1, 0), (1, 1), (1, 2)]
     click(0, 1, ctrl)
     assert selected() == [(0, 0), (0, 1), (0, 2)]
