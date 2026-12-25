@@ -11,8 +11,8 @@ msgstr ""
 msgid "Getting Started"
 msgstr "はじめに"
 
-msgid "This walkthrough takes you from installation to your first complete measurement using the bundled ``satellite`` sample model. You can follow whichever interface you prefer: GUI, CLI, or Python."
-msgstr "このページでは、付属の ``satellite`` サンプルモデルを使って、インストールから最初の計測完了までの手順を説明します。GUI、CLI、Python のうち好みのインターフェースを選んで進めてください。"
+msgid "This walkthrough takes you from installation to your first complete measurement using the bundled ``satellite`` sample model."
+msgstr "このページでは、付属の ``satellite`` サンプルモデルを使って、インストールから最初の計測完了までの手順を説明します。"
 
 msgid "Install"
 msgstr "インストール"
@@ -59,53 +59,14 @@ msgstr "すべて（``[step,gui]`` と同じ）"
 msgid "To update, run the same command with the new ``.whl`` file."
 msgstr "更新するときは、新しい ``.whl`` ファイルで同じコマンドを実行します。"
 
-msgid "Expected results for ``satellite``"
-msgstr "``satellite`` の期待される結果"
+msgid "The sample model"
+msgstr "サンプルモデル"
 
-msgid "The ``satellite`` sample is a closed STEP model stored in millimeters, about 3.31 m long and 1 m wide. With the default output unit (``m``), every interface gives the same model values:"
-msgstr "``satellite`` サンプルはミリメートル単位で保存された閉じた STEP モデルで、全長約 3.31 m、幅約 1 m です。既定の出力単位（``m``）を使うと、どのインターフェースでも同じモデル値が得られます。"
+msgid "The rest of this page measures ``satellite``, a sample model included with cadmetrics. It is a closed STEP model stored in millimeters, about 3.31 m long and 1 m wide."
+msgstr "ここからは、cadmetrics に付属するサンプルモデル ``satellite`` を計測します。ミリメートル単位で保存された閉じた STEP モデルで、全長約 3.31 m、幅約 1 m です。"
 
-msgid "value"
-msgstr "項目"
-
-msgid "expected result"
-msgstr "期待される結果"
-
-msgid "Volume"
-msgstr "体積"
-
-msgid "``2.561 m³``"
-msgstr "``2.561 m³``"
-
-msgid "Surface area"
-msgstr "表面積"
-
-msgid "``11.680 m²``"
-msgstr "``11.680 m²``"
-
-msgid "Base area"
-msgstr "ベース面積（後端の平らな面の面積）"
-
-msgid "``0.785 m²``"
-msgstr "``0.785 m²``"
-
-msgid "Projected area at alpha ``0°``"
-msgstr "alpha ``0°`` での投影面積"
-
-msgid "``0.784 m²`` (fast mesh) / ``0.785 m²`` (precise)"
-msgstr "``0.784 m²``\\ （高速メッシュ） / ``0.785 m²``\\ （高精度）"
-
-msgid "Projected area at alpha ``60°``"
-msgstr "alpha ``60°`` での投影面積"
-
-msgid "``3.178 m²`` (fast mesh) / ``3.180 m²`` (precise)"
-msgstr "``3.178 m²``\\ （高速メッシュ） / ``3.180 m²``\\ （高精度）"
-
-msgid "Projected area at alpha ``75°``"
-msgstr "alpha ``75°`` での投影面積"
-
-msgid "``3.343 m²`` (largest in a ``0:90:15`` sweep)"
-msgstr "``3.343 m²``\\ （``0:90:15`` のスイープにおける最大値）"
+msgid "Choose one of the GUI, CLI, or Python below. They all give the same results."
+msgstr "以下の GUI、CLI、Python から、使いたいものを 1 つ選んでください。どれでも同じ結果になります。"
 
 msgid "GUI"
 msgstr "GUI"
@@ -148,6 +109,54 @@ msgstr "Python"
 
 msgid "This prints:"
 msgstr "実行すると次のように出力されます。"
+
+msgid "Check your results"
+msgstr "結果の確認"
+
+msgid "With the default output unit (``m``), you should get these values. The default mesh is the fast one; the precise mesh is described in :doc:`Accuracy and Mesh Settings <accuracy>`."
+msgstr "既定の出力単位（``m``）では、次の値になります。既定のメッシュは高速（fast）です。高精度（precise）のメッシュについては\\ :doc:`精度とメッシュ設定 <accuracy>` を参照してください。"
+
+msgid "value"
+msgstr "項目"
+
+msgid "expected result"
+msgstr "期待される結果"
+
+msgid "Volume"
+msgstr "体積"
+
+msgid "``2.561 m³``"
+msgstr "``2.561 m³``"
+
+msgid "Surface area"
+msgstr "表面積"
+
+msgid "``11.680 m²``"
+msgstr "``11.680 m²``"
+
+msgid "Base area"
+msgstr "ベース面積（後端の平らな面の面積）"
+
+msgid "``0.785 m²``"
+msgstr "``0.785 m²``"
+
+msgid "Projected area at alpha ``0°``"
+msgstr "alpha ``0°`` での投影面積"
+
+msgid "``0.784 m²`` (fast mesh) / ``0.785 m²`` (precise)"
+msgstr "``0.784 m²``\\ （高速メッシュ） / ``0.785 m²``\\ （高精度）"
+
+msgid "Projected area at alpha ``60°``"
+msgstr "alpha ``60°`` での投影面積"
+
+msgid "``3.178 m²`` (fast mesh) / ``3.180 m²`` (precise)"
+msgstr "``3.178 m²``\\ （高速メッシュ） / ``3.180 m²``\\ （高精度）"
+
+msgid "Projected area at alpha ``75°``"
+msgstr "alpha ``75°`` での投影面積"
+
+msgid "``3.343 m²`` (largest in a ``0:90:15`` sweep)"
+msgstr "``3.343 m²``\\ （``0:90:15`` のスイープにおける最大値）"
 
 msgid "Next steps"
 msgstr "次のステップ"

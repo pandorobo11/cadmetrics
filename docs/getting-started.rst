@@ -2,7 +2,7 @@ Getting Started
 ===============
 
 This walkthrough takes you from installation to your first complete measurement using the bundled
-``satellite`` sample model. You can follow whichever interface you prefer: GUI, CLI, or Python.
+``satellite`` sample model.
 
 .. _getting-started-install:
 
@@ -36,29 +36,13 @@ If you need less, change the part in square brackets:
 
 To update, run the same command with the new ``.whl`` file.
 
-Expected results for ``satellite``
-----------------------------------
+The sample model
+----------------
 
-The ``satellite`` sample is a closed STEP model stored in millimeters, about 3.31 m long and 1 m
-wide. With the default output unit (``m``), every interface gives the same model values:
+The rest of this page measures ``satellite``, a sample model included with cadmetrics. It is a closed
+STEP model stored in millimeters, about 3.31 m long and 1 m wide.
 
-.. list-table::
-   :header-rows: 1
-
-   * - value
-     - expected result
-   * - Volume
-     - ``2.561 m³``
-   * - Surface area
-     - ``11.680 m²``
-   * - Base area
-     - ``0.785 m²``
-   * - Projected area at alpha ``0°``
-     - ``0.784 m²`` (fast mesh) / ``0.785 m²`` (precise)
-   * - Projected area at alpha ``60°``
-     - ``3.178 m²`` (fast mesh) / ``3.180 m²`` (precise)
-   * - Projected area at alpha ``75°``
-     - ``3.343 m²`` (largest in a ``0:90:15`` sweep)
+Choose one of the GUI, CLI, or Python below. They all give the same results.
 
 GUI
 ---
@@ -140,6 +124,30 @@ This prints:
    alpha=  60°  projected_area=3.178 m²
    alpha=  75°  projected_area=3.343 m²
    alpha=  90°  projected_area=3.283 m²
+
+Check your results
+------------------
+
+With the default output unit (``m``), you should get these values. The default mesh is the fast one;
+the precise mesh is described in :doc:`Accuracy and Mesh Settings <accuracy>`.
+
+.. list-table::
+   :header-rows: 1
+
+   * - value
+     - expected result
+   * - Volume
+     - ``2.561 m³``
+   * - Surface area
+     - ``11.680 m²``
+   * - Base area
+     - ``0.785 m²``
+   * - Projected area at alpha ``0°``
+     - ``0.784 m²`` (fast mesh) / ``0.785 m²`` (precise)
+   * - Projected area at alpha ``60°``
+     - ``3.178 m²`` (fast mesh) / ``3.180 m²`` (precise)
+   * - Projected area at alpha ``75°``
+     - ``3.343 m²`` (largest in a ``0:90:15`` sweep)
 
 Next steps
 ----------
