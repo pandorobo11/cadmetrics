@@ -1,5 +1,8 @@
 # Fusion 360 Validation Notes
 
+cadmetrics aims to agree within `0.1%` with Autodesk Fusion 360 for typical closed solids using
+`auto-precise` for projected area.
+
 ## 2026-06-27: `samples/satellite/satellite.step`
 
 Manual validation was performed against Autodesk Fusion 360 using the manually added

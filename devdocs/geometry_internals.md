@@ -1,6 +1,6 @@
 # Geometry Internals
 
-Implementation details behind the user-facing [Accuracy and Mesh Settings](../docs/accuracy.md)
+Implementation details behind the user-facing [Accuracy and Mesh Settings](../docs/accuracy.rst)
 page. Keep user-visible behavior summarized there and the mechanisms here.
 
 ## STEP measurement backend
@@ -90,7 +90,7 @@ plane through the model center.
 ## Cross sections
 
 `cadmetrics.sections` cuts the same triangle mesh that projected area uses. The user-facing
-description is in [Cross Sections and the Area Rule](../docs/sections.md).
+description is in [Cross Sections and the Area Rule](../docs/sections.rst).
 
 ### Cutting planes
 

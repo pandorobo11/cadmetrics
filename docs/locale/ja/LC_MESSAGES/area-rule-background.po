@@ -1,0 +1,39 @@
+# Japanese translations for the cadmetrics documentation.
+msgid ""
+msgstr ""
+"Project-Id-Version: cadmetrics\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Area Rule Background"
+msgstr "エリアルールの背景"
+
+msgid "This page collects the theory behind the wave-drag numbers and reference curves shown in :doc:`Cross Sections and the Area Rule <sections>`. You do not need it to run a calculation, but it helps explain how the numbers are defined and why different roll angles behave differently."
+msgstr "このページでは、:doc:`断面とエリアルール <sections>`\\ で表示される造波抵抗の数値や参照曲線の背景にある理論をまとめています。計算を実行するだけなら読む必要はありませんが、数値の定義や、ロール角によって結果が異なる理由を理解するのに役立ちます。"
+
+msgid "Sine-series wave drag formula"
+msgstr "正弦級数による造波抵抗の式"
+
+msgid "cadmetrics writes the area slope dArea/dX as a sum of sine waves along the body, where the n-th wave has n half-waves over the body length L:"
+msgstr "cadmetrics では、機体全長 L にわたる断面積の傾き dArea/dX を正弦波の和（正弦級数）として表します。第 n 項は全長 L の間に n 個の半波を持ちます。"
+
+msgid "The Sears-Haack body has only the n = 2 wave. Every other wave adds drag, and higher-n waves (shorter features) are weighted by n, so they cost more than long ones."
+msgstr "Sears-Haack 体は n = 2 の項だけを持ちます。それ以外の項はすべて抵抗を増やします。さらに、高次の項（短い形状変化）ほど n 倍の重みが掛かるため、長い変化よりも造波抵抗が大きくなります。"
+
+msgid "Sears-Haack end conditions"
+msgstr "Sears-Haack 体の端部条件"
+
+msgid "The Sears-Haack reference is the minimum-wave-drag body for a given length and volume *with zero area at both ends*. It is not a lower bound for a body with a nonzero base area: such a body has different end conditions and can have a wave-drag ratio below 1 without a calculation error. For example, the von Karman ogive has one eighth of the Sears-Haack D/q for the same length and volume under this theory. Compare ratios as an optimality measure only when the end conditions match."
+msgstr "参照として示される Sears-Haack 体は、同じ長さと体積を持ち、**両端の断面積がゼロ**\\ という条件で造波抵抗が最小となる細長物体です。ベース面積（後端の平らな面の面積）がゼロでない形状にとっては下限ではありません。端部条件が異なるため、計算誤りがなくても造波抵抗比が 1 を下回ることがあります。たとえば、この理論では von Karman ogive（フォン・カルマン・オジーブ）の D/q は、同じ長さと体積の Sears-Haack 体の 8 分の 1 になります。造波抵抗比を最適性の指標として比較するのは、端部条件が一致する場合だけにしてください。"
+
+msgid "Why roll angles differ above Mach 1"
+msgstr "マッハ 1 超でロール角によって差が出る理由"
+
+msgid "Above Mach 1, each Mach plane leans back at the Mach angle μ = asin(1/M), and the roll angle θ decides which side it leans toward. Each roll angle cuts the model into a different equivalent body with its own area distribution and wave drag."
+msgstr "マッハ 1 を超えると、各マッハ面はマッハ角 μ = asin(1/M) だけ後方に傾き、ロール角 θ がどの方向に傾くかを決めます。ロール角ごとにモデルを切り取る面が変わるため、それぞれ異なる断面積分布と造波抵抗を持つ等価回転体になります。"
+
+msgid "For a wing that lies close to the XY plane, the planes that lean toward ±Z (θ = ±90°) cut the wing almost as at Mach 1, so its area appears over a short stretch and the bump is sharpest. The planes that lean toward ±Y (θ = 0° and 180°) cut the wing at an angle and spread its area along x. Because sharper bumps cost more wave drag, these roll angles often differ most."
+msgstr "XY 平面に近い向きに配置された主翼を例に考えます。±Z 方向に傾く面（θ = ±90°）はマッハ 1 のときとほぼ同じように主翼を切るため、主翼の面積が短い範囲に集中し、断面積分布の盛り上がり（こぶ）が最も急になります。一方、±Y 方向に傾く面（θ = 0° と 180°）は主翼を斜めに切るため、その面積が x 方向に広がります。急な盛り上がりほど造波抵抗が大きくなるため、これらのロール角の間で最も大きな差が出やすくなります。"

@@ -63,7 +63,7 @@ def main() -> None:
     ):
         raise RuntimeError("Packaged GUI entry point is missing or incorrectly registered")
     docs = resources.files("cadmetrics").joinpath("_docs_site")
-    for relative_path in ("index.html", "docs/gui.html", "docs/assets/gui-main.png"):
+    for relative_path in ("index.html", "gui.html", "_images/gui-main.png", "ja/gui.html"):
         if not docs.joinpath(relative_path).is_file():
             raise RuntimeError(f"Packaged documentation is missing: {relative_path}")
 

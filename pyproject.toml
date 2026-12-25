@@ -46,16 +46,18 @@ cadmetrics-gui = "cadmetrics.gui.pyside_app:main"
 
 [dependency-groups]
 dev = [
-  "mkdocs>=1.6,<2",
+  "babel>=2.16",
   "mypy>=1.14,<2",
+  "pydata-sphinx-theme>=0.16",
   "pytest>=8.3",
   "pytest-qt>=4.4,<5",
   "pytest-xdist>=3.6,<4",
   "ruff>=0.8",
+  "sphinx>=8.1",
 ]
 
 [build-system]
-requires = ["hatchling", "mkdocs>=1.6,<2"]
+requires = ["hatchling", "pydata-sphinx-theme>=0.16", "sphinx>=8.1"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.hooks.custom]

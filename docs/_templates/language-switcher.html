@@ -1,0 +1,13 @@
+{%- set depth = pagename.count('/') -%}
+{%- if language == 'ja' -%}
+  {%- set switch_href = ('../' * (depth + 1)) ~ pagename ~ '.html' -%}
+  {%- set switch_label = 'English' -%}
+  {%- set switch_lang = 'en' -%}
+  {%- set switch_title = 'Switch to English' -%}
+{%- else -%}
+  {%- set switch_href = ('../' * depth) ~ 'ja/' ~ pagename ~ '.html' -%}
+  {%- set switch_label = '日本語' -%}
+  {%- set switch_lang = 'ja' -%}
+  {%- set switch_title = '日本語に切り替え' -%}
+{%- endif -%}
+<a class="nav-link pst-navbar-icon" href="{{ switch_href }}" lang="{{ switch_lang }}" hreflang="{{ switch_lang }}" title="{{ switch_title }}" aria-label="{{ switch_title }}">{{ switch_label }}</a>

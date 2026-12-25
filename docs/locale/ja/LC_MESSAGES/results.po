@@ -1,0 +1,231 @@
+# Japanese translations for the cadmetrics documentation.
+msgid ""
+msgstr ""
+"Project-Id-Version: cadmetrics\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Result Columns"
+msgstr "結果の列"
+
+msgid "Every result has the same fields, whether it comes from the GUI, the CLI, or the Python API. The fields below are grouped by purpose, not by CSV column order. Use the CSV header to identify each column. Lengths, areas, and volumes use the output unit (``output_unit``), its square, and its cube. An empty cell means the value does not apply or could not be calculated."
+msgstr "GUI、CLI、Python API のいずれを使っても、結果には同じフィールドが含まれます。以下の表では CSV の列順ではなく用途ごとに分類しています。実際の列の識別には CSV のヘッダーを使ってください。長さは出力単位（``output_unit``）、面積はその 2 乗、体積はその 3 乗で表されます。空のセルは、その項目が該当しないか計算できなかったことを意味します。"
+
+msgid "Cross-section results have their own columns; see :ref:`Cross Sections and the Area Rule <sections-result-columns>`."
+msgstr "断面の計算結果には別の列が使われます。詳細は\\ :ref:`断面とエリアルール <sections-result-columns>`\\ を参照してください。"
+
+msgid "Input and settings"
+msgstr "入力と設定"
+
+msgid "column"
+msgstr "列名"
+
+msgid "meaning"
+msgstr "意味"
+
+msgid "``file``"
+msgstr "``file``"
+
+msgid "The input file. Several files are separated by semicolons."
+msgstr "入力ファイル。複数ファイルの場合はセミコロンで区切られます。"
+
+msgid "``step_components``"
+msgstr "``step_components``"
+
+msgid "Numbers of the STEP components included, separated by commas. Empty for STL."
+msgstr "含めた STEP コンポーネントの番号（カンマ区切り）。STL では空になります。"
+
+msgid "``step_component_names``"
+msgstr "``step_component_names``"
+
+msgid "Names of those components, separated by semicolons."
+msgstr "それらのコンポーネントの名前（セミコロン区切り）。"
+
+msgid "``input_unit``"
+msgstr "``input_unit``"
+
+msgid "Unit used to read the model."
+msgstr "モデルの読み込みに使った入力単位。"
+
+msgid "``output_unit``"
+msgstr "``output_unit``"
+
+msgid "Unit of the results."
+msgstr "結果の出力単位。"
+
+msgid "Direction"
+msgstr "方向"
+
+msgid "``attitude``"
+msgstr "``attitude``"
+
+msgid "How the direction was given: ``alpha-beta``, ``roll-pitch``, or ``vector``. Empty for ``measure``."
+msgstr "方向の指定方法（``alpha-beta``、``roll-pitch``、``vector``）。``measure`` では空になります。"
+
+msgid "``roll_deg``, ``pitch_deg``"
+msgstr "``roll_deg``, ``pitch_deg``"
+
+msgid "Roll and pitch in degrees."
+msgstr "ロールとピッチ（度）。"
+
+msgid "``alpha_deg``, ``beta_deg``"
+msgstr "``alpha_deg``, ``beta_deg``"
+
+msgid "Angle of attack and sideslip in degrees."
+msgstr "迎角（alpha）と横滑り角（beta）（度）。"
+
+msgid "``direction_x``, ``direction_y``, ``direction_z``"
+msgstr "``direction_x``, ``direction_y``, ``direction_z``"
+
+msgid "The direction as a vector of length 1."
+msgstr "長さ 1 のベクトルで表した投影方向。"
+
+msgid "Every row reports the direction in all three forms. The angles of the mode you used are kept exactly as you entered them; the others are calculated from the direction. See :ref:`Attitude Angles <attitude-how-results-report-the-direction>`."
+msgstr "どの行にも 3 通りすべての形式で方向が記録されます。指定に使ったモードの角度は入力値がそのまま保持され、それ以外の形式は方向ベクトルから逆算されます。詳細は\\ :ref:`結果での方向の記録方法 <attitude-how-results-report-the-direction>`\\ を参照してください。"
+
+msgid "Model size and shape"
+msgstr "モデルの寸法と形状"
+
+msgid "``x_min``, ``x_max``"
+msgstr "``x_min``, ``x_max``"
+
+msgid "Smallest and largest X coordinate of the model."
+msgstr "モデルの X 座標の最小値と最大値。"
+
+msgid "``y_min``, ``y_max``"
+msgstr "``y_min``, ``y_max``"
+
+msgid "Smallest and largest Y coordinate."
+msgstr "モデルの Y 座標の最小値と最大値。"
+
+msgid "``z_min``, ``z_max``"
+msgstr "``z_min``, ``z_max``"
+
+msgid "Smallest and largest Z coordinate."
+msgstr "モデルの Z 座標の最小値と最大値。"
+
+msgid "``surface_area``"
+msgstr "``surface_area``"
+
+msgid "Outer surface area. In subtract mode, surfaces created by the cut are not included."
+msgstr "外面の表面積。差し引きモードでは、切り取りによって新しくできた面は含まれません。"
+
+msgid "``newly_exposed_surface_area``"
+msgstr "``newly_exposed_surface_area``"
+
+msgid "Area of the surfaces created by the cut in subtract mode. Empty otherwise."
+msgstr "差し引きモードで切り取りによって新しく露出した面の面積。それ以外のモードでは空になります。"
+
+msgid "``base_area``"
+msgstr "``base_area``"
+
+msgid "Area of the flat faces at the rear end (largest X). ``0`` with a warning when there is no such face."
+msgstr "ベース面積。後端（X が最大の位置）にある平らな面の面積です。該当する面がない場合は ``0`` になり警告が出ます。"
+
+msgid "``volume``"
+msgstr "``volume``"
+
+msgid "Volume. Empty when the shape is not closed."
+msgstr "体積。閉じた形状でない場合は空になります。"
+
+msgid "``is_watertight``"
+msgstr "``is_watertight``"
+
+msgid "``True`` when the shape is closed (has no holes or gaps), so its volume can be calculated."
+msgstr "穴や隙間のない閉じた形状（watertight）であり、体積を計算できる場合は ``True``。"
+
+msgid "Projected area"
+msgstr "投影面積"
+
+msgid "``projected_area``"
+msgstr "``projected_area``"
+
+msgid "Silhouette area seen along the direction. Overlapping parts are counted once."
+msgstr "投影方向に沿って見たシルエット（輪郭）の面積。重なった部分は 1 回だけ計上されます。"
+
+msgid "``centroid_u``, ``centroid_v``"
+msgstr "``centroid_u``, ``centroid_v``"
+
+msgid "Center of the silhouette, in 2D coordinates on the projection plane."
+msgstr "投影面上の 2D 座標で表したシルエットの図心。"
+
+msgid "``centroid_x``, ``centroid_y``, ``centroid_z``"
+msgstr "``centroid_x``, ``centroid_y``, ``centroid_z``"
+
+msgid "The same center as a 3D point in model coordinates (where the GUI draws the yellow marker)."
+msgstr "同じ図心をモデル座標系の 3D 点で表したもの（GUI で黄色いマーカーが描かれる位置）。"
+
+msgid "These columns are empty for ``measure``."
+msgstr "これらの列は ``measure`` では空になります。"
+
+msgid "Calculation details"
+msgstr "計算の詳細"
+
+msgid "``mesh_deflection``"
+msgstr "``mesh_deflection``"
+
+msgid "Mesh fineness actually used for STEP files, in the output unit."
+msgstr "STEP ファイルで実際に使われたメッシュ偏差（mesh deflection、出力単位）。"
+
+msgid "``angular_deflection``"
+msgstr "``angular_deflection``"
+
+msgid "Mesh angle limit actually used for STEP files, in radians."
+msgstr "STEP ファイルで実際に使われた角度偏差（angular deflection、ラジアン）。"
+
+msgid "``base_tolerance``"
+msgstr "``base_tolerance``"
+
+msgid "Tolerance used to find the base face."
+msgstr "ベース面の判定に使った許容値。"
+
+msgid "``step_component_mode``"
+msgstr "``step_component_mode``"
+
+msgid "``filter`` or ``subtract`` for STEP files."
+msgstr "STEP ファイルでのコンポーネントモード（``filter`` または ``subtract``）。"
+
+msgid "``method``"
+msgstr "``method``"
+
+msgid "How the values were calculated, for example ``step-brep`` (exact STEP geometry)."
+msgstr "値の計算方法（例: ``step-brep`` は正確な STEP 形状による計算）。"
+
+msgid "``load_elapsed_sec``"
+msgstr "``load_elapsed_sec``"
+
+msgid "Seconds spent loading and preparing the model."
+msgstr "モデルの読み込みと準備にかかった時間（秒）。"
+
+msgid "``elapsed_sec``"
+msgstr "``elapsed_sec``"
+
+msgid "Seconds spent calculating this row."
+msgstr "この行の計算にかかった時間（秒）。"
+
+msgid "``cadmetrics_version``"
+msgstr "``cadmetrics_version``"
+
+msgid "cadmetrics version used."
+msgstr "使用した cadmetrics のバージョン。"
+
+msgid "``cadmetrics_hash``"
+msgstr "``cadmetrics_hash``"
+
+msgid "Source code revision used. ``-dirty`` means the source had local changes."
+msgstr "使用したソースコードのリビジョン。末尾に ``-dirty`` がある場合はローカル変更を含みます。"
+
+msgid "``warnings``"
+msgstr "``warnings``"
+
+msgid "Warnings, separated by semicolons. See :doc:`Troubleshooting <troubleshooting>`."
+msgstr "警告の一覧（セミコロン区切り）。詳細は\\ :doc:`トラブルシューティング <troubleshooting>`\\ を参照してください。"
+
+msgid "For a single ``measure`` or ``project``, the total time is ``load_elapsed_sec`` plus ``elapsed_sec``. In a sweep, all rows share the same ``load_elapsed_sec``, and each row has its own ``elapsed_sec``."
+msgstr "単発の ``measure`` や ``project`` の合計実行時間は ``load_elapsed_sec`` と ``elapsed_sec`` の和になります。スイープでは、すべての行が同じ ``load_elapsed_sec`` を共有し、各行にそれぞれの ``elapsed_sec`` が記録されます。"
+
+msgid "``cadmetrics_version`` and ``cadmetrics_hash`` let you trace any saved result back to the exact software that produced it."
+msgstr "``cadmetrics_version`` と ``cadmetrics_hash`` を使えば、保存したどの結果からも、それを生成したソフトウェアの正確なバージョンをたどれます。"

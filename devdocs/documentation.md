@@ -21,12 +21,60 @@ part of the bundled site.
 - Leave out implementation detail such as library calls, internal tolerances, and validation
   heuristics; put it in `devdocs/` instead.
 
+## English and Japanese pages
+
+The English pages, `docs/*.rst`, are the source. The Japanese site is built from the same pages and
+the translations in `docs/locale/ja/LC_MESSAGES/<page>.po`, which hold one entry per paragraph,
+heading, list item, and table cell.
+
+After changing an English page:
+
+1. Update the translation files:
+
+   ```bash
+   uv run python scripts/check_translations.py --update
+   ```
+
+2. Edit the entries that the command lists. A new paragraph has an empty `msgstr`. A changed one
+   keeps its old translation and is marked `fuzzy`; revise the text, then delete the `#, fuzzy`
+   line and the `#|` lines that show the old English.
+3. Run the command again until it reports that the translations are up to date. The test suite
+   runs the same check, so a missing or outdated translation fails CI.
+
+Rules for translations:
+
+- Keep code, options, column names, messages, and GUI labels untranslated. Code blocks are not in
+  the `.po` files; both languages show the same code, so keep comments in it short.
+- Keep roles such as ``:doc:`...` `` and translate only their link text. Markup next to Japanese
+  text needs a space or `\ ` (`\\ ` in the `.po` file) in between.
+- Use the same Japanese term for the same English term across pages;
+  [`glossary.po`](../docs/locale/ja/LC_MESSAGES/glossary.po) is the reference for terms.
+- `README.md` and `README.ja.md` are separate from the site and are not covered by the check.
+  Change both together, and `docs/index.rst` when the overview or the page list changes.
+
+To link to a section of another page, put a label such as `.. _concepts-units:` before its heading
+and use ``:ref:`Units <concepts-units>` ``. Add a new page to the `toctree` in `docs/index.rst`,
+which defines the sidebar.
+
 ## Bundled documentation site
 
-`src/cadmetrics/docs_site.py` builds the site with MkDocs. It copies `README.md` as `index.md`,
-the whole `docs/` directory, `LICENSE`, and `samples/metadata.json` into a temporary source
-directory and builds it with `mkdocs.yml`. Keep the `nav` in `mkdocs.yml` in sync with the files in
-`docs/`.
+`src/cadmetrics/docs_site.py` builds the site with Sphinx, English into the site root and Japanese
+into `ja/`. Both sites have the same page paths and section IDs, so the language link at the top of
+each page can point to the same page in the other language.
+
+- `docs/conf.py`: Sphinx configuration. It also adds Japanese compound words to the search index,
+  because the browser does not split what the reader types.
+- `docs/_templates/`: the sidebar and the language link. These two files and the
+  `pydata-sphinx-theme` options are the same as in the optiseed manual, so that both manuals look
+  alike; change them in both projects.
+
+The documentation test builds in strict mode, so any Sphinx warning, such as a broken link or a
+page missing from the sidebar, fails the test suite.
+
+The GUI's `Help` > `Documentation` opens the Japanese site when the system language is Japanese,
+and the English site otherwise.
+
+How the site reaches users:
 
 - During `uv build`, `hatch_build.py` builds the site into `.hatch-build/cadmetrics-docs-site` and
   includes it in the wheel as `cadmetrics/_docs_site`.
@@ -41,8 +89,8 @@ uv run python -c "from pathlib import Path; from cadmetrics.docs_site import bui
 ```
 
 Open `site/index.html` in a browser, or open `Help` > `Documentation` in a GUI started from the
-checkout. Use this builder rather than calling `mkdocs build` directly: it stages the root README
-as `index.md` and keeps the `docs/` paths used by the navigation and links.
+checkout. Use this builder rather than calling `sphinx-build` directly: it builds both languages and
+keeps Sphinx's compiled translations out of `docs/`.
 
 ## Images
 

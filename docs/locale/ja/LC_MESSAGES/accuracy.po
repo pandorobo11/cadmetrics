@@ -1,0 +1,213 @@
+# Japanese translations for the cadmetrics documentation.
+msgid ""
+msgstr ""
+"Project-Id-Version: cadmetrics\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Accuracy and Mesh Settings"
+msgstr "精度とメッシュ設定"
+
+msgid "This page explains how accurate cadmetrics results are and which settings change them."
+msgstr "このページでは、cadmetrics の計算結果の精度と、精度に影響する設定について説明します。"
+
+msgid "Short version"
+msgstr "要点"
+
+msgid "For STEP files, **volume, surface area, and base area** are calculated from the exact CAD geometry. Mesh settings do not change them."
+msgstr "STEP ファイルでは、**体積、表面積、ベース面積**\\ （後端の平らな面の面積）は CAD の正確な形状データから計算されます。メッシュ設定を変えてもこれらの値は変わりません。"
+
+msgid "**Projected area** is always calculated from a triangle mesh, so it carries a small error that depends on how fine the mesh is."
+msgstr "**投影面積**\\ は常に三角形メッシュから計算されるため、メッシュの細かさに応じた小さな誤差が生じます。"
+
+msgid "The default mesh setting (``auto``, GUI ``Fast``) is meant for quickly exploring many directions. Its projected-area error is usually a few tenths of a percent or less."
+msgstr "既定のメッシュ設定（``auto``、GUI では ``Fast``）は、多くの方向を素早く探索するための設定です。投影面積の誤差は通常 0.数% 以下です。"
+
+msgid "For final numbers, rerun the directions that matter with ``auto-precise`` (GUI ``Precise``)."
+msgstr "最終的な数値が必要なときは、重要な方向について ``auto-precise``\\ （GUI では ``Precise``）で再計算してください。"
+
+msgid "**STL** results are always mesh-based, and depend on how the STL file was exported."
+msgstr "**STL** の結果は常にメッシュに基づいて計算され、STL ファイルを出力したときの精度に依存します。"
+
+msgid "Why projected area depends on the mesh"
+msgstr "投影面積がメッシュに依存する理由"
+
+msgid "To calculate the silhouette, cadmetrics converts (:ref:`tessellates <glossary-tessellation>`) curved CAD surfaces into many small flat triangles (a :ref:`mesh <glossary-mesh>`). Flat triangles cannot follow a curve exactly, so the outline of a curved part comes out very slightly different from the true shape. Finer meshes are closer to the true shape but take longer to calculate."
+msgstr "シルエット（輪郭）を計算するとき、cadmetrics は曲面の CAD 形状を多数の小さな平面三角形（:ref:`メッシュ <glossary-mesh>`）に変換（:ref:`テッセレーション <glossary-tessellation>`）します。平面の三角形は曲面を完全には再現できないため、曲面部分の輪郭は本来の形状とごくわずかに異なります。メッシュを細かくするほど本来の形状に近づきますが、計算時間は長くなります。"
+
+msgid "The error can go either way. For a convex shape such as a sphere, the mesh sits slightly inside the true outline, so projected area comes out a little low. Around a round hole the mesh cuts into the hole, so the area comes out a little high. A coarse mesh is therefore not a safe upper or lower limit."
+msgstr "誤差は大きめに出ることも小さめに出ることもあります。球のような凸形状ではメッシュが本来の輪郭のわずかに内側を通るため、投影面積はやや小さくなります。一方、円形の穴の周囲ではメッシュが穴の内側に入り込むため、面積はやや大きくなります。したがって、粗いメッシュの結果を安全な上限値や下限値とみなすことはできません。"
+
+msgid "Flat-faced shapes, such as boxes, have no mesh error."
+msgstr "直方体のように平面だけで構成された形状では、メッシュによる誤差は生じません。"
+
+msgid "Mesh settings"
+msgstr "メッシュ設定"
+
+msgid "These settings only apply to STEP files."
+msgstr "以下の設定は STEP ファイルにのみ適用されます。"
+
+msgid "CLI ``--mesh-deflection``"
+msgstr "CLI ``--mesh-deflection``"
+
+msgid "GUI ``Mesh quality``"
+msgstr "GUI ``Mesh quality``"
+
+msgid "use it for"
+msgstr "用途"
+
+msgid "``auto`` (default)"
+msgstr "``auto``\\ （既定）"
+
+msgid "``Fast (default)``"
+msgstr "``Fast (default)``"
+
+msgid "exploring many directions quickly"
+msgstr "多くの方向を素早く探索する"
+
+msgid "``auto-precise``"
+msgstr "``auto-precise``"
+
+msgid "``Precise``"
+msgstr "``Precise``"
+
+msgid "final numbers, comparisons with CAD software"
+msgstr "最終的な数値の取得、CAD ソフトとの比較"
+
+msgid "a number"
+msgstr "数値指定"
+
+msgid "``Mesh deflection`` with ``Auto`` unchecked"
+msgstr "``Mesh deflection`` で ``Auto`` のチェックを外す"
+
+msgid "full control, reproducible validation"
+msgstr "細かい制御、再現性のある検証"
+
+msgid "``auto`` and ``auto-precise`` scale the mesh to the size of the model, so they work for small and large models alike. As a rule of thumb on curved models, ``auto`` is several times faster than ``auto-precise`` with a projected-area error of a few tenths of a percent, while ``auto-precise`` brings that error well below 0.1%."
+msgstr "``auto`` と ``auto-precise`` はモデルの大きさに応じてメッシュの細かさを自動調整するため、小さいモデルにも大きいモデルにもそのまま使えます。曲面を含むモデルでの目安として、``auto`` は ``auto-precise`` より数倍高速で、投影面積の誤差は 0.数% 程度です。``auto-precise`` にすると誤差は 0.1% を大きく下回ります。"
+
+msgid "There are two fine-tuning options (deflection controls how closely the mesh follows curved surfaces):"
+msgstr "微調整用のオプションは 2 つあります（偏差はメッシュが曲面にどれだけ忠実に沿うかを制御します）。"
+
+msgid "**Mesh deflection** (``--mesh-deflection``): the largest gap allowed between the true surface and the mesh, in the output unit. Smaller is finer."
+msgstr "**メッシュ偏差**\\ （mesh deflection、``--mesh-deflection``）: 元の曲面とメッシュの間で許容する最大のずれ（出力単位）。小さいほど細かくなります。"
+
+msgid "**Angular deflection** (``--angular-deflection``): the largest angle allowed between neighboring triangles, in radians. Smaller is finer. With ``auto``, it is ``0.3`` (or ``0.1`` with ``auto-precise``). This setting usually has the bigger effect on speed."
+msgstr "**角度偏差**\\ （angular deflection、``--angular-deflection``）: 隣接する三角形の間で許容する最大の角度（ラジアン単位）。小さいほど細かくなります。``auto`` では ``0.3``、``auto-precise`` では ``0.1`` が使われます。計算速度への影響は通常こちらの方が大きくなります。"
+
+msgid "The values actually used are saved in the ``mesh_deflection`` and ``angular_deflection`` columns of every result."
+msgstr "実際に使われた値は、すべての結果の ``mesh_deflection`` 列と ``angular_deflection`` 列に記録されます。"
+
+msgid "use case"
+msgstr "用途"
+
+msgid "``--mesh-deflection``"
+msgstr "``--mesh-deflection``"
+
+msgid "``--angular-deflection``"
+msgstr "``--angular-deflection``"
+
+msgid "Quick preview"
+msgstr "素早いプレビュー"
+
+msgid "``auto``"
+msgstr "``auto``"
+
+msgid "``auto`` (``0.3``) to ``0.5``"
+msgstr "``auto``\\ （``0.3``）〜 ``0.5``"
+
+msgid "Precise projected area"
+msgstr "高精度な投影面積"
+
+msgid "``auto`` (``0.1``)"
+msgstr "``auto``\\ （``0.1``）"
+
+msgid "Comparison with CAD software"
+msgstr "CAD ソフトとの比較"
+
+msgid "model size × ``3e-5`` to ``1e-5``"
+msgstr "モデルサイズ × ``3e-5`` 〜 ``1e-5``"
+
+msgid "``0.05`` to ``0.1``"
+msgstr "``0.05`` 〜 ``0.1``"
+
+msgid "Here, \"model size\" is the length of the diagonal of the model's bounding box."
+msgstr "ここで「モデルサイズ」とは、モデルのバウンディングボックスの対角線長のことです。"
+
+msgid "Keep the settings the same when you compare several versions of a design, so that differences in the results come from the design and not from the mesh."
+msgstr "複数の設計案を比較するときは、結果の差がメッシュではなく設計の違いによるものになるよう、メッシュ設定を揃えてください。"
+
+msgid "Earlier versions of cadmetrics used the finer ``auto-precise`` setting as the default ``auto``. Pass ``auto-precise`` (GUI ``Precise``) if you need to match results from an older version."
+msgstr "旧バージョンの cadmetrics では、より細かい ``auto-precise`` 相当の設定が既定の ``auto`` として使われていました。旧バージョンの結果と一致させたい場合は、``auto-precise``\\ （GUI では ``Precise``）を指定してください。"
+
+msgid "What the mesh affects"
+msgstr "メッシュが影響する項目"
+
+msgid "value"
+msgstr "項目"
+
+msgid "depends on mesh settings?"
+msgstr "メッシュ設定の影響を受けるか"
+
+msgid "Projected area and centroid (silhouette center)"
+msgstr "投影面積と図心（シルエットの中心）"
+
+msgid "yes"
+msgstr "受ける"
+
+msgid "3D view in the GUI"
+msgstr "GUI の 3D ビュー"
+
+msgid "STEP volume and surface area"
+msgstr "STEP の体積と表面積"
+
+msgid "no (yes with ``--step-metrics mesh`` / ``STEP metrics`` ``Mesh``)"
+msgstr "受けない（``--step-metrics mesh`` / ``STEP metrics`` の ``Mesh`` を指定した場合は受ける）"
+
+msgid "STEP base area"
+msgstr "STEP のベース面積"
+
+msgid "no (except in rare cases where cadmetrics falls back to the mesh, with a warning)"
+msgstr "受けない（まれに、正確な形状の代わりにメッシュから計算する場合を除く。その際は警告が出る）"
+
+msgid "STL values"
+msgstr "STL の各値"
+
+msgid "no; the STL triangles are used as they are"
+msgstr "受けない（STL の三角形をそのまま使用する）"
+
+msgid "Comparing STEP with STL"
+msgstr "STEP と STL の比較"
+
+msgid "An STL file is itself a mesh made when it was exported, so its volume and surface area are slightly different from the exact STEP values, especially for curved shapes. If you want STEP results that behave like STL results, set ``--step-metrics mesh`` (GUI: ``STEP metrics`` > ``Mesh``). For curved shapes the difference is typically a few hundredths of a percent with ``auto-precise``."
+msgstr "STL ファイルは出力時点で既にメッシュ化されているため、特に曲面を持つ形状では、体積や表面積が STEP の正確な値とわずかに異なります。STEP でも STL と同様の振る舞いにしたい場合は、``--step-metrics mesh``\\ （GUI: ``STEP metrics`` > ``Mesh``）を指定します。曲面形状では、``auto-precise`` を使用した場合の差は通常 0.1% 未満です。"
+
+msgid "If parts overlap, compare against a STEP model that was merged before export. Exporting parts to separate STL files and adding their values counts the overlaps twice."
+msgstr "部品同士が重なっている場合は、出力前に結合した STEP モデルと比較してください。部品を別々の STL ファイルに出力して値を足し合わせると、重なり部分が二重に数えられます。"
+
+msgid "Several solids and overlaps"
+msgstr "複数のソリッドと重なり"
+
+msgid "When a STEP model has several solids, cadmetrics merges them into one solid (a :ref:`boolean union <glossary-boolean-union>`) before measuring, so overlapping volume and surface are counted only once. In rare cases the merge fails. cadmetrics then measures the solids without merging and adds the warning ``Could not boolean-union``: volume and surface area may count overlaps twice. Projected area is not affected. In ``Subtract unchecked`` mode, a failed merge stops loading with an error instead."
+msgstr "STEP モデルに複数のソリッドが含まれている場合、cadmetrics は計測前にそれらを 1 つのソリッドに結合（:ref:`ブーリアン和 <glossary-boolean-union>`）します。これにより、重なり合う部分の体積や表面積は 1 回だけ数えられます。まれに結合が失敗することがあります。その場合、cadmetrics は結合せずに計測を続け、``Could not boolean-union`` の警告を出します。この状態では体積や表面積で重なりが二重に数えられる可能性があります。投影面積には影響しません。なお、``Subtract unchecked`` モードで結合に失敗した場合は、警告ではなくエラーとなって読み込みが停止します。"
+
+msgid "STL files are never merged, so overlapping STL parts always count their overlap twice in volume and surface area."
+msgstr "STL ファイルは結合されないため、重なり合う STL 部品の体積と表面積では重なり部分が常に二重に数えられます。"
+
+msgid "Base area"
+msgstr "ベース面積"
+
+msgid "Base area is the area of the flat faces at the very rear of the model (the largest X). A shape that only touches its rearmost point with a curve, such as a sphere, has no base face, so its base area is ``0`` with a warning."
+msgstr "ベース面積は、モデルの最後端（X が最大の位置）にある平らな面の面積です。球のように曲面だけで最後端に接する形状にはベース面がないため、ベース面積は ``0`` になり警告が出ます。"
+
+msgid "``Base tolerance`` (``--base-tolerance``) decides how close to the rear end a face must be to count. The default rarely needs changing. Increase it a little for slightly uneven meshes exported from other tools; decrease it if nearby faces that are not really at the rear end are being counted."
+msgstr "``Base tolerance``\\ （``--base-tolerance``）は、ベース面積として数える面が後端からどれだけ近い位置にあるべきかを決めます。既定値を変える必要はほとんどありません。別ツールから出力されたわずかに凹凸のあるメッシュでは少し大きくし、後端ではない近くの面まで数えられてしまう場合は小さくしてください。"
+
+msgid "Validation"
+msgstr "検証"
+
+msgid "cadmetrics aims to agree within 0.1% with CAD tools such as Fusion 360 for typical closed solids, using ``auto-precise`` for projected area."
+msgstr "cadmetrics は、一般的な閉じたソリッドについて、Fusion 360 などの CAD ツールと 0.1% 以内で一致することを目標としています（投影面積は ``auto-precise`` 使用時）。"

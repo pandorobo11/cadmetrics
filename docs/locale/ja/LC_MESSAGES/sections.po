@@ -1,0 +1,492 @@
+# Japanese translations for the cadmetrics documentation.
+msgid ""
+msgstr ""
+"Project-Id-Version: cadmetrics\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Cross Sections and the Area Rule"
+msgstr "断面とエリアルール"
+
+msgid "cadmetrics can calculate how the cross-sectional area of a model changes from nose to tail. This curve, the *area distribution* S(x), is what the transonic and supersonic area rules look at: the smoother it is, the lower the wave drag. Use it to find where the area grows too quickly, for example where the wing joins the fuselage, and to compare design changes."
+msgstr "cadmetrics では、モデルの断面積が機首から後端にかけてどのように変化するかを計算できます。この曲線である\\ **断面積分布** S(x) は、遷音速および超音速のエリアルール（面積法則）で注目される量であり、滑らかであるほど造波抵抗が小さくなります。主翼と胴体の接合部など、断面積が急に増える箇所を見つけたり、設計変更を比較したりするときに使います。"
+
+msgid "What is calculated"
+msgstr "計算される内容"
+
+msgid "cadmetrics cuts the model with a series of equally spaced planes along the flow and measures the area inside each cut. By default the flow runs along +X; see :ref:`Flow direction <sections-flow-direction>` to cut relative to the cruise attitude instead."
+msgstr "cadmetrics は流れに沿った等間隔の切断面でモデルを切断し、各断面内の面積を計測します。既定では流れは +X 方向です。巡航姿勢に合わせて切断したい場合は、:ref:`流れの方向 <sections-flow-direction>`\\ を参照してください。"
+
+msgid "**Mach 1** (default): the planes are normal to the flow. This is the area distribution used by Whitcomb's transonic area rule."
+msgstr "**マッハ 1**\\ （既定）: 切断面は流れに垂直です。Whitcomb の遷音速エリアルールで使われる断面積分布になります。"
+
+msgid "**Above Mach 1**: the planes lean back at the Mach angle μ = asin(1/M), as used by Jones' supersonic area rule. Leaning planes cut the model differently depending on which side they lean toward, so cadmetrics cuts them at several *roll angles* θ around the flow and gives one area distribution for each. θ = 0° leans toward +Y and θ = 90° toward +Z."
+msgstr "**マッハ 1 超**: 切断面はマッハ角 μ = asin(1/M) だけ後方に傾きます。Jones の超音速エリアルールで使われる方法です。傾いた面はどの方向に傾くかによってモデルの切り方が変わるため、流れの周りに複数の\\ **ロール角** θ で切断し、ロール角ごとに 1 本の断面積分布を求めます。θ = 0° は +Y 方向に傾き、θ = 90° は +Z 方向に傾きます。"
+
+msgid "Every section area is the area of the cut seen along the flow, that is, projected onto the plane normal to the flow. ``x`` is where the cutting plane crosses the flow axis through the model origin. With the flow along +X and at Mach 1 this is simply the X position of the plane; above Mach 1 it runs past the ends of the model, because tilted planes touch the model before and after the axis does."
+msgstr "すべての断面積は、流れの方向から見た切り口の面積、つまり流れに垂直な面へ投影した面積です。``x`` は切断面がモデル原点を通る流れの軸と交わる位置です。流れが +X 方向でマッハ 1 のときは単純に切断面の X 座標になりますが、マッハ 1 を超えると、傾いた面が軸より先にモデルへ触れたり軸より後まで触れたりするため、モデルの前後端を超える範囲に広がります。"
+
+msgid "The first plane touches the front of the model and has zero area. The last plane gives the section just in front of the rear end, so a flat base shows up as its full area."
+msgstr "最初の切断面はモデルの前端に接しており、面積はゼロです。最後の切断面は後端のすぐ手前の断面になるため、平らなベース面がある場合はその全面積が現れます。"
+
+msgid "Parts that overlap, such as a wing passing through a fuselage, are counted once."
+msgstr "胴体を貫通する主翼のように部品同士が重なっている部分も、1 回だけ数えられます。"
+
+msgid "Run it"
+msgstr "実行方法"
+
+msgid "GUI"
+msgstr "GUI"
+
+msgid "Open a model."
+msgstr "モデルを開きます。"
+
+msgid "Click ``Sections`` at the top of the left panel."
+msgstr "左パネルの上部にある ``Sections`` をクリックします。"
+
+msgid "Set ``Sections`` (the number of cutting planes) and ``Mach``, and ``Alpha`` and ``Beta`` if the sections should follow the cruise attitude. Above Mach 1, also set ``Roll angles``, and check ``Mirror-symmetric about XZ`` if the left and right halves of the model are mirror images."
+msgstr "``Sections``\\ （切断面の数）と ``Mach`` を設定します。巡航姿勢に合わせる場合は ``Alpha`` と ``Beta`` も設定します。マッハ 1 を超える場合は ``Roll angles`` も設定し、モデルの左右が対称な場合は ``Mirror-symmetric about XZ`` にチェックを入れます。"
+
+msgid "Click ``Run Sections``."
+msgstr "``Run Sections`` をクリックします。"
+
+msgid "The results appear below the 3D view as a chart of area against x, with one line per roll angle. Click a point, or a table row, to show that cutting plane and the outline of the section in the 3D view. The section with the largest area is selected when the calculation finishes."
+msgstr "計算が終わると、3D ビューの下に x に対する断面積のグラフがロール角ごとに 1 本の線として表示されます。グラフ上の点またはテーブルの行をクリックすると、その切断面と断面の輪郭が 3D ビューに表示されます。計算完了時には、断面積が最大の断面が自動的に選択されます。"
+
+msgid "``Area`` / ``Slope`` plots the section area or its slope dArea/dX against x (see :ref:`Area and slope <sections-area-and-slope>`)."
+msgstr "``Area`` / ``Slope`` では、x に対する断面積またはその傾き dArea/dX を表示します（:ref:`断面積と傾き <sections-area-and-slope>`\\ を参照）。"
+
+msgid "``Terms`` plots how much each part of the slope adds to the wave drag (see :ref:`Wave drag by term <sections-wave-drag-by-term>`)."
+msgstr "``Terms`` では、傾きの各成分が造波抵抗にどれだけ寄与しているかを表示します（:ref:`項ごとの造波抵抗 <sections-wave-drag-by-term>`\\ を参照）。"
+
+msgid "Above Mach 1, ``Roll angles`` plots the wave drag of each roll angle, and ``Roll angle`` shows every roll angle or one of them (see :ref:`Roll angles above Mach 1 <sections-roll-angles-above-mach-1>`)."
+msgstr "マッハ 1 超では、``Roll angles`` で各ロール角の造波抵抗を表示でき、``Roll angle`` で全ロール角表示と単一ロール角表示を切り替えられます（:ref:`マッハ 1 超でのロール角 <sections-roll-angles-above-mach-1>`\\ を参照）。"
+
+msgid "``Sears-Haack`` overlays the ideal body for comparison as a dashed line (see below). Against x, it needs a single line."
+msgstr "``Sears-Haack`` をオンにすると、比較用の理想形状が破線で重ねて表示されます（後で説明します）。x 軸のグラフで表示するには、単一のロール角を選ぶ必要があります。"
+
+msgid "``Save CSV…`` saves every section, and ``Save Chart…`` saves the chart."
+msgstr "``Save CSV…`` で全断面を保存でき、``Save Chart…`` でグラフ画像を保存できます。"
+
+msgid "Switching back to ``Projected area`` keeps the section results, and the projected-area results are kept while you work with sections."
+msgstr "``Projected area`` に切り替えても断面計算の結果は保持されます。同様に、断面計算の作業中も投影面積の結果は保持されます。"
+
+msgid "CLI"
+msgstr "CLI"
+
+msgid "A summary table is printed after the calculation. See :ref:`Using the CLI <cli-sections>`."
+msgstr "計算後にサマリー表が表示されます。詳しくは :ref:`CLI の使い方 <cli-sections>`\\ を参照してください。"
+
+msgid "Python"
+msgstr "Python"
+
+msgid "See :ref:`Using Python <api-cross-sections>`."
+msgstr "詳しくは\\ :ref:`Python での使い方 <api-cross-sections>`\\ を参照してください。"
+
+msgid "Settings"
+msgstr "設定"
+
+msgid "setting"
+msgstr "設定"
+
+msgid "default"
+msgstr "既定値"
+
+msgid "meaning"
+msgstr "意味"
+
+msgid "Sections"
+msgstr "断面数"
+
+msgid "``Sections``"
+msgstr "``Sections``"
+
+msgid "``--sections``"
+msgstr "``--sections``"
+
+msgid "101"
+msgstr "101"
+
+msgid "Number of cutting planes, 5 to 2001."
+msgstr "切断面の数（5 〜 2001）。"
+
+msgid "Mach"
+msgstr "マッハ数"
+
+msgid "``Mach``"
+msgstr "``Mach``"
+
+msgid "``--mach``"
+msgstr "``--mach``"
+
+msgid "1"
+msgstr "1"
+
+msgid "Mach number, 1 to 10."
+msgstr "マッハ数（1 〜 10）。"
+
+msgid "Alpha"
+msgstr "迎角（alpha）"
+
+msgid "``Alpha``"
+msgstr "``Alpha``"
+
+msgid "``--alpha``"
+msgstr "``--alpha``"
+
+msgid "0"
+msgstr "0"
+
+msgid "Angle of attack of the flow in degrees."
+msgstr "流れの迎角（度）。"
+
+msgid "Beta"
+msgstr "横滑り角（beta）"
+
+msgid "``Beta``"
+msgstr "``Beta``"
+
+msgid "``--beta``"
+msgstr "``--beta``"
+
+msgid "Sideslip angle of the flow in degrees."
+msgstr "流れの横滑り角（度）。"
+
+msgid "Roll angles"
+msgstr "ロール角の本数"
+
+msgid "``Roll angles``"
+msgstr "``Roll angles``"
+
+msgid "``--thetas``"
+msgstr "``--thetas``"
+
+msgid "16"
+msgstr "16"
+
+msgid "Number of equally spaced roll angles, above Mach 1 only."
+msgstr "等間隔に配置するロール角の本数（マッハ 1 超のみ）。"
+
+msgid "Symmetric"
+msgstr "対称指定"
+
+msgid "``Mirror-symmetric about XZ``"
+msgstr "``Mirror-symmetric about XZ``"
+
+msgid "``--symmetric``"
+msgstr "``--symmetric``"
+
+msgid "off"
+msgstr "オフ"
+
+msgid "Cut about half the roll angles and count each one twice. Needs an even number of roll angles and Beta 0."
+msgstr "半分のロール角だけ切断し、それぞれを 2 回分として数える。ロール角の本数が偶数で、かつ Beta が 0 である必要がある。"
+
+msgid "Flow direction"
+msgstr "流れの方向"
+
+msgid "The area rule is about how the model's area is arranged *along the flow*, so the sections should be cut relative to the flow at the condition you are designing for, usually cruise. ``Alpha`` and ``Beta`` give that flow direction with the same angles as the projected-area attitude (:ref:`Attitude Angles <attitude-alpha-and-beta>`): the flow runs along ``(cos α cos β, −sin β, sin α cos β)``. Roll angles are measured around the flow, with θ = 90° leaning toward the lift direction (normal to the flow, in the model's XZ plane)."
+msgstr "エリアルールは\\ **流れに沿った**\\ 断面積の並び方を扱うため、設計条件（通常は巡航状態）の流れに合わせて切断する必要があります。``Alpha`` と ``Beta`` は投影面積の姿勢と同じ角度定義で流れの方向を指定します（:ref:`姿勢角 <attitude-alpha-and-beta>`\\ を参照）。流れの方向は ``(cos α cos β, −sin β, sin α cos β)`` になります。ロール角は流れの周りで測り、θ = 90° が揚力方向（流れに垂直で、モデルの XZ 平面内）に傾きます。"
+
+msgid "What changes is mostly *where* the parts of the model meet the planes, not how big they are. A part at height z above the axis moves by about z·sin α along the flow: at α = 3°, a fin tip 2 m above the axis moves about 0.1 m. This matters most for tails, nacelles, and stores far above or below the axis, and above Mach 1, where the Mach planes on the upper and lower sides lean differently relative to the model."
+msgstr "流れの角度を変えたときに主に変わるのは、部品の断面積の大きさそのものではなく、各部品が切断面と出会う\\ **位置**\\ です。軸から高さ z の位置にある部品は、流れに沿っておよそ z·sin α だけ移動します。たとえば α = 3° のとき、軸から 2 m 上にある尾翼端は約 0.1 m ずれます。この影響が大きいのは、軸から上下に離れた尾翼、ナセル、搭載物（ストア）などです。また、マッハ 1 超では上下のマッハ面の傾きがモデルに対して異なるため、影響がさらに大きくなります。"
+
+msgid "Any angle can be used, but the area rule and the wave drag D/q assume that the flow runs nearly along the body. Above 15° of alpha or beta, cadmetrics warns that the results are only a rough reference; real cruise angles are a few degrees."
+msgstr "どの角度でも計算はできますが、エリアルールと造波抵抗 D/q は流れが機体にほぼ沿っていることを前提としています。alpha または beta が 15° を超えると、結果はあくまで大まかな参考値であるという警告が出ます。実際の巡航角度は数度程度です。"
+
+msgid "A flat base that is normal to X is no longer normal to the flow, so its area tapers to zero over the last few planes instead of appearing at the last plane."
+msgstr "X 軸に垂直な平らなベース面は流れに対して垂直ではなくなるため、最後の切断面で一度に現れるのではなく、最後方の数断面にかけて少しずつ減り、ゼロになります。"
+
+msgid "Lift is not included. With lift, the supersonic area rule adds a term from the lift distribution to each equivalent body, which cadmetrics cannot know from the geometry."
+msgstr "揚力の影響は含まれません。揚力がある場合、超音速エリアルールでは各等価回転体に揚力分布からの項を加える必要がありますが、cadmetrics は形状データだけから揚力を知ることができないためです。"
+
+msgid "How many roll angles"
+msgstr "ロール角の本数"
+
+msgid "The roll angles are spaced evenly around the full circle, which makes their average very accurate. **16** is enough for most aircraft. Slender bodies such as rockets need fewer (8). Wide spans, high Mach numbers, or nacelles and fins far from the axis may need 24 to 36. To check, run again with twice as many roll angles: if the mean wave drag hardly changes, you have enough."
+msgstr "ロール角は全周にわたって等間隔に配置されるため、平均値は非常に高い精度になります。ほとんどの航空機では **16** 本で十分です。ロケットのような細長い形状ならさらに少なく（8 本）て足ります。翼幅が大きい機体、高マッハ数、あるいは軸から遠く離れたナセルやフィンがある場合は、24 〜 36 本必要になることがあります。十分かどうかを確認するには、本数を 2 倍にして再計算し、平均の造波抵抗がほとんど変わらなければ十分です。"
+
+msgid "With ``Mirror-symmetric about XZ``, 16 roll angles take 9 calculations instead of 16."
+msgstr "``Mirror-symmetric about XZ`` を使うと、16 本のロール角を 16 回ではなく 9 回の計算で求められます。"
+
+msgid "The number of sections usually matters more than the number of roll angles. Keep at least about 100 for wave drag."
+msgstr "通常はロール角の本数よりも断面数の方が結果への影響が大きくなります。造波抵抗を求める場合は、断面数を少なくとも 100 程度以上にしてください。"
+
+msgid "Reading the results"
+msgstr "結果の見方"
+
+msgid "value"
+msgstr "項目"
+
+msgid "Max area, at x"
+msgstr "Max area, at x"
+
+msgid "The largest section area, and where it is."
+msgstr "最大断面積と、その x 位置。"
+
+msgid "∫S dx"
+msgstr "∫S dx"
+
+msgid "The area integrated along x. For a closed model it equals the model volume, so a large difference points to a problem, such as a hole in the mesh. A blunt nose or base makes it slightly smaller, because the area jumps between two planes there."
+msgstr "x に沿って断面積を積分した値。閉じたモデルでは体積と一致するため、大きな差がある場合はメッシュの穴などの問題がある。鈍頭ノーズや平らなベース面があると、その付近の 2 断面間で面積が急変するためわずかに小さくなる。"
+
+msgid "Wave drag D/q"
+msgstr "Wave drag D/q"
+
+msgid "The zero-lift wave drag divided by the dynamic pressure, from slender-body theory, in the square of the output unit. Above Mach 1 it is averaged over the roll angles. Divide by a reference area to get a drag coefficient."
+msgstr "細長物体理論によるゼロ揚力造波抵抗を動圧で割った値（出力単位の 2 乗）。マッハ 1 超ではロール角全体で平均した値になる。代表面積で割ると抵抗係数が得られる。"
+
+msgid "Sears-Haack"
+msgstr "Sears-Haack"
+
+msgid "The minimum-wave-drag slender body for the same length and volume with zero area at both ends. Its area curve is the dashed line in the chart, and its D/q is shown for comparison."
+msgstr "同じ長さと体積を持ち、両端の面積がゼロで造波抵抗が最小となる細長物体。グラフに破線で断面積曲線が表示され、比較用に D/q も示される。"
+
+msgid "The :ref:`Sears-Haack <glossary-sears-haack-body>` reference assumes zero area at both ends; see :ref:`Area Rule Background <area-rule-background-sears-haack-end-conditions>` if your model has a flat base."
+msgstr "参照となる :ref:`Sears-Haack 体 <glossary-sears-haack-body>`\\ は両端の断面積がゼロであることを前提としています。モデルに平らなベース面がある場合は、:ref:`エリアルールの背景 <area-rule-background-sears-haack-end-conditions>`\\ を参照してください。"
+
+msgid "The wave drag is an estimate for comparing designs, not a prediction of the real drag:"
+msgstr "造波抵抗は設計同士を比較するための推定値であり、実際の抵抗値を直接予測するものではありません。"
+
+msgid "It comes from linear slender-body theory, which assumes a slender, smooth body. It is most reliable for long, pointed shapes."
+msgstr "線形細長物体理論に基づいており、細長く滑らかな形状を前提としています。細長く先端が尖った形状で最も信頼性が高くなります。"
+
+msgid "It assumes a pointed nose. If the model starts with a blunt face, cadmetrics warns that the value is not meaningful."
+msgstr "先端が尖っていることを前提としています。モデルが平らな前面（鈍頭）で始まる場合、D/q の値には意味がないという警告が出ます。"
+
+msgid "At Mach 1 it is the limit of the supersonic theory, useful as an index of how smooth the area distribution is."
+msgstr "マッハ 1 では超音速理論の極限値となり、断面積分布の滑らかさを測る指標として使えます。"
+
+msgid "Engine intakes are not handled: the air flowing through an intake should be subtracted from the area, and cadmetrics measures solid geometry only."
+msgstr "エンジンインテークは考慮されません。インテークを通過する空気の断面積は本来差し引く必要がありますが、cadmetrics はソリッド形状だけを計測します。"
+
+msgid "Only the wave drag at zero lift is included; skin friction and lift-dependent drag are not."
+msgstr "ゼロ揚力時の造波抵抗のみを含み、表面摩擦抵抗や揚力依存の抵抗は含まれません。"
+
+msgid "Area and slope"
+msgstr "断面積と傾き"
+
+msgid "The wave drag comes from how the *slope* of the area curve changes, not from the area itself. cadmetrics fits a smooth sum of sine waves to the slope dArea/dX along the body (see :ref:`Area Rule Background <area-rule-background-sine-series-wave-drag-formula>` for the formula). Short, sharp changes in slope add much more drag than gentle ones, which is why kinks and narrow bumps in the area curve matter more than a smooth difference from the dashed Sears-Haack line."
+msgstr "造波抵抗は断面積そのものではなく、断面積曲線の\\ **傾き**\\ の変化から生じます。cadmetrics は機体全長にわたる傾き dArea/dX を滑らかな正弦波の和（正弦級数）で近似します（数式は\\ :ref:`エリアルールの背景 <area-rule-background-sine-series-wave-drag-formula>`\\ を参照）。短く急な傾きの変化は、緩やかな変化よりもはるかに大きな抵抗を生みます。そのため、破線の Sears-Haack 曲線との緩やかな違いよりも、断面積曲線の折れや狭いこぶの方が重要になります。"
+
+msgid "``Slope`` shows this directly:"
+msgstr "``Slope``\\ ではこれを直接確認できます。"
+
+msgid "line"
+msgstr "線"
+
+msgid "Fitted (colored)"
+msgstr "近似曲線（カラー）"
+
+msgid "The sine series the wave drag is computed from. It is smooth and zero at both ends."
+msgstr "造波抵抗の計算に使われる正弦級数。滑らかで両端はゼロになる。"
+
+msgid "Differences (gray)"
+msgstr "差分（グレー）"
+
+msgid "dArea/dX from neighbouring sections, as in the ``area_slope`` column. It shows every step and some mesh noise, and it is cut off at the edges of the chart where it runs far beyond the fitted line."
+msgstr "隣接する断面から求めた dArea/dX（``area_slope`` 列と同じ）。段差やメッシュのノイズがそのまま現れ、近似曲線から大きく外れる範囲はグラフの端で切れて表示される。"
+
+msgid "Sears-Haack (dashed)"
+msgstr "Sears-Haack（破線）"
+
+msgid "The slope of the matching Sears-Haack body, a single smooth wave."
+msgstr "対応する Sears-Haack 体の傾き（1 つの滑らかな波）。"
+
+msgid "What to look for:"
+msgstr "注目すべき点:"
+
+msgid "A **step** in the slope is a kink in the area curve, for example where a wing root starts."
+msgstr "傾きの\\ **段差**\\ は断面積曲線の折れ（翼根の始まりなど）を表します。"
+
+msgid "A **sharp swing** up and down is a narrow bump, for example a canopy or a wing over a short stretch of the body. Spreading it out along x lowers the drag."
+msgstr "傾きの\\ **急な上下動**\\ は狭いこぶ（キャノピーや短い範囲に集中した主翼など）を表します。x 方向に広げると抵抗が下がります。"
+
+msgid "A **spike** in the differences is a jump in the area, such as a flat front face. It is the most expensive shape there is."
+msgstr "差分の\\ **スパイク**\\ は断面積の急なジャンプ（平らな前面など）を表します。最も抵抗が大きくなる形状です。"
+
+msgid "Where the fitted line ripples around a step or spike, the series cannot follow a shape that sharp. The wave drag of such a model depends on the number of sections, so compare runs with the same ``Sections``."
+msgstr "段差やスパイクの周囲で近似曲線が波打つ箇所は、その急な変化を級数で追従できていません。このようなモデルでは造波抵抗が断面数に依存するため、同じ ``Sections`` 設定同士で比較してください。"
+
+msgid "Where the fitted line follows the dashed one closely, there is little to gain."
+msgstr "近似曲線が破線に近く沿っている部分は、改善の余地が小さいことを示します。"
+
+msgid "Wave drag by term"
+msgstr "項ごとの造波抵抗"
+
+msgid "``Terms`` shows the wave drag of each term n of the sine series as a bar; the bars add up to D/q. Above Mach 1 they are averaged over the roll angles, unless ``Roll angle`` picks one."
+msgstr "``Terms`` では、正弦級数の各項 n による造波抵抗を棒グラフで表示します。棒の合計が D/q になります。マッハ 1 超では、``Roll angle`` で 1 つを選ばない限り全ロール角の平均が表示されます。"
+
+msgid "terms"
+msgstr "項"
+
+msgid "come from"
+msgstr "原因となる形状要素"
+
+msgid "to reduce them"
+msgstr "低減する方法"
+
+msgid "n = 1"
+msgstr "n = 1"
+
+msgid "The base area at the rear end."
+msgstr "後端のベース面積（後端の平らな面の面積）。"
+
+msgid "A smaller base."
+msgstr "ベース面積を小さくする。"
+
+msgid "n = 2"
+msgstr "n = 2"
+
+msgid "The overall size: how much volume the length holds. A Sears-Haack body has this term only; its D/q is the dashed outline."
+msgstr "全体のボリューム感（全長に対してどれだけの体積を持つか）。Sears-Haack 体はこの項だけを持ち、その D/q が破線の枠で示される。"
+
+msgid "Less maximum area, or a longer body."
+msgstr "最大断面積を減らすか、全長を長くする。"
+
+msgid "higher n"
+msgstr "それ以上の高次項 n"
+
+msgid "The local shape: kinks, narrow bumps, and steps, the higher the sharper."
+msgstr "局所的な形状（折れ、狭いこぶ、段差など。次数が高いほど急な変化）。"
+
+msgid "Smoothing the shape where the slope chart shows steps and swings."
+msgstr "傾きグラフで段差や急な上下動が出ている箇所を滑らかにする。"
+
+msgid "When the n = 2 bar is close to the dashed outline and most of the drag sits in higher terms, the overall size is fine and the local shape is what to work on. When n = 2 dominates, smoothing gains little; the body has to get slimmer or longer."
+msgstr "n = 2 の棒が破線の枠に近く、抵抗の大半が高次項にある場合は、全体の大きさには問題がなく、見直すべきなのは局所的な形状です。逆に n = 2 が大半を占める場合は、形状を滑らかにしても効果は小さく、機体を細くするか長くする必要があります。"
+
+msgid "The highest terms can only follow features a few sections wide. A bar that is tall at the last terms usually means a step or sharp kink that the series cannot resolve."
+msgstr "最も高い次数の項は、数断面幅の細かい形状しか追えません。末尾付近の項の棒が高い場合は、通常、級数で再現できない段差や急な折れがあることを意味します。"
+
+msgid "Roll angles above Mach 1"
+msgstr "マッハ 1 超でのロール角"
+
+msgid "Above Mach 1 each roll angle is its own equivalent body, and the wave drag is their weighted mean. ``Roll angles`` plots the D/q of each roll angle against θ, with the D/q of its Sears-Haack body (dashed) and the mean (gray). Click a point to choose that roll angle and show its largest section. ``Roll angle`` lists each roll angle with its D/q and its share of the mean, and marks the largest share. Improve those roll angles first."
+msgstr "マッハ 1 を超えると、各ロール角がそれぞれ固有の等価回転体となり、全体の造波抵抗はその重み付き平均になります。``Roll angles`` では各ロール角の D/q を θ に対してプロットし、対応する Sears-Haack 体の D/q（破線）と平均値（グレー）も表示します。点をクリックするとそのロール角が選択され、最大断面が表示されます。``Roll angle`` の一覧には各ロール角の D/q と平均への寄与割合が表示され、寄与が最大のロール角に印が付きます。まずそれらのロール角から改善してください。"
+
+msgid "Choose one roll angle to chart its line alone. Its Sears-Haack body, which has that roll angle's length, can then be overlaid in ``Area`` and ``Slope``, and ``Terms`` shows that roll angle alone. Selecting a table row of another roll angle switches the chart to that roll angle."
+msgstr "ロール角を 1 つ選ぶと、そのロール角の曲線だけが表示されます。そのロール角の長さに合わせた Sears-Haack 体を ``Area`` と ``Slope`` に重ねて表示でき、``Terms`` もそのロール角だけの内訳を表示します。テーブルで別のロール角の行を選ぶと、グラフもそのロール角に切り替わります。"
+
+msgid "See :ref:`Why roll angles differ above Mach 1 <area-rule-background-why-roll-angles-differ-above-mach-1>` for why some roll angles produce sharper bumps than others."
+msgstr "ロール角によってこぶの急さが変わる理由については、:ref:`マッハ 1 超でロール角によって差が出る理由 <area-rule-background-why-roll-angles-differ-above-mach-1>`\\ を参照してください。"
+
+msgid "Result columns"
+msgstr "結果の列"
+
+msgid "Section results have their own CSV columns, one row per cutting plane:"
+msgstr "断面計算の結果には、切断面ごとに 1 行となる専用の CSV 列があります。"
+
+msgid "column"
+msgstr "列"
+
+msgid "``mach``"
+msgstr "``mach``"
+
+msgid "Mach number."
+msgstr "マッハ数。"
+
+msgid "``alpha_deg``, ``beta_deg``"
+msgstr "``alpha_deg``、``beta_deg``"
+
+msgid "Angle of attack and sideslip of the flow the sections are cut relative to."
+msgstr "断面の基準とした流れの迎角と横滑り角。"
+
+msgid "``theta_deg``"
+msgstr "``theta_deg``"
+
+msgid "Roll angle; empty at Mach 1."
+msgstr "ロール角 θ。マッハ 1 では空欄。"
+
+msgid "``theta_weight``"
+msgstr "``theta_weight``"
+
+msgid "Weight of this roll angle in the mean wave drag. The weights add up to 1."
+msgstr "平均造波抵抗に対するこのロール角の重み。全ロール角の合計は 1。"
+
+msgid "``station``"
+msgstr "``station``"
+
+msgid "Number of the cutting plane, from 1."
+msgstr "切断面の番号（1 始まり）。"
+
+msgid "``x``"
+msgstr "``x``"
+
+msgid "Where the plane crosses the flow axis through the origin."
+msgstr "切断面が原点を通る流れの軸と交わる位置。"
+
+msgid "``area``"
+msgstr "``area``"
+
+msgid "Section area, projected onto the plane normal to the flow."
+msgstr "流れに垂直な面へ投影した断面積。"
+
+msgid "``area_slope``"
+msgstr "``area_slope``"
+
+msgid "How fast the area changes, dArea/dX, from the neighbouring sections."
+msgstr "隣接する断面から求めた断面積の変化率 dArea/dX。"
+
+msgid "``fitted_area_slope``"
+msgstr "``fitted_area_slope``"
+
+msgid "dArea/dX of the smooth sine series the wave drag is computed from."
+msgstr "造波抵抗の計算に使われる滑らかな正弦級数の dArea/dX。"
+
+msgid "``sears_haack_area``"
+msgstr "``sears_haack_area``"
+
+msgid "Area of the matching Sears-Haack body at this x."
+msgstr "この x 位置における対応する Sears-Haack 体の断面積。"
+
+msgid "``sears_haack_area_slope``"
+msgstr "``sears_haack_area_slope``"
+
+msgid "dArea/dX of the matching Sears-Haack body."
+msgstr "対応する Sears-Haack 体の dArea/dX。"
+
+msgid "``wave_drag_area``"
+msgstr "``wave_drag_area``"
+
+msgid "Wave drag D/q of this roll angle."
+msgstr "このロール角の造波抵抗 D/q。"
+
+msgid "``sears_haack_drag_area``"
+msgstr "``sears_haack_drag_area``"
+
+msgid "D/q of the matching Sears-Haack body."
+msgstr "対応する Sears-Haack 体の D/q。"
+
+msgid "``mean_wave_drag_area``"
+msgstr "``mean_wave_drag_area``"
+
+msgid "D/q averaged over all roll angles."
+msgstr "全ロール角で平均した D/q。"
+
+msgid "``open_section``"
+msgstr "``open_section``"
+
+msgid "``True`` when the plane crosses a hole in the mesh, so the area may be too small."
+msgstr "切断面がメッシュの穴を横切った場合に ``True``\\ （面積が過小になっている可能性がある）。"
+
+msgid "The file, unit, component, mesh, method, version, and warning columns mean the same as in :doc:`Result Columns <results>`."
+msgstr "ファイル、単位、コンポーネント、メッシュ、計算方式、バージョン、警告の各列の意味は\\ :doc:`結果の列 <results>`\\ と同じです。"
+
+msgid "Tips"
+msgstr "ヒント"
+
+msgid "Sections are cut through the triangle mesh, so the :doc:`mesh settings <accuracy>` affect them the same way they affect projected area."
+msgstr "断面は三角形メッシュから切り出すため、:doc:`精度とメッシュ設定 <accuracy>`\\ が投影面積と同じように影響します。"
+
+msgid "The X axis must run from nose to tail. If your model uses other axes, set the :ref:`axis map <concepts-coordinate-system>`. Use ``Alpha`` and ``Beta`` for the flow direction, not the axis map."
+msgstr "X 軸は機首から後端へ向かう必要があります。モデルの軸の向きが異なる場合は、:ref:`軸の対応付け（axis map） <concepts-coordinate-system>`\\ を設定してください。流れの方向の指定には軸の対応付けではなく ``Alpha`` と ``Beta`` を使います。"
+
+msgid "If you see a warning about shells facing opposite ways or parts sharing edges, check that every part's faces point outward and repair the mesh in your CAD or mesh tool if needed. You can ignore the shared-edges warning when every part already faces outward."
+msgstr "面の向きが逆のシェルがある、あるいは部品が辺を共有しているという警告が出た場合は、すべての部品の面が外向きになっているか確認し、必要に応じて CAD やメッシュツールで修復してください。すべての部品が外向きであれば、共有辺の警告は無視して問題ありません。"
+
+msgid "A mesh with holes gives sections that cannot be closed (``open_section`` is ``True``). Their area is too small, and cadmetrics warns about them. Repair the mesh in your CAD or mesh tool."
+msgstr "穴のあるメッシュでは閉じない断面が生じ（``open_section`` が ``True`` になる）、面積が過小になって警告が出ます。CAD やメッシュツールでメッシュを修復してください。"

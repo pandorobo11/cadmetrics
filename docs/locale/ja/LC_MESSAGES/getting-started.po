@@ -1,0 +1,159 @@
+# Japanese translations for the cadmetrics documentation.
+msgid ""
+msgstr ""
+"Project-Id-Version: cadmetrics\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Getting Started"
+msgstr "はじめに"
+
+msgid "This walkthrough takes you from installation to your first complete measurement using the bundled ``satellite`` sample model. You can follow whichever interface you prefer: GUI, CLI, or Python."
+msgstr "このページでは、付属の ``satellite`` サンプルモデルを使って、インストールから最初の計測完了までの手順を説明します。GUI、CLI、Python のうち好みのインターフェースを選んで進めてください。"
+
+msgid "Install"
+msgstr "インストール"
+
+msgid "Install cadmetrics with STEP and GUI support (Python 3.12 to 3.14):"
+msgstr "STEP 対応と GUI を含めて cadmetrics をインストールします（Python 3.12〜3.14）。"
+
+msgid "On macOS, the GUI needs macOS 14.4 or newer."
+msgstr "macOS で GUI を使うには、macOS 14.4 以降が必要です。"
+
+msgid "If you need less:"
+msgstr "必要な機能だけを入れる場合は次のコマンドを使います。"
+
+msgid "command"
+msgstr "コマンド"
+
+msgid "what you get"
+msgstr "インストールされる内容"
+
+msgid "``pip install cadmetrics``"
+msgstr "``pip install cadmetrics``"
+
+msgid "CLI and Python API, STL files only"
+msgstr "CLI と Python API（STL ファイルのみ対応）"
+
+msgid "``pip install \"cadmetrics[step]\"``"
+msgstr "``pip install \"cadmetrics[step]\"``"
+
+msgid "adds STEP files"
+msgstr "STEP ファイル対応を追加"
+
+msgid "``pip install \"cadmetrics[gui]\"``"
+msgstr "``pip install \"cadmetrics[gui]\"``"
+
+msgid "adds the GUI"
+msgstr "GUI を追加"
+
+msgid "``pip install \"cadmetrics[all]\"``"
+msgstr "``pip install \"cadmetrics[all]\"``"
+
+msgid "everything, same as ``[step,gui]``"
+msgstr "すべて（``[step,gui]`` と同じ）"
+
+msgid "Expected results for ``satellite``"
+msgstr "``satellite`` の期待される結果"
+
+msgid "The ``satellite`` sample is a closed STEP model stored in millimeters, about 3.31 m long and 1 m wide. With the default output unit (``m``), every interface gives the same model values:"
+msgstr "``satellite`` サンプルはミリメートル単位で保存された閉じた STEP モデルで、全長約 3.31 m、幅約 1 m です。既定の出力単位（``m``）を使うと、どのインターフェースでも同じモデル値が得られます。"
+
+msgid "value"
+msgstr "項目"
+
+msgid "expected result"
+msgstr "期待される結果"
+
+msgid "Volume"
+msgstr "体積"
+
+msgid "``2.561 m³``"
+msgstr "``2.561 m³``"
+
+msgid "Surface area"
+msgstr "表面積"
+
+msgid "``11.680 m²``"
+msgstr "``11.680 m²``"
+
+msgid "Base area"
+msgstr "ベース面積（後端の平らな面の面積）"
+
+msgid "``0.785 m²``"
+msgstr "``0.785 m²``"
+
+msgid "Projected area at alpha ``0°``"
+msgstr "alpha ``0°`` での投影面積"
+
+msgid "``0.784 m²`` (fast mesh) / ``0.785 m²`` (precise)"
+msgstr "``0.784 m²``\\ （高速メッシュ） / ``0.785 m²``\\ （高精度）"
+
+msgid "Projected area at alpha ``60°``"
+msgstr "alpha ``60°`` での投影面積"
+
+msgid "``3.178 m²`` (fast mesh) / ``3.180 m²`` (precise)"
+msgstr "``3.178 m²``\\ （高速メッシュ） / ``3.180 m²``\\ （高精度）"
+
+msgid "Projected area at alpha ``75°``"
+msgstr "alpha ``75°`` での投影面積"
+
+msgid "``3.343 m²`` (largest in a ``0:90:15`` sweep)"
+msgstr "``3.343 m²``\\ （``0:90:15`` のスイープにおける最大値）"
+
+msgid "GUI"
+msgstr "GUI"
+
+msgid "Start the app:"
+msgstr "アプリを起動します。"
+
+msgid "Choose ``File`` > ``Open Sample…``, open the ``satellite`` folder, and select ``satellite.step``. The model appears in the 3D view, and the upper-left overlay shows volume ``2.561 m³``, surface area ``11.680 m²``, and base area ``0.785 m²``."
+msgstr "``File`` > ``Open Sample…`` を選び、``satellite`` フォルダを開いて ``satellite.step`` を選択します。3D ビューにモデルが表示され、左上のオーバーレイに体積 ``2.561 m³``、表面積 ``11.680 m²``、ベース面積 ``0.785 m²`` が表示されます。"
+
+msgid "In ``Setup``, check that ``Input unit`` is ``auto`` and ``Output unit`` is ``m``."
+msgstr "``Setup`` で ``Input unit`` が ``auto``、``Output unit`` が ``m`` になっていることを確認します。"
+
+msgid "In ``Attitude``, choose ``Alpha / Beta``. Set ``Alpha`` ``Start`` to ``0``, ``End`` to ``90``, and ``Step`` to ``15``. Set ``Beta`` ``Start`` and ``End`` to ``0``."
+msgstr "``Attitude`` で ``Alpha / Beta`` を選びます。``Alpha`` の ``Start`` を ``0``、``End`` を ``90``、``Step`` を ``15`` に設定します。``Beta`` の ``Start`` と ``End`` は ``0`` に設定します。"
+
+msgid "Click ``Run Sweep``. Seven rows appear in the table."
+msgstr "``Run Sweep``\\ （計算の実行）をクリックします。テーブルに 7 行の結果が表示されます。"
+
+msgid "Click a row (for example alpha ``60``) to point the 3D view along that direction and show its projected area (``3.178 m²``) in the overlay."
+msgstr "いずれかの行（たとえば alpha ``60``）をクリックすると、3D ビューがその投影方向に向き、オーバーレイに投影面積（``3.178 m²``）が表示されます。"
+
+msgid "Click ``Chart`` above the results to plot projected area against alpha."
+msgstr "結果の上部にある ``Chart`` をクリックすると、alpha に対する投影面積のグラフが表示されます。"
+
+msgid "Click ``Save CSV…`` to save the table."
+msgstr "``Save CSV…`` をクリックしてテーブルを保存します。"
+
+msgid "CLI"
+msgstr "CLI"
+
+msgid "Find the bundled sample folder, measure the model, and run the same alpha sweep:"
+msgstr "付属のサンプルフォルダのパスを取得し、モデルの計測と先ほどと同じ alpha のスイープを実行します。"
+
+msgid "``measure`` prints a table with ``volume`` (``2.56132892301``), ``surface_area`` (``11.6803136932``), and ``base_area`` (``0.785398163397``). ``sweep`` writes ``satellite_sweep.csv`` and prints a summary:"
+msgstr "``measure`` は ``volume``\\ （``2.56132892301``）、``surface_area``\\ （``11.6803136932``）、``base_area``\\ （``0.785398163397``）を含む表を出力します。``sweep`` は ``satellite_sweep.csv`` を書き出し、次のサマリーを出力します。"
+
+msgid "Python"
+msgstr "Python"
+
+msgid "This prints:"
+msgstr "実行すると次のように出力されます。"
+
+msgid "Next steps"
+msgstr "次のステップ"
+
+msgid ":doc:`Key Concepts <concepts>`: axes, units, STEP vs STL, and components"
+msgstr ":doc:`基本的な考え方 <concepts>`: 軸、単位、STEP と STL の違い、コンポーネント"
+
+msgid ":doc:`Common Tasks <common-tasks>`: short recipes for everyday problems"
+msgstr ":doc:`よくある作業 <common-tasks>`: 日常的な用途ごとの短い手順集"
+
+msgid ":doc:`Using the GUI <gui>`, :doc:`Using the CLI <cli>`, and :doc:`Using Python <api>`: full guides for each interface"
+msgstr ":doc:`GUI の使い方 <gui>`、:doc:`CLI の使い方 <cli>`、:doc:`Python での使い方 <api>`: 各インターフェースの詳細ガイド"

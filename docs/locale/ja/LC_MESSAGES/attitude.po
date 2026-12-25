@@ -1,0 +1,168 @@
+# Japanese translations for the cadmetrics documentation.
+msgid ""
+msgstr ""
+"Project-Id-Version: cadmetrics\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Attitude Angles"
+msgstr "姿勢角"
+
+msgid "This page defines the angles cadmetrics uses to describe the projection direction: the direction you look along when measuring projected area."
+msgstr "このページでは、投影面積を計測するときの投影方向（モデルを見る方向）を表すために cadmetrics が使う角度を定義します。"
+
+msgid "Coordinate system"
+msgstr "座標系"
+
+msgid "**X**: aft (toward the rear)"
+msgstr "**X**: 後方（後端に向かう向き）"
+
+msgid "**Y**: right"
+msgstr "**Y**: 右"
+
+msgid "**Z**: up"
+msgstr "**Z**: 上"
+
+msgid "If your model uses other axes, set the axis map first (see :ref:`Coordinate system <concepts-coordinate-system>`)."
+msgstr "モデルの座標軸が異なる場合は、あらかじめ軸の対応付け（axis map）を設定してください（:ref:`座標系 <concepts-coordinate-system>`\\ を参照）。"
+
+msgid "The projection direction is written as a vector of length 1:"
+msgstr "投影方向は長さ 1 のベクトルで表します。"
+
+msgid "Projected area is the silhouette area seen when looking along ``d``. Looking along ``d`` and along ``-d`` gives the same projected area."
+msgstr "投影面積は、``d`` に沿って見たときのシルエット（輪郭）の面積です。``d`` 方向から見ても ``-d`` 方向から見ても、投影面積は同じ値になります。"
+
+msgid "The angles describe the direction you look from. They do not rotate the model."
+msgstr "角度が表すのは「見る方向」であり、モデル自体を回転させるわけではありません。"
+
+msgid "Three ways to give the direction"
+msgstr "方向の 3 通りの指定方法"
+
+msgid "mode"
+msgstr "モード"
+
+msgid "GUI"
+msgstr "GUI"
+
+msgid "CLI / Python"
+msgstr "CLI / Python"
+
+msgid "sweep"
+msgstr "スイープ"
+
+msgid "Alpha / Beta"
+msgstr "Alpha / Beta"
+
+msgid "``Alpha / Beta``"
+msgstr "``Alpha / Beta``"
+
+msgid "``alpha-beta``"
+msgstr "``alpha-beta``"
+
+msgid "yes"
+msgstr "可"
+
+msgid "Roll / Pitch"
+msgstr "Roll / Pitch"
+
+msgid "``Roll / Pitch``"
+msgstr "``Roll / Pitch``"
+
+msgid "``roll-pitch``"
+msgstr "``roll-pitch``"
+
+msgid "Unit vector"
+msgstr "単位ベクトル"
+
+msgid "``Unit vector``"
+msgstr "``Unit vector``"
+
+msgid "``vector``"
+msgstr "``vector``"
+
+msgid "no, one direction only"
+msgstr "不可（1 方向のみ）"
+
+msgid "Each mode uses only its own inputs; there is no hidden extra rotation."
+msgstr "各モードは自身の入力値のみを使います。裏で別の回転が加わることはありません。"
+
+msgid "Alpha and Beta"
+msgstr "Alpha と Beta"
+
+msgid "``alpha`` is the angle of attack and ``beta`` is the sideslip angle, in degrees:"
+msgstr "``alpha`` は迎角（alpha）、``beta`` は横滑り角（beta）で、単位は度（°）です。"
+
+msgid "input"
+msgstr "入力"
+
+msgid "direction"
+msgstr "方向"
+
+msgid "``alpha=0``, ``beta=0``"
+msgstr "``alpha=0``, ``beta=0``"
+
+msgid "``(1, 0, 0)``: from the front"
+msgstr "``(1, 0, 0)``: 正面から"
+
+msgid "``alpha=90``, ``beta=0``"
+msgstr "``alpha=90``, ``beta=0``"
+
+msgid "``(0, 0, 1)``: from below, looking up"
+msgstr "``(0, 0, 1)``: 下から上向きに見る"
+
+msgid "``alpha=0``, ``beta=90``"
+msgstr "``alpha=0``, ``beta=90``"
+
+msgid "``(0, -1, 0)``: from the right side"
+msgstr "``(0, -1, 0)``: 右側面から"
+
+msgid "Roll and Pitch"
+msgstr "Roll と Pitch"
+
+msgid "``pitch`` is how far the direction tilts away from +X. ``roll`` is the angle around the X axis that decides which way it tilts. Positive roll turns from +Z toward −Y (a right-hand rotation about +X)."
+msgstr "``pitch`` は +X 方向からどれだけ傾けるかを表します。``roll`` は X 軸まわりの角度で、どの向きに傾けるかを決めます。正のロールは +Z から −Y に向かう向き（+X 軸まわりの右ねじの回転）です。"
+
+msgid "Think of a cone around +X: ``pitch`` sets how wide the cone is, and ``roll`` sets where on the cone the direction lies."
+msgstr "+X 軸を中心とする円錐を思い浮かべてください。``pitch`` が円錐の開き具合、``roll`` が円錐上のどの位置に方向が来るかを決めます。"
+
+msgid "``roll=0``, ``pitch=0``"
+msgstr "``roll=0``, ``pitch=0``"
+
+msgid "``roll=0``, ``pitch=90``"
+msgstr "``roll=0``, ``pitch=90``"
+
+msgid "``(0, 0, 1)``"
+msgstr "``(0, 0, 1)``"
+
+msgid "``roll=90``, ``pitch=90``"
+msgstr "``roll=90``, ``pitch=90``"
+
+msgid "``(0, -1, 0)``"
+msgstr "``(0, -1, 0)``"
+
+msgid "Give the direction directly as ``x, y, z``. The vector does not need to have length 1: cadmetrics scales it for you. It cannot be ``(0, 0, 0)``."
+msgstr "方向を ``x, y, z`` で直接指定します。ベクトルの長さは 1 である必要はなく、cadmetrics が自動で正規化します。ただし ``(0, 0, 0)`` は指定できません。"
+
+msgid "How results report the direction"
+msgstr "結果での方向の記録方法"
+
+msgid "Every result row reports the direction in all three forms: ``alpha_deg``/``beta_deg``, ``roll_deg``/``pitch_deg``, and ``direction_x/y/z``. The ``attitude`` column tells you which mode you used."
+msgstr "どの結果行にも、``alpha_deg``/``beta_deg``、``roll_deg``/``pitch_deg``、``direction_x/y/z`` の 3 通りすべての形式で方向が記録されます。どのモードで指定したかは ``attitude`` 列に記録されます。"
+
+msgid "The angles of the mode you used are kept exactly as you entered them. For example, alpha 360 stays 360."
+msgstr "指定に使ったモードの角度は入力値がそのまま保持されます。たとえば alpha に 360 を入れれば 360 のまま残ります。"
+
+msgid "The other angles are calculated back from the direction, so they fall in fixed ranges: ``alpha`` −180 to 180, ``beta`` −90 to 90, ``roll`` −180 to 180, ``pitch`` 0 to 180."
+msgstr "もう一方の角度は方向ベクトルから逆算されるため、一定の範囲に収まります（``alpha`` は −180〜180、``beta`` は −90〜90、``roll`` は −180〜180、``pitch`` は 0〜180）。"
+
+msgid "In ``vector`` mode, both angle pairs are calculated from the direction."
+msgstr "``vector`` モードでは、両方の角度ペアが方向ベクトルから逆算されます。"
+
+msgid "The formulas used to calculate angles from a direction are:"
+msgstr "方向ベクトルから角度を逆算する式は次の通りです。"
+
+msgid "Examples"
+msgstr "使用例"

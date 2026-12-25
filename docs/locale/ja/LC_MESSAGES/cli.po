@@ -1,0 +1,351 @@
+# Japanese translations for the cadmetrics documentation.
+msgid ""
+msgstr ""
+"Project-Id-Version: cadmetrics\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Using the CLI"
+msgstr "CLI の使い方"
+
+msgid "The ``cadmetrics`` command runs calculations from a terminal. It is handy for scripts and batch jobs, and gives the same results as the GUI. You can also run it as ``python -m cadmetrics``."
+msgstr "``cadmetrics`` コマンドを使うと、ターミナルから計算を実行できます。スクリプトやバッチ処理に便利で、GUI と同じ結果が得られます。``python -m cadmetrics`` として実行することもできます。"
+
+msgid "Commands"
+msgstr "コマンド一覧"
+
+msgid "command"
+msgstr "コマンド"
+
+msgid "what it does"
+msgstr "機能"
+
+msgid "``cadmetrics measure``"
+msgstr "``cadmetrics measure``"
+
+msgid "volume, surface area, base area, and bounds"
+msgstr "体積、表面積、ベース面積（後端の平らな面の面積）、範囲（バウンディングボックス）を計算する"
+
+msgid "``cadmetrics project``"
+msgstr "``cadmetrics project``"
+
+msgid "projected area for one direction"
+msgstr "1 つの方向に対する投影面積を計算する"
+
+msgid "``cadmetrics sweep``"
+msgstr "``cadmetrics sweep``"
+
+msgid "projected area for a range of angles"
+msgstr "角度の範囲を指定して投影面積を計算する"
+
+msgid "``cadmetrics sections``"
+msgstr "``cadmetrics sections``"
+
+msgid "cross-sectional area distribution along the flow, for the area rule"
+msgstr "エリアルール（面積法則）向けに、流れ方向に沿った断面積分布を計算する"
+
+msgid "``cadmetrics inspect``"
+msgstr "``cadmetrics inspect``"
+
+msgid "information about the model, such as its unit and components"
+msgstr "モデルの単位やコンポーネントなど、モデルの情報を表示する"
+
+msgid "``cadmetrics samples``"
+msgstr "``cadmetrics samples``"
+
+msgid "the bundled sample models"
+msgstr "付属のサンプルモデルを一覧表示する"
+
+msgid "Run ``cadmetrics COMMAND --help`` to see every option of a command. To enable tab completion in your shell, run ``cadmetrics --install-completion`` (or ``cadmetrics --show-completion`` to print the script)."
+msgstr "各コマンドのすべてのオプションは ``cadmetrics COMMAND --help`` で確認できます。シェルのタブ補完を有効にするには ``cadmetrics --install-completion`` を実行します（補完スクリプトを表示するだけなら ``cadmetrics --show-completion``）。"
+
+msgid "STL files work with the base package (``pip install cadmetrics``). STEP files need ``pip install \"cadmetrics[step]\"``."
+msgstr "STL ファイルは基本パッケージ（``pip install cadmetrics``）だけで扱えます。STEP ファイルには ``pip install \"cadmetrics[step]\"`` が必要です。"
+
+msgid "Output: terminal or CSV"
+msgstr "出力: ターミナル表示または CSV"
+
+msgid "``measure`` and ``project`` print a readable table in the terminal. Add ``--out FILE.csv`` (or ``-o FILE.csv``) to save the results as CSV instead:"
+msgstr "``measure`` と ``project`` は見やすい表をターミナルに出力します。代わりに CSV ファイルへ保存したい場合は ``--out FILE.csv``\\ （または ``-o FILE.csv``）を付けます。"
+
+msgid "``sweep`` prints a progress bar while it runs. Without ``--out``, it writes the CSV rows to the terminal, so you can also redirect them with ``> sweep.csv``. After a sweep, a short summary of the smallest, largest, and average projected area is printed; add ``--no-summary`` to turn it off."
+msgstr "``sweep`` は実行中に進捗バーを表示します。``--out`` を指定しない場合は CSV の行をターミナルに出力するため、``> sweep.csv`` のようにリダイレクトして保存することもできます。スイープ終了後には、投影面積の最小値・最大値・平均値のサマリーが表示されます。サマリーを非表示にするには ``--no-summary`` を付けます。"
+
+msgid "``measure``, ``project``, and ``sweep`` write the same CSV columns. See :doc:`Result Columns <results>`. ``sections`` writes its own columns, one row per cutting plane; see :ref:`Cross Sections and the Area Rule <sections-result-columns>`. ``inspect`` and ``samples`` print information only and do not have a CSV output option."
+msgstr "``measure``、``project``、``sweep`` はいずれも同じ CSV 列を出力します。詳細は\\ :doc:`結果の列 <results>`\\ を参照してください。``sections`` は切断面ごとに 1 行となる独自の列を出力します。詳細は\\ :ref:`断面とエリアルール <sections-result-columns>`\\ を参照してください。``inspect`` と ``samples`` は情報表示専用で、CSV 出力オプションはありません。"
+
+msgid "measure"
+msgstr "measure"
+
+msgid "Calculate volume, surface area, base area, and bounds:"
+msgstr "体積、表面積、ベース面積、範囲を計算します。"
+
+msgid "Report the results in millimeters:"
+msgstr "結果をミリメートル単位で出力する例です。"
+
+msgid "project"
+msgstr "project"
+
+msgid "Calculate the projected area for one direction. Choose the attitude mode with ``--attitude``:"
+msgstr "1 つの方向に対する投影面積を計算します。姿勢モードは ``--attitude`` で選びます。"
+
+msgid "``--attitude``"
+msgstr "``--attitude``"
+
+msgid "options"
+msgstr "オプション"
+
+msgid "``alpha-beta``"
+msgstr "``alpha-beta``"
+
+msgid "``--alpha``, ``--beta``"
+msgstr "``--alpha``, ``--beta``"
+
+msgid "``roll-pitch``"
+msgstr "``roll-pitch``"
+
+msgid "``--roll``, ``--pitch``"
+msgstr "``--roll``, ``--pitch``"
+
+msgid "``vector``"
+msgstr "``vector``"
+
+msgid "``--direction x,y,z``"
+msgstr "``--direction x,y,z``"
+
+msgid "Angles are in degrees and default to 0. The direction vector does not need to have length 1; cadmetrics scales it for you. Options from another mode cannot be mixed in, for example ``--roll`` with ``--attitude alpha-beta``."
+msgstr "角度の単位は度（°）で、既定値は 0 です。方向ベクトルの長さは 1 である必要はなく、cadmetrics が自動で正規化します。異なるモードのオプションを混ぜて指定することはできません（たとえば ``--attitude alpha-beta`` に ``--roll`` を指定するとエラーになります）。"
+
+msgid "You can leave out ``--attitude``: ``--direction`` selects ``vector``, ``--pitch`` selects ``roll-pitch``, and otherwise ``alpha-beta`` is used."
+msgstr "``--attitude`` は省略できます。``--direction`` を指定すれば ``vector``、``--pitch`` を指定すれば ``roll-pitch``、それ以外の場合は ``alpha-beta`` が自動で選ばれます。"
+
+msgid "See :doc:`Attitude Angles <attitude>` for what each angle means."
+msgstr "各角度の定義は\\ :doc:`姿勢角 <attitude>`\\ を参照してください。"
+
+msgid "sweep"
+msgstr "sweep"
+
+msgid "Calculate projected area for every combination of two angle ranges. Write a range as ``start:end:step``:"
+msgstr "2 つの角度範囲のすべての組み合わせについて投影面積を計算します。範囲は ``start:end:step`` の形式で指定します。"
+
+msgid "``end`` is included when the steps land on it exactly; ``0:90:5`` gives 0, 5, …, 90."
+msgstr "刻み幅がちょうど ``end`` に一致する場合、``end`` も含まれます（``0:90:5`` は 0, 5, …, 90）。"
+
+msgid "A single number is also allowed, for example ``--beta 0``."
+msgstr "``--beta 0`` のように単一の数値を指定することもできます。"
+
+msgid "To count down, use a negative step, for example ``90:0:-15``."
+msgstr "降順にする場合は ``90:0:-15`` のように負の刻み幅を指定します。"
+
+msgid "One sweep can have at most 10,000 combinations."
+msgstr "1 回のスイープで指定できる組み合わせは最大 10,000 件です。"
+
+msgid "With ``--attitude vector``, ``sweep`` calculates the one given direction and returns one row."
+msgstr "``--attitude vector`` を指定した場合、``sweep`` は指定した 1 方向のみを計算して 1 行を返します。"
+
+msgid "sections"
+msgstr "sections"
+
+msgid "Calculate the cross-sectional area distribution along the flow. Like ``sweep``, it shows a progress bar, writes CSV rows to the terminal unless ``--out`` is given, and then prints a summary with the largest area, the wave drag D/q, and the matching Sears-Haack D/q (``--no-summary`` turns it off)."
+msgstr "流れ方向に沿った断面積分布を計算します。``sweep`` と同様に、実行中は進捗バーを表示し、``--out`` を省略した場合は CSV 行をターミナルに出力します。終了後には、最大断面積、造波抵抗 D/q、および対応する Sears-Haack 体の D/q のサマリーを表示します（``--no-summary`` で非表示にできます）。"
+
+msgid "``--sections``: number of cutting planes from the front to the rear, 5 to 2001 (default 101)."
+msgstr "``--sections``: 前端から後端までの切断面の数。5〜2001（既定値 101）。"
+
+msgid "``--mach``: 1 (default) cuts planes normal to the flow; above 1 cuts Mach planes."
+msgstr "``--mach``: 1（既定値）では流れに垂直な平面で切断します。1 より大きい場合はマッハ面で切断します。"
+
+msgid "``--alpha``, ``--beta``: angle of attack and sideslip of the flow in degrees (default 0, the flow along +X). See :ref:`Flow direction <sections-flow-direction>`."
+msgstr "``--alpha``, ``--beta``: 流れの迎角（alpha）と横滑り角（beta）（度単位、既定値は 0 で +X 方向の流れ）。詳細は\\ :ref:`流れの方向 <sections-flow-direction>`\\ を参照してください。"
+
+msgid "``--thetas``: number of roll angles for Mach planes (default 16)."
+msgstr "``--thetas``: マッハ面のロール角 θ の数（既定値 16）。"
+
+msgid "``--symmetric``: the model is mirror-symmetric about the XZ plane; cut about half the roll angles. ``--thetas`` must be even and ``--beta`` 0."
+msgstr "``--symmetric``: モデルが XZ 平面に対して鏡面対称であることを指定し、計算するロール角を約半分にします。``--thetas`` は偶数、``--beta`` は 0 である必要があります。"
+
+msgid "See :doc:`Cross Sections and the Area Rule <sections>` for what the values mean."
+msgstr "各値の意味は\\ :doc:`断面とエリアルール <sections>`\\ を参照してください。"
+
+msgid "inspect"
+msgstr "inspect"
+
+msgid "Check a model before calculating:"
+msgstr "計算を実行する前にモデルを確認します。"
+
+msgid "``inspect`` prints the detected unit, bounds, volume, surface area, whether the shape is closed (watertight, meaning it has no holes or gaps), warnings, and, for STEP files, the numbered list of components. For STEP files the vertex and face counts can show ``0``, because ``inspect`` skips building a triangle mesh to save time."
+msgstr "``inspect`` は検出された単位、範囲、体積、表面積、閉じた形状（watertight：穴や隙間がないか）の判定、警告、そして STEP ファイルの場合は番号付きのコンポーネント一覧を表示します。STEP ファイルでは時間短縮のために三角形メッシュの生成を省くため、頂点数と面数が ``0`` と表示されることがあります。"
+
+msgid "samples"
+msgstr "samples"
+
+msgid "List the sample models that come with cadmetrics, or print the folder they are in:"
+msgstr "cadmetrics に付属するサンプルモデルの一覧を表示したり、サンプルフォルダのパスを出力したりします。"
+
+msgid "Use the folder path to try a command on a sample:"
+msgstr "フォルダのパスを使えば、サンプルに対してコマンドをすぐに試せます。"
+
+msgid "See :doc:`Sample Models <samples>` for what each sample shows and its expected values."
+msgstr "各サンプルの内容と期待される値は\\ :doc:`サンプルモデル <samples>`\\ を参照してください。"
+
+msgid "Several files"
+msgstr "複数ファイル"
+
+msgid "``measure``, ``project``, ``sweep``, ``sections``, and ``inspect`` accept more than one file and treat them as one model:"
+msgstr "``measure``、``project``、``sweep``、``sections``、``inspect`` は複数のファイルを指定でき、それらを 1 つのモデルとして扱います。"
+
+msgid "All files must be the same format. See :ref:`Several files as one model <concepts-several-files-as-one-model>`."
+msgstr "すべてのファイルは同じ形式である必要があります。詳細は\\ :ref:`複数ファイルを 1 つのモデルとして扱う <concepts-several-files-as-one-model>`\\ を参照してください。"
+
+msgid "STEP components"
+msgstr "STEP コンポーネント"
+
+msgid "Use ``inspect`` to see the component numbers, then pick components with ``--step-component``. Repeat it for each component you want to keep:"
+msgstr "まず ``inspect`` でコンポーネント番号を確認し、``--step-component`` で計算に含めるコンポーネントを選びます。複数選ぶ場合はオプションを繰り返します。"
+
+msgid "Add ``--component-mode subtract`` to cut the other components away from the selected ones instead of leaving them out:"
+msgstr "選ばれなかったコンポーネントを除外する代わりに、選択したコンポーネントから差し引きたい場合は ``--component-mode subtract`` を追加します。"
+
+msgid "See :ref:`STEP components <concepts-step-components>`."
+msgstr "詳細は :ref:`STEP コンポーネント <concepts-step-components>`\\ を参照してください。"
+
+msgid "Options"
+msgstr "オプション"
+
+msgid "The ``commands`` column shows where each option can be used. \"all\" means ``measure``, ``project``, ``sweep``, ``sections``, and ``inspect``. ``samples`` only has ``--path`` (and ``--help``)."
+msgstr "``コマンド`` 列は各オプションを使用できるコマンドを示します。「すべて」は ``measure``、``project``、``sweep``、``sections``、``inspect`` を指します。``samples`` のオプションは ``--path``\\ （および ``--help``）のみです。"
+
+msgid "option"
+msgstr "オプション"
+
+msgid "default"
+msgstr "既定値"
+
+msgid "commands"
+msgstr "コマンド"
+
+msgid "meaning"
+msgstr "意味"
+
+msgid "``--unit``"
+msgstr "``--unit``"
+
+msgid "``auto``"
+msgstr "``auto``"
+
+msgid "all"
+msgstr "すべて"
+
+msgid "Length unit of the model file. ``auto`` reads it from STEP files and uses ``m`` for STL."
+msgstr "モデルファイルの長さの単位。``auto`` は STEP ファイルから単位を読み取り、STL は ``m`` とみなします。"
+
+msgid "``--output-unit``"
+msgstr "``--output-unit``"
+
+msgid "``m``"
+msgstr "``m``"
+
+msgid "Unit for all results: ``m``, ``mm``, ``cm``, ``in``, or ``ft``."
+msgstr "すべての結果の出力単位。``m``、``mm``、``cm``、``in``、``ft`` のいずれか。"
+
+msgid "``--axis-map``"
+msgstr "``--axis-map``"
+
+msgid "``x,y,z``"
+msgstr "``x,y,z``"
+
+msgid "Which of your model's axes become cadmetrics X, Y, Z, for example ``x,-z,y``. See :ref:`Coordinate system <concepts-coordinate-system>`."
+msgstr "モデルのどの軸を cadmetrics の X、Y、Z に割り当てるか（例: ``x,-z,y``）。:ref:`座標系 <concepts-coordinate-system>`\\ を参照。"
+
+msgid "``--step-component``"
+msgstr "``--step-component``"
+
+msgid "every component"
+msgstr "全コンポーネント"
+
+msgid "1-based STEP component to include. Repeat for several."
+msgstr "含める STEP コンポーネントの番号（1 始まり）。複数指定可。"
+
+msgid "``--component-mode``"
+msgstr "``--component-mode``"
+
+msgid "``filter``"
+msgstr "``filter``"
+
+msgid "``filter`` leaves unselected components out; ``subtract`` cuts them away."
+msgstr "``filter`` は未選択コンポーネントを除外し、``subtract`` は差し引きます。"
+
+msgid "``--mesh-deflection``"
+msgstr "``--mesh-deflection``"
+
+msgid "STEP mesh fineness (allowed gap between the true surface and the triangle mesh): ``auto`` (fast), ``auto-precise`` (finer, slower), or a number in the output unit."
+msgstr "STEP メッシュの細かさ（元の曲面と三角形メッシュの間で許容するずれ）。``auto``\\ （高速）、``auto-precise``\\ （高精度・低速）、または出力単位での数値。"
+
+msgid "``--angular-deflection``"
+msgstr "``--angular-deflection``"
+
+msgid "Largest angle allowed between neighboring mesh triangles, in radians. ``auto`` follows ``--mesh-deflection``."
+msgstr "隣り合うメッシュ三角形間の最大許容角度（ラジアン）。``auto`` は ``--mesh-deflection`` に従います。"
+
+msgid "``--step-metrics``"
+msgstr "``--step-metrics``"
+
+msgid "``brep``"
+msgstr "``brep``"
+
+msgid "all except ``sections``"
+msgstr "``sections`` 以外"
+
+msgid "Source of STEP volume and surface area: ``brep`` (exact CAD geometry) or ``mesh`` (generated triangle mesh, for comparing with STL)."
+msgstr "STEP の体積と表面積の計算元。``brep``\\ （B-Rep：CAD の正確な形状データ）または ``mesh``\\ （生成した三角形メッシュ、STL との比較用）。"
+
+msgid "``--base-tolerance``"
+msgstr "``--base-tolerance``"
+
+msgid "``1e-6``"
+msgstr "``1e-6``"
+
+msgid "How close to the rear end a face must be to count as base area, as a fraction of the model size."
+msgstr "ベース面積として計上する面が後端にどれだけ近ければよいか（モデルサイズに対する比率）。"
+
+msgid "``--out``, ``-o``"
+msgstr "``--out``, ``-o``"
+
+msgid "none"
+msgstr "なし"
+
+msgid "``measure``, ``project``, ``sweep``, ``sections``"
+msgstr "``measure``, ``project``, ``sweep``, ``sections``"
+
+msgid "Save results to this CSV file."
+msgstr "結果をこの CSV ファイルに保存する。"
+
+msgid "``--summary`` / ``--no-summary``"
+msgstr "``--summary`` / ``--no-summary``"
+
+msgid "``--summary``"
+msgstr "``--summary``"
+
+msgid "``sweep``, ``sections``"
+msgstr "``sweep``, ``sections``"
+
+msgid "Print or hide the summary table after the calculation."
+msgstr "計算後にサマリー表を表示するか非表示にするか。"
+
+msgid "The mesh options only affect STEP files. See :doc:`Accuracy and Mesh Settings <accuracy>` for when to change them."
+msgstr "メッシュ関連のオプションは STEP ファイルにのみ影響します。変更の目安は\\ :doc:`精度とメッシュ設定 <accuracy>`\\ を参照してください。"
+
+msgid "Examples"
+msgstr "使用例"
+
+msgid "Convert an STL exported in millimeters and report in meters:"
+msgstr "ミリメートルで書き出した STL ファイルを読み込み、メートル単位で出力します。"
+
+msgid "A STEP model whose \"up\" is its Y axis:"
+msgstr "モデルの「上」方向が Y 軸になっている STEP ファイルを計算します。"
+
+msgid "A precise sweep for final numbers:"
+msgstr "最終的な数値を得るための高精度スイープを実行します。"

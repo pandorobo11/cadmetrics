@@ -1,0 +1,591 @@
+# Japanese translations for the cadmetrics documentation.
+msgid ""
+msgstr ""
+"Project-Id-Version: cadmetrics\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Troubleshooting"
+msgstr "トラブルシューティング"
+
+msgid "Warnings appear in the ``warnings`` column, in the GUI's ``Model Details``, and in the output of ``cadmetrics inspect``. A warning does not stop the calculation; it tells you that a value may be missing or less reliable. Errors stop the calculation until the input is fixed."
+msgstr "警告は CSV の ``warnings`` 列、GUI の ``Model Details``、``cadmetrics inspect`` の出力に表示されます。警告が出ても計算は止まりませんが、一部の値が欠けているか精度が低下している可能性があります。エラーが出た場合は、入力を修正するまで計算が停止します。"
+
+msgid "Quick checks"
+msgstr "まず確認すること"
+
+msgid "Values are off by large scale factors"
+msgstr "値が桁違いにずれている"
+
+msgid "The input unit may be wrong. STL files do not store a unit, so cadmetrics assumes meters. If the STL was exported in millimeters, set the input unit to ``mm`` (GUI ``Input unit``, CLI ``--unit mm``). Reading millimeter coordinates as meters makes lengths 1,000 times too large, areas 1,000,000 times too large, and volumes 1,000,000,000 times too large. Also check the output unit; its square is used for areas and its cube for volumes."
+msgstr "入力単位が誤っている可能性があります。STL ファイルには単位が保存されないため、cadmetrics はメートルとみなします。ミリメートル単位で出力した STL なら、入力単位を ``mm`` に設定してください（GUI では ``Input unit``、CLI では ``--unit mm``）。ミリメートルの座標をメートルとして読み込むと、長さは 1,000 倍、面積は 1,000,000 倍、体積は 1,000,000,000 倍になります。出力単位も確認してください。面積には出力単位の 2 乗、体積には 3 乗が使われます。"
+
+msgid "Projected area is for the wrong side of the model"
+msgstr "意図しない向きから投影面積が計算されている"
+
+msgid "The model's axes probably differ from cadmetrics' X aft, Y right, Z up. Use the axis map to fix this without changing the file. See :ref:`Coordinate system <concepts-coordinate-system>`."
+msgstr "モデルの座標軸が、cadmetrics の前提（X が後方、Y が右、Z が上）と異なっている可能性が高いです。ファイルを作り直さず、軸の対応付け（axis map）で修正できます。詳しくは\\ :ref:`座標系 <concepts-coordinate-system>`\\ を参照してください。"
+
+msgid "Calculations are slow"
+msgstr "計算が遅い"
+
+msgid "Keep the default mesh setting (``auto``, GUI ``Fast``) while exploring, and switch to ``auto-precise`` (GUI ``Precise``) only for final numbers."
+msgstr "探索中は既定のメッシュ設定（``auto``、GUI では ``Fast``）のままにし、最終的な数値が必要なときだけ ``auto-precise``\\ （GUI では ``Precise``）に切り替えてください。"
+
+msgid "Reduce the number of directions: use larger angle steps first, then refine around interesting angles."
+msgstr "投影方向の数を減らしてください。まず粗い角度刻みで試し、注目する角度の周辺だけを細かく計算します。"
+
+msgid "Exclude STEP components that do not matter for the result."
+msgstr "結果に関係ない STEP コンポーネントは除外してください。"
+
+msgid "``measure`` and ``inspect`` are faster than ``project`` and ``sweep`` for STEP files, because they do not need a triangle mesh."
+msgstr "STEP ファイルでは、``measure`` と ``inspect`` は三角形メッシュを作らないため、``project`` や ``sweep`` より高速です。"
+
+msgid "In the GUI, ``Cancel`` (``⌘.`` / ``Ctrl+.``) stops a sweep after the current direction and keeps the finished rows."
+msgstr "GUI では、``Cancel``\\ （``⌘.`` / ``Ctrl+.``）を押すと現在計算中の方向が終わった時点でスイープを停止し、完了済みの行を残します。"
+
+msgid "Warnings"
+msgstr "警告"
+
+msgid "Volume, surface area, and mesh"
+msgstr "体積、表面積、メッシュ"
+
+msgid "Volume needs a closed (watertight, meaning no holes or gaps) shape. Surface area and projected area are still calculated when volume is unavailable."
+msgstr "体積の計算には、閉じた形状（watertight：穴や隙間のない形状）が必要です。体積が求められない場合でも、表面積と投影面積は計算されます。"
+
+msgid "What you see"
+msgstr "表示されるメッセージ"
+
+msgid "What it means"
+msgstr "意味"
+
+msgid "What to do"
+msgstr "対処"
+
+msgid "``Mesh is not watertight; volume is unavailable.``"
+msgstr "``Mesh is not watertight; volume is unavailable.``"
+
+msgid "The STL mesh has holes or gaps."
+msgstr "STL メッシュに穴や隙間がある。"
+
+msgid "Repair the mesh in your CAD or mesh tool and export it again."
+msgstr "CAD やメッシュツールでメッシュを修復して再出力する。"
+
+msgid "``Mesh face winding is inconsistent; volume is unavailable.``"
+msgstr "``Mesh face winding is inconsistent; volume is unavailable.``"
+
+msgid "Some STL triangles face the wrong way."
+msgstr "STL の一部の三角形が裏返っている。"
+
+msgid "Recalculate or unify face normals in your mesh tool and export again."
+msgstr "メッシュツールで法線の向きを再計算・統一して再出力する。"
+
+msgid "``STEP shape is open, invalid, or contains non-solid faces; volume was left unset.``"
+msgstr "``STEP shape is open, invalid, or contains non-solid faces; volume was left unset.``"
+
+msgid "The STEP file contains open surfaces or invalid solids."
+msgstr "STEP ファイルに開いたサーフェスや不正なソリッドが含まれている。"
+
+msgid "Stitch or repair the surfaces into a closed solid in your CAD tool."
+msgstr "CAD ツールでサーフェスを縫い合わせるなどして閉じたソリッドに修復する。"
+
+msgid "``STEP shape has zero volume; it may be open or surface-only geometry.``"
+msgstr "``STEP shape has zero volume; it may be open or surface-only geometry.``"
+
+msgid "The STEP shape encloses no volume."
+msgstr "STEP 形状が体積を囲んでいない。"
+
+msgid "Export closed solid bodies rather than surface-only geometry."
+msgstr "サーフェスのみの形状ではなく、閉じたソリッドボディとして出力する。"
+
+msgid "``Could not calculate exact STEP volume.`` / ``Could not calculate mesh STEP volume.``"
+msgstr "``Could not calculate exact STEP volume.`` / ``Could not calculate mesh STEP volume.``"
+
+msgid "Volume could not be computed from the STEP geometry or triangle mesh."
+msgstr "STEP 形状または三角形メッシュから体積を計算できなかった。"
+
+msgid "Check earlier warnings and repair open or invalid solids in your CAD tool."
+msgstr "先に出ている警告を確認し、CAD ツールで開いた形状や不正なソリッドを修復する。"
+
+msgid "``Could not calculate exact STEP surface area.`` / ``Could not calculate mesh STEP surface area.``"
+msgstr "``Could not calculate exact STEP surface area.`` / ``Could not calculate mesh STEP surface area.``"
+
+msgid "Surface area could not be computed (for example, after cut-face classification failed)."
+msgstr "表面積を計算できなかった（差し引きでできた面を見分けられなかった場合など）。"
+
+msgid "Check earlier warnings and repair the model or adjust component selection."
+msgstr "先に出ている警告を確認し、モデルを修復するかコンポーネント選択を見直す。"
+
+msgid "``STEP volume and surface area were calculated from the tessellated mesh.``"
+msgstr "``STEP volume and surface area were calculated from the tessellated mesh.``"
+
+msgid "Volume and surface area came from the triangle mesh instead of exact CAD geometry."
+msgstr "体積と表面積が CAD の正確な形状データではなく三角形メッシュから計算された。"
+
+msgid "Expected when using ``--step-metrics mesh`` (GUI ``STEP metrics`` > ``Mesh``)."
+msgstr "``--step-metrics mesh``\\ （GUI では ``STEP metrics`` > ``Mesh``）を使っている場合の正常な動作。"
+
+msgid "``STEP tessellated mesh is not watertight; mesh volume may be unreliable.``"
+msgstr "``STEP tessellated mesh is not watertight; mesh volume may be unreliable.``"
+
+msgid "The triangle mesh generated from the STEP file has gaps when using ``--step-metrics mesh``."
+msgstr "``--step-metrics mesh`` 使用時に STEP から生成した三角形メッシュに隙間がある。"
+
+msgid "Use the default ``brep`` metrics, or try a finer mesh deflection."
+msgstr "既定の ``brep`` を使うか、メッシュ偏差（mesh deflection）をより細かくする。"
+
+msgid "Base area"
+msgstr "ベース面積"
+
+msgid "``Could not find an Xmax base face; base_area set to 0.``"
+msgstr "``Could not find an Xmax base face; base_area set to 0.``"
+
+msgid "The model has no flat face at its rear end (largest X). Normal for rounded rear ends."
+msgstr "モデルの最後端（最大の X）に平らなベース面がない。丸い後端では正常。"
+
+msgid "Check that the rear points to +X with the axis map; for a slightly uneven mesh, increase ``Base tolerance``."
+msgstr "軸の対応付けで後端が +X 方向を向いているか確認する。わずかに凹凸のあるメッシュなら ``Base tolerance`` を大きくする。"
+
+msgid "``No retained Xmax base face after excluding newly exposed surfaces; base_area set to 0.``"
+msgstr "``No retained Xmax base face after excluding newly exposed surfaces; base_area set to 0.``"
+
+msgid "In subtract mode, the cut created the entire rear face, and cut faces are never counted as base area."
+msgstr "差し引きモードで、後端の面がすべて差し引きでできた面になった。この面はベース面積に含めないため 0 になる。"
+
+msgid "Expected when the cut removes the original rear face; check your component selection if unexpected."
+msgstr "差し引きで元の後端面がなくなった場合は正常。意図しない結果ならコンポーネント選択を見直す。"
+
+msgid "``Could not calculate exact STEP base area; used tessellated mesh fallback.``"
+msgstr "``Could not calculate exact STEP base area; used tessellated mesh fallback.``"
+
+msgid "Base area came from the generated triangle mesh instead of the exact CAD faces."
+msgstr "ベース面積（後端の平らな面の面積）が正確な CAD 面ではなく生成された三角形メッシュから計算された。"
+
+msgid "Check the result; use a finer mesh setting if higher precision is needed."
+msgstr "結果を確認し、より高い精度が必要ならメッシュ設定を細かくする。"
+
+msgid "``Could not classify newly exposed STEP faces; base_area was left unset.``"
+msgstr "``Could not classify newly exposed STEP faces; base_area was left unset.``"
+
+msgid "In subtract mode, cadmetrics could not tell original rear faces from cut faces."
+msgstr "差し引きモードで、元の後端面と差し引きでできた面を区別できなかった。"
+
+msgid "Repair or simplify the overlapping STEP solids in your CAD tool."
+msgstr "CAD ツールで重なり合う STEP ソリッドを修復または簡略化する。"
+
+msgid "STEP units"
+msgstr "STEP の単位"
+
+msgid "``Could not detect STEP length unit …; assuming m.``"
+msgstr "``Could not detect STEP length unit …; assuming m.``"
+
+msgid "The STEP file does not declare a length unit."
+msgstr "STEP ファイルに長さの単位が記載されていない。"
+
+msgid "Set the input unit explicitly (GUI ``Input unit``, CLI ``--unit``)."
+msgstr "入力単位を明示的に指定する（GUI では ``Input unit``、CLI では ``--unit``）。"
+
+msgid "``STEP length unit '…' in … is not available as an input unit; OpenCascade converted it to mm.``"
+msgstr "``STEP length unit '…' in … is not available as an input unit; OpenCascade converted it to mm.``"
+
+msgid "The file uses a unit cadmetrics does not list; OpenCascade (the CAD engine cadmetrics uses to read STEP files) converted the geometry to millimeters automatically."
+msgstr "cadmetrics の入力単位一覧にない単位が使われている。STEP 読み込みに使う CAD エンジン OpenCascade が自動的にミリメートルへ変換した。"
+
+msgid "Nothing to do; the values are converted accurately."
+msgstr "対処は不要。値は正確に変換されている。"
+
+msgid "Overlapping parts and STEP components"
+msgstr "重なり合う部品と STEP コンポーネント"
+
+msgid "``Could not boolean-union …; volume and surface area may double-count overlaps.``"
+msgstr "``Could not boolean-union …; volume and surface area may double-count overlaps.``"
+
+msgid "cadmetrics could not merge overlapping STEP solids into one solid (boolean union). Projected area is not affected."
+msgstr "重なり合う STEP ソリッドを 1 つのソリッドに結合（ブーリアン和）できなかった。投影面積には影響しない。"
+
+msgid "Fix overlapping or touching parts in your CAD tool, or exclude parts you do not need."
+msgstr "CAD ツールで重なりや接触箇所を修正するか、不要な部品を除外する。"
+
+msgid "``Non-solid STEP inputs were excluded by solid component selection.``"
+msgstr "``Non-solid STEP inputs were excluded by solid component selection.``"
+
+msgid "The STEP file had extra surfaces or shells alongside solids, and they were left out when you selected specific solid components."
+msgstr "STEP ファイルにソリッド以外のサーフェスやシェルが含まれており、ソリッドコンポーネントを指定したため除外された。"
+
+msgid "Select all components if you need those surfaces, or convert them to solids in your CAD tool."
+msgstr "それらのサーフェスも必要なら全コンポーネントを選択するか、CAD ツールでソリッドに変換する。"
+
+msgid "``Could not classify STEP cut faces; surface_area was left unset.``"
+msgstr "``Could not classify STEP cut faces; surface_area was left unset.``"
+
+msgid "In subtract mode, cadmetrics could not separate original faces from faces created by the cut."
+msgstr "差し引きモードで、元の面と差し引きでできた面を区別できなかった。"
+
+msgid "Simplify or repair the overlapping STEP solids in your CAD tool."
+msgstr "CAD ツールで重なり合う STEP ソリッドを簡略化または修復する。"
+
+msgid "``STEP component subtraction produced an empty shape.``"
+msgstr "``STEP component subtraction produced an empty shape.``"
+
+msgid "The unchecked components completely covered the checked ones."
+msgstr "チェックを外したコンポーネントが、チェックを入れたコンポーネントを完全に覆ってしまった。"
+
+msgid "Review which components are checked and unchecked."
+msgstr "チェックを入れたコンポーネントと外したコンポーネントを見直す。"
+
+msgid "STL files are never merged, so overlapping STL parts always count the overlap twice in volume and surface area. See :ref:`Several files as one model <concepts-several-files-as-one-model>`."
+msgstr "STL ファイルは結合されないため、重なり合う STL 部品では体積と表面積で重なりが常に二重に数えられます。詳しくは\\ :ref:`複数ファイルを 1 つのモデルとして扱う <concepts-several-files-as-one-model>`\\ を参照してください。"
+
+msgid "Cross sections"
+msgstr "断面"
+
+msgid "See :doc:`Cross Sections and the Area Rule <sections>` for background on these warnings."
+msgstr "これらの警告の背景については\\ :doc:`断面とエリアルール <sections>`\\ を参照してください。"
+
+msgid "``The flow is more than 15° off the X axis; the area rule and the wave drag D/q assume flow nearly along the body, so treat them as a rough reference.``"
+msgstr "``The flow is more than 15° off the X axis; the area rule and the wave drag D/q assume flow nearly along the body, so treat them as a rough reference.``"
+
+msgid "``Alpha`` or ``Beta`` is larger than 15°."
+msgstr "``Alpha`` または ``Beta`` が 15° より大きい。"
+
+msgid "Use small cruise angles for area-rule comparisons, or use the axis map if the model itself is rotated."
+msgstr "エリアルールの比較には小さい巡航角度を使う。モデル自体が傾いている場合は軸の対応付けを使う。"
+
+msgid "``The body starts with a blunt face; the wave drag D/q assumes a slender body with a pointed nose and is not meaningful here.``"
+msgstr "``The body starts with a blunt face; the wave drag D/q assumes a slender body with a pointed nose and is not meaningful here.``"
+
+msgid "The nose has a flat front face rather than a point."
+msgstr "先端が尖っておらず、平らな前面になっている。"
+
+msgid "Use the section area curve directly; do not rely on the D/q number for blunt-nosed shapes."
+msgstr "断面積分布の曲線そのものを参照し、鈍頭形状では D/q の数値に頼らない。"
+
+msgid "``… section(s) cross holes in the mesh; their areas include only closed outlines and may be too small.``"
+msgstr "``… section(s) cross holes in the mesh; their areas include only closed outlines and may be too small.``"
+
+msgid "One or more cutting planes hit a hole in the mesh (``open_section`` is ``True`` on those rows)."
+msgstr "1 つ以上の切断面がメッシュの穴を横切った（該当行は ``open_section`` が ``True``）。"
+
+msgid "Repair holes in the mesh in your CAD or mesh tool and re-export."
+msgstr "CAD やメッシュツールでメッシュの穴を修復して再出力する。"
+
+msgid "``Closed shells in the mesh face opposite ways and cross or touch each other, so they cannot be told apart from cavities; sections are filled by even-odd parity and areas where parts overlap are left out.``"
+msgstr "``Closed shells in the mesh face opposite ways and cross or touch each other, so they cannot be told apart from cavities; sections are filled by even-odd parity and areas where parts overlap are left out.``"
+
+msgid "An inside-out part crosses another part, so overlapping areas are not counted."
+msgstr "裏返った部品が別の部品と交差しており、重なり部分の面積が抜けている。"
+
+msgid "Make all mesh faces point outward in your CAD or mesh tool."
+msgstr "CAD やメッシュツールですべてのメッシュ面を外向きに修正する。"
+
+msgid "``Parts of the mesh touch or overlap along shared edges; if one of them faces inward (inside out), its sections may be partly or entirely left out.``"
+msgstr "``Parts of the mesh touch or overlap along shared edges; if one of them faces inward (inside out), its sections may be partly or entirely left out.``"
+
+msgid "Separate parts share edges in the mesh."
+msgstr "別の部品同士がメッシュ上で辺を共有している。"
+
+msgid "Safe to ignore if every part faces outward; otherwise fix inward-facing parts and re-export."
+msgstr "すべての部品が外向きなら無視してよい。内向きの部品がある場合は修正して再出力する。"
+
+msgid "``… section outline(s) could not be built; their areas were summed without removing overlaps.``"
+msgstr "``… section outline(s) could not be built; their areas were summed without removing overlaps.``"
+
+msgid "A cutting plane's outline could not be resolved cleanly, so overlapping parts may be counted twice on those planes."
+msgstr "切断面の輪郭をきれいに構築できなかったため、該当断面では重なりが二重に数えられている可能性がある。"
+
+msgid "Try slightly changing the number of sections or repairing intersecting triangles in the mesh."
+msgstr "断面数を少し変えてみるか、メッシュ内の交差している三角形を修復する。"
+
+msgid "Errors that stop the calculation"
+msgstr "計算が止まるエラー"
+
+msgid "In the GUI, ``Run Sweep`` (or ``Run Sections``) is disabled while an input is invalid, and the reason is shown just above the button."
+msgstr "GUI では、入力に誤りがある間は ``Run Sweep``\\ （または ``Run Sections``）を押せず、その理由がボタンのすぐ上に表示されます。"
+
+msgid "Missing optional dependencies"
+msgstr "オプションの依存パッケージが未インストール"
+
+msgid "``STEP support requires the optional dependency: cadmetrics[step].``"
+msgstr "``STEP support requires the optional dependency: cadmetrics[step].``"
+
+msgid "The STEP reader is not installed."
+msgstr "STEP 読み込み用のパッケージがインストールされていない。"
+
+msgid "Install it with ``pip install \"cadmetrics[step]\"`` (or ``uv sync --extra step``)."
+msgstr "``pip install \"cadmetrics[step]\"``\\ （または ``uv sync --extra step``）でインストールする。"
+
+msgid "``PySide6 GUI dependencies are not installed. Run: uv sync --extra gui``"
+msgstr "``PySide6 GUI dependencies are not installed. Run: uv sync --extra gui``"
+
+msgid "The GUI libraries are not installed."
+msgstr "GUI 用のライブラリがインストールされていない。"
+
+msgid "Install them with ``pip install \"cadmetrics[gui]\"`` (or ``uv sync --extra gui``)."
+msgstr "``pip install \"cadmetrics[gui]\"``\\ （または ``uv sync --extra gui``）でインストールする。"
+
+msgid "Files and formats"
+msgstr "ファイルと形式"
+
+msgid "``File does not exist: …``"
+msgstr "``File does not exist: …``"
+
+msgid "The path could not be found on disk."
+msgstr "指定されたパスにファイルが見つからない。"
+
+msgid "Check the file path and spelling."
+msgstr "ファイルパスとスペルを確認する。"
+
+msgid "``Could not read STEP file: …``"
+msgstr "``Could not read STEP file: …``"
+
+msgid "The STEP file could not be opened or parsed."
+msgstr "STEP ファイルを開けないか、解析できなかった。"
+
+msgid "Check that the file is a valid ``.step`` / ``.stp`` export and is not corrupted."
+msgstr "有効な ``.step`` / ``.stp`` ファイルであり破損していないか確認する。"
+
+msgid "``STEP file did not contain transferable roots: …``"
+msgstr "``STEP file did not contain transferable roots: …``"
+
+msgid "The STEP file had no geometry that could be loaded."
+msgstr "STEP ファイルに読み込める形状が含まれていない。"
+
+msgid "Re-export the model from your CAD tool with solid or surface geometry included."
+msgstr "CAD ツールからソリッドまたはサーフェス形状を含めて再出力する。"
+
+msgid "``Could not load STL mesh from …``"
+msgstr "``Could not load STL mesh from …``"
+
+msgid "The STL file could not be read or contained no mesh."
+msgstr "STL ファイルを読み込めないか、メッシュが含まれていない。"
+
+msgid "Check that the file is a valid binary or ASCII STL with triangles."
+msgstr "三角形を含む有効なバイナリまたは ASCII 形式の STL か確認する。"
+
+msgid "``Cannot assemble mixed STEP and STL inputs.``"
+msgstr "``Cannot assemble mixed STEP and STL inputs.``"
+
+msgid "Both STEP and STL files were given together."
+msgstr "STEP ファイルと STL ファイルを混ぜて指定した。"
+
+msgid "Open only STEP files or only STL files at once."
+msgstr "STEP ファイルのみ、または STL ファイルのみをまとめて開く。"
+
+msgid "``Cannot assemble STEP files with different detected units: …``"
+msgstr "``Cannot assemble STEP files with different detected units: …``"
+
+msgid "The STEP files declare different length units."
+msgstr "複数の STEP ファイルで検出された長さの単位が異なっている。"
+
+msgid "Re-export the files in a common unit so physical sizes stay accurate. Use an explicit ``--unit`` only if all files already share the same numeric unit and the stored declarations are wrong."
+msgstr "物理寸法がずれないよう、共通の単位で再出力する。全ファイルの数値単位が実は同じで記載だけが誤っている場合に限り、``--unit`` を明示的に指定する。"
+
+msgid "``Unsupported file type …``"
+msgstr "``Unsupported file type …``"
+
+msgid "The file extension is not supported."
+msgstr "非対応のファイル拡張子である。"
+
+msgid "Use ``.stl``, ``.step``, or ``.stp`` files."
+msgstr "``.stl``、``.step``、``.stp`` ファイルを使用する。"
+
+msgid "``CSV output path must not overwrite an input CAD file: …``"
+msgstr "``CSV output path must not overwrite an input CAD file: …``"
+
+msgid "The ``--out`` path points to one of the input CAD files."
+msgstr "``--out`` の出力先が入力 CAD ファイルと同じパスになっている。"
+
+msgid "Choose a different ``.csv`` filename for ``--out``."
+msgstr "``--out`` には別の ``.csv`` ファイル名を指定する。"
+
+msgid "Units, axes, and directions"
+msgstr "単位、軸、方向"
+
+msgid "``Unsupported unit '…'``"
+msgstr "``Unsupported unit '…'``"
+
+msgid "The unit name is not recognized."
+msgstr "認識できない単位名である。"
+
+msgid "Use ``m``, ``mm``, ``cm``, ``in``, or ``ft`` (or ``auto`` for input unit)."
+msgstr "``m``、``mm``、``cm``、``in``、``ft``\\ （入力単位なら ``auto`` も可）を指定する。"
+
+msgid "``axis_map must contain three comma-separated axes, e.g. x,y,z``"
+msgstr "``axis_map must contain three comma-separated axes, e.g. x,y,z``"
+
+msgid "The axis map does not list three axes."
+msgstr "軸の対応付けに 3 つの軸が指定されていない。"
+
+msgid "Provide three comma-separated axes such as ``x,y,z`` or ``x,-z,y``."
+msgstr "``x,y,z`` や ``x,-z,y`` のようにカンマ区切りで 3 つの軸を指定する。"
+
+msgid "``axis_map must use each source axis exactly once``"
+msgstr "``axis_map must use each source axis exactly once``"
+
+msgid "An axis (``x``, ``y``, or ``z``) was repeated or omitted."
+msgstr "軸（``x``、``y``、``z``）が重複しているか抜けている。"
+
+msgid "Use each of ``x``, ``y``, and ``z`` once (with optional ``-`` signs)."
+msgstr "``x``、``y``、``z`` をそれぞれ 1 回ずつ使う（先頭に ``-`` を付けてもよい）。"
+
+msgid "``Invalid axis '…'``"
+msgstr "``Invalid axis '…'``"
+
+msgid "One of the axis names is not valid."
+msgstr "軸の指定が正しくない。"
+
+msgid "Use ``x``, ``-x``, ``y``, ``-y``, ``z``, or ``-z``."
+msgstr "``x``、``-x``、``y``、``-y``、``z``、``-z`` のいずれかを使う。"
+
+msgid "``Vector must have exactly three comma-separated values, e.g. 1,0,0``"
+msgstr "``Vector must have exactly three comma-separated values, e.g. 1,0,0``"
+
+msgid "The direction vector does not have three numbers."
+msgstr "方向ベクトルに 3 つの数値が指定されていない。"
+
+msgid "Give three numbers separated by commas, such as ``1,0,0``."
+msgstr "``1,0,0`` のようにカンマ区切りで 3 つの数値を指定する。"
+
+msgid "``Invalid vector '…'``"
+msgstr "``Invalid vector '…'``"
+
+msgid "One of the vector components is not a valid number."
+msgstr "ベクトル成分に有効な数値でない値が含まれている。"
+
+msgid "Enter plain numbers for X, Y, and Z."
+msgstr "X、Y、Z に通常の数値を入力する。"
+
+msgid "``Vector magnitude must be greater than zero``"
+msgstr "``Vector magnitude must be greater than zero``"
+
+msgid "The direction vector is ``(0, 0, 0)``."
+msgstr "方向ベクトルが ``(0, 0, 0)`` になっている。"
+
+msgid "Set at least one component to a nonzero value."
+msgstr "少なくとも 1 つの成分に 0 以外の値を指定する。"
+
+msgid "STEP components"
+msgstr "STEP コンポーネント"
+
+msgid "``Select at least one STEP component.``"
+msgstr "``Select at least one STEP component.``"
+
+msgid "No STEP components are selected."
+msgstr "STEP コンポーネントが 1 つも選択されていない。"
+
+msgid "Check at least one component (GUI) or pass at least one ``--step-component``."
+msgstr "GUI で少なくとも 1 つチェックを入れるか、``--step-component`` を 1 つ以上指定する。"
+
+msgid "``STEP component index out of range: …``"
+msgstr "``STEP component index out of range: …``"
+
+msgid "A component number is smaller than 1 or larger than the component count."
+msgstr "コンポーネント番号が 1 未満か、コンポーネント総数を超えている。"
+
+msgid "Run ``cadmetrics inspect`` to check the valid 1-based component numbers."
+msgstr "``cadmetrics inspect`` を実行して、有効な 1 始まりのコンポーネント番号を確認する。"
+
+msgid "``STEP component selection is only available for solid components.``"
+msgstr "``STEP component selection is only available for solid components.``"
+
+msgid "The STEP file has no solid components to select."
+msgstr "STEP ファイルに選択可能なソリッドコンポーネントがない。"
+
+msgid "Remove ``--step-component`` or export solid bodies from your CAD tool."
+msgstr "``--step-component`` を外すか、CAD ツールからソリッドボディとして出力する。"
+
+msgid "``step_component_mode='subtract' is only available for STEP input.``"
+msgstr "``step_component_mode='subtract' is only available for STEP input.``"
+
+msgid "Subtract mode was requested for an STL file."
+msgstr "STL ファイルに対して差し引きモードが指定された。"
+
+msgid "Use a STEP file, or switch component mode back to ``filter``."
+msgstr "STEP ファイルを使うか、コンポーネントモードを ``filter`` に戻す。"
+
+msgid "``Could not boolean-union enabled/disabled STEP components before subtraction: …`` / ``Could not subtract disabled STEP components: …``"
+msgstr "``Could not boolean-union enabled/disabled STEP components before subtraction: …`` / ``Could not subtract disabled STEP components: …``"
+
+msgid "Merging or cutting the selected STEP solids failed."
+msgstr "選択した STEP ソリッドの結合または差し引きに失敗した。"
+
+msgid "Repair overlapping or tangent faces in your CAD tool, or use ``filter`` mode instead."
+msgstr "CAD ツールで重なりや接している面を修復するか、代わりに ``filter`` モードを使う。"
+
+msgid "Sweeps and cross sections"
+msgstr "スイープと断面"
+
+msgid "``Sweep would generate … combinations; the maximum is 10,000.``"
+msgstr "``Sweep would generate … combinations; the maximum is 10,000.``"
+
+msgid "The angle grid has too many directions."
+msgstr "角度の組み合わせが多すぎる。"
+
+msgid "Use larger steps, a narrower range, or split the sweep into several runs."
+msgstr "刻み幅を大きくする、範囲を狭める、または複数回に分けて実行する。"
+
+msgid "``Sweep range must be start:end:step``"
+msgstr "``Sweep range must be start:end:step``"
+
+msgid "A range string does not have three colon-separated values."
+msgstr "範囲文字列がコロン区切りの 3 つの値になっていない。"
+
+msgid "Write a single number (e.g. ``0``) or ``start:end:step`` (e.g. ``0:90:5``)."
+msgstr "単一の数値（例: ``0``）または ``start:end:step``\\ （例: ``0:90:5``）で指定する。"
+
+msgid "``Sweep step must be positive when end is greater than start`` (or ``negative when end is less than start``, or ``must not be zero``)"
+msgstr "``Sweep step must be positive when end is greater than start``\\ （または ``negative when end is less than start``、``must not be zero``）"
+
+msgid "The step sign does not match the range direction."
+msgstr "刻み幅の符号が範囲の増減方向と合っていない。"
+
+msgid "Use a positive step when counting up, or a negative step when counting down."
+msgstr "増やすときは正の刻み幅、減らすときは負の刻み幅を指定する。"
+
+msgid "``Mach number must be between 1 and 10, got …``"
+msgstr "``Mach number must be between 1 and 10, got …``"
+
+msgid "Mach is below 1 or above 10."
+msgstr "マッハ数が 1 未満または 10 より大きい。"
+
+msgid "Set Mach between ``1`` and ``10``."
+msgstr "マッハ数を ``1`` 〜 ``10`` の範囲で指定する。"
+
+msgid "``sections must be between 5 and 2001, got …``"
+msgstr "``sections must be between 5 and 2001, got …``"
+
+msgid "The number of cutting planes is out of range."
+msgstr "切断面の数が範囲外である。"
+
+msgid "Set ``Sections`` (``--sections``) between ``5`` and ``2001``."
+msgstr "``Sections``\\ （``--sections``）を ``5`` 〜 ``2001`` の範囲で指定する。"
+
+msgid "``theta count must be between 1 and 72, got …``"
+msgstr "``theta count must be between 1 and 72, got …``"
+
+msgid "The number of roll angles is out of range."
+msgstr "ロール角の本数が範囲外である。"
+
+msgid "Set ``Roll angles`` (``--thetas``) between ``1`` and ``72``."
+msgstr "``Roll angles``\\ （``--thetas``）を ``1`` 〜 ``72`` の範囲で指定する。"
+
+msgid "``theta count must be even when the model is treated as symmetric.``"
+msgstr "``theta count must be even when the model is treated as symmetric.``"
+
+msgid "Symmetric mode was enabled with an odd roll-angle count."
+msgstr "対称モードを有効にしたのにロール角の本数が奇数になっている。"
+
+msgid "Use an even number of roll angles (such as ``16``), or turn off symmetry."
+msgstr "偶数のロール角本数（例: ``16``）を指定するか、対称モードをオフにする。"
+
+msgid "``beta must be 0 when the model is treated as symmetric: sideslip makes the flow asymmetric.``"
+msgstr "``beta must be 0 when the model is treated as symmetric: sideslip makes the flow asymmetric.``"
+
+msgid "Symmetric mode was enabled with nonzero ``Beta``."
+msgstr "対称モードを有効にしたのに ``Beta`` が 0 ではない。"
+
+msgid "Set ``Beta`` to ``0``, or turn off symmetry."
+msgstr "``Beta`` を ``0`` にするか、対称モードをオフにする。"

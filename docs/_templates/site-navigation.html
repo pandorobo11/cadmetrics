@@ -1,0 +1,21 @@
+{#- Whole-site navigation for the primary sidebar: every toctree caption and
+    page on every page, with the current page's subtree expanded.
+
+    The theme's sidebar-nav-bs.html starts at the current top-level page
+    (startdepth=1). The manual's top level is flat, so that tree was empty on
+    every page except the method pages. startdepth=0 starts at the root
+    toctree instead. -#}
+<nav class="bd-docs-nav bd-links" aria-label="{{ _('Navigation') }}">
+  <div class="bd-toc-item navbar-nav">
+    {{- generate_toctree_html(
+      "sidebar",
+      startdepth=0,
+      show_nav_level=1,
+      maxdepth=2,
+      collapse=False,
+      includehidden=True,
+      titles_only=True
+      )
+    -}}
+  </div>
+</nav>

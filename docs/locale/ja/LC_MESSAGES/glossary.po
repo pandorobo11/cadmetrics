@@ -1,0 +1,213 @@
+# Japanese translations for the cadmetrics documentation.
+msgid ""
+msgstr ""
+"Project-Id-Version: cadmetrics\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Glossary"
+msgstr "用語集"
+
+msgid "Plain-language definitions of the terms used in cadmetrics, in alphabetical order."
+msgstr "cadmetrics で使われる用語を平易な言葉で説明します（英語のアルファベット順に並んでいます）。"
+
+msgid "Alpha (angle of attack)"
+msgstr "迎角（alpha / angle of attack）"
+
+msgid "The pitch-like aerodynamic angle between the flow (or viewing direction) and the model's X axis in the XZ plane, in degrees. Positive alpha looks from below the model toward the top. See :ref:`Attitude Angles <attitude-alpha-and-beta>`."
+msgstr "XZ 平面内で、流れ（または視線方向）とモデルの X 軸とがなすピッチ方向の空力角度（度単位）。正の迎角（alpha）は、モデルの下側から上側へ向かって見る方向を表します。詳しくは\\ :ref:`姿勢角 <attitude-alpha-and-beta>`\\ を参照してください。"
+
+msgid "Angular deflection"
+msgstr "角度偏差（angular deflection）"
+
+msgid "The largest angle allowed between neighboring triangles when cadmetrics turns a curved STEP surface into a triangle mesh, in radians. Smaller values give a finer mesh and slower calculations. See :ref:`Mesh settings <accuracy-mesh-settings>`."
+msgstr "STEP の曲面を三角形メッシュに変換するときに、隣接する三角形の間で許容する最大の角度（ラジアン単位）。値を小さくするほどメッシュが細かくなり、計算時間は長くなります。詳しくは\\ :ref:`メッシュ設定 <accuracy-mesh-settings>`\\ を参照してください。"
+
+msgid "Area rule"
+msgstr "エリアルール / 面積法則（area rule）"
+
+msgid "An aerodynamic principle stating that transonic and supersonic wave drag depends on how smoothly a body's cross-sectional area changes from nose to tail along the flow. See :doc:`Cross Sections and the Area Rule <sections>`."
+msgstr "遷音速および超音速での造波抵抗は、機首から後端にかけて流れに沿った断面積がどれだけ滑らかに変化するかによって決まるという空気力学の原理。詳しくは\\ :doc:`断面とエリアルール <sections>`\\ を参照してください。"
+
+msgid "Attitude"
+msgstr "姿勢（attitude）"
+
+msgid "The direction you look along when measuring projected area, given as ``alpha-beta``, ``roll-pitch``, or a ``vector``. Attitude describes the viewing or flow direction, not a rotation of the model. See :doc:`Attitude Angles <attitude>`."
+msgstr "投影面積を計測するときにモデルを見る方向。``alpha-beta``、``roll-pitch``、または ``vector`` で指定します。姿勢はモデルの回転ではなく、視線または流れの方向を表します。詳しくは\\ :doc:`姿勢角 <attitude>`\\ を参照してください。"
+
+msgid "Axis map"
+msgstr "軸の対応付け（axis map）"
+
+msgid "A mapping (such as ``x,-z,y``) that tells cadmetrics which of your CAD model's axes correspond to cadmetrics X (aft), Y (right), and Z (up). It lets you measure models with other conventions without editing the CAD file. See :ref:`Coordinate system <concepts-coordinate-system>`."
+msgstr "CAD モデルのどの軸を cadmetrics の X（後方）、Y（右）、Z（上）に対応させるかを指定する設定（``x,-z,y`` など）。CAD ファイルを編集せずに、異なる座標系ルールで作られたモデルを計測できます。詳しくは\\ :ref:`座標系 <concepts-coordinate-system>`\\ を参照してください。"
+
+msgid "Base area"
+msgstr "ベース面積（base area）"
+
+msgid "The area of the flat faces at the very rear of the model (the largest X coordinate), used for base-drag estimates. Shapes with rounded rear ends have a base area of ``0``. See :ref:`What cadmetrics measures <concepts-what-cadmetrics-measures>`."
+msgstr "モデルの最後端（最大の X 座標）にある平らな面の面積。ベース抵抗の推定に使います。後端が丸い形状ではベース面積は ``0`` になります。詳しくは\\ :ref:`cadmetrics が計測する値 <concepts-what-cadmetrics-measures>`\\ を参照してください。"
+
+msgid "Base tolerance"
+msgstr "ベース面の許容値（base tolerance）"
+
+msgid "How close to the rear end (largest X) a face must lie to be counted as base area, given as a fraction of the model's bounding-box diagonal (default ``1e-6``). See :ref:`Base area <accuracy-base-area>`."
+msgstr "ベース面積として数えるために、面が後端（最大の X）からどれだけ近い位置にあるべきかを表す値。モデルのバウンディングボックス対角線長に対する比率で指定します（既定は ``1e-6``）。詳しくは\\ :ref:`ベース面積 <accuracy-base-area>`\\ を参照してください。"
+
+msgid "Beta (sideslip)"
+msgstr "横滑り角（beta / sideslip）"
+
+msgid "The sideways aerodynamic angle between the flow (or viewing direction) and the model's XZ plane, in degrees. Positive beta looks from the right side (+Y) toward the left (−Y). See :ref:`Attitude Angles <attitude-alpha-and-beta>`."
+msgstr "流れ（または視線方向）とモデルの XZ 平面とがなす左右方向の空力角度（度単位）。正の横滑り角（beta）は、右側（+Y）から左側（−Y）へ向かって見る方向を表します。詳しくは\\ :ref:`姿勢角 <attitude-alpha-and-beta>`\\ を参照してください。"
+
+msgid "Boolean union"
+msgstr "ブーリアン和 / 結合（boolean union）"
+
+msgid "Merging several overlapping or touching solids into one combined solid so overlapping volume and surface area are counted only once. cadmetrics performs a boolean union automatically for multi-solid STEP inputs. See :ref:`Several solids and overlaps <accuracy-several-solids-and-overlaps>`."
+msgstr "重なり合ったり接したりしている複数のソリッドを 1 つのソリッドに結合する処理。これにより、重なり部分の体積や表面積が 1 回だけ数えられます。cadmetrics は複数ソリッドを含む STEP 入力に対して自動的にブーリアン和（結合）を行います。詳しくは\\ :ref:`複数のソリッドと重なり <accuracy-several-solids-and-overlaps>`\\ を参照してください。"
+
+msgid "Bounds"
+msgstr "範囲 / バウンディングボックス（bounds）"
+
+msgid "The smallest and largest X, Y, and Z coordinates of the model (``x_min`` through ``z_max``), reported in the output unit. See :ref:`Result Columns <results-model-size-and-shape>`."
+msgstr "モデルの X、Y、Z 座標の最小値と最大値（``x_min`` 〜 ``z_max``）。出力単位で報告されます。詳しくは\\ :ref:`結果の列 <results-model-size-and-shape>`\\ を参照してください。"
+
+msgid "B-Rep"
+msgstr "B-Rep / CAD の正確な形状データ（B-Rep）"
+
+msgid "Short for *boundary representation*, the exact mathematical surfaces and solids stored inside a STEP file. By default, cadmetrics computes STEP volume, surface area, and base area directly from the B-Rep. See :ref:`STEP and STL files <concepts-step-and-stl-files>`."
+msgstr "*boundary representation*\\ （境界表現）の略で、STEP ファイル内に保存されている数学的に正確な曲面やソリッドのデータ。既定では、cadmetrics は STEP の体積、表面積、ベース面積を B-Rep から直接計算します。詳しくは :ref:`STEP ファイルと STL ファイル <concepts-step-and-stl-files>`\\ を参照してください。"
+
+msgid "Centroid"
+msgstr "図心（centroid）"
+
+msgid "The geometric center of the 2D silhouette in a projected-area calculation. cadmetrics reports it both on the projection plane (``centroid_u``, ``centroid_v``) and in 3D model coordinates (``centroid_x``, ``centroid_y``, ``centroid_z``). See :ref:`Result Columns <results-projected-area>`."
+msgstr "投影面積の計算で得られる 2D シルエット（輪郭）の幾何学的中心。cadmetrics は投影面上の座標（``centroid_u``、``centroid_v``）と 3D モデル座標（``centroid_x``、``centroid_y``、``centroid_z``）の両方を出力します。詳しくは\\ :ref:`結果の列 <results-projected-area>`\\ を参照してください。"
+
+msgid "Component (STEP)"
+msgstr "コンポーネント（component, STEP）"
+
+msgid "An individual solid body inside a STEP file (or across several STEP files loaded together). Components are numbered from 1 and can be included, excluded, or subtracted. See :ref:`STEP components <concepts-step-components>`."
+msgstr "1 つの STEP ファイル内（またはまとめて読み込んだ複数の STEP ファイル全体）に含まれる個々のソリッドボディ。コンポーネントは 1 から番号が振られ、含める・除外する・差し引くといった操作ができます。詳しくは :ref:`STEP コンポーネント <concepts-step-components>`\\ を参照してください。"
+
+msgid "Cross section"
+msgstr "断面（cross section）"
+
+msgid "A slice cut through the model by a plane along the flow, whose area is projected onto the plane normal to the flow. A series of cross sections from nose to tail gives the area distribution used by the area rule. See :doc:`Cross Sections and the Area Rule <sections>`."
+msgstr "流れに沿った切断面でモデルを切った切り口。面積は流れに垂直な面へ投影して求めます。機首から後端まで並べた一連の断面から、エリアルールで使う断面積分布が得られます。詳しくは\\ :doc:`断面とエリアルール <sections>`\\ を参照してください。"
+
+msgid "Deflection (mesh deflection)"
+msgstr "メッシュ偏差（deflection / mesh deflection）"
+
+msgid "The largest gap allowed between a true curved STEP surface and the flat triangles of the generated mesh, in the output unit. Smaller values give a finer mesh and more accurate projected area. See :ref:`Mesh settings <accuracy-mesh-settings>`."
+msgstr "STEP の正確な曲面と、生成された三角形メッシュの平面との間で許容する最大のずれ（出力単位）。値を小さくするほどメッシュが細かくなり、投影面積の精度が上がります。詳しくは\\ :ref:`メッシュ設定 <accuracy-mesh-settings>`\\ を参照してください。"
+
+msgid "Input unit"
+msgstr "入力単位（input unit）"
+
+msgid "The length unit used to interpret the coordinates in the input file (``auto``, ``m``, ``mm``, ``cm``, ``in``, or ``ft``). With ``auto``, STEP files use their stored unit and STL files are read as meters. See :ref:`Units <concepts-units>`."
+msgstr "入力ファイル内の座標を解釈するときに使う長さの単位（``auto``、``m``、``mm``、``cm``、``in``、``ft``）。``auto`` の場合、STEP ファイルは内部に保存された単位を使い、STL ファイルはメートルとして読み込みます。詳しくは\\ :ref:`単位 <concepts-units>`\\ を参照してください。"
+
+msgid "Mach plane"
+msgstr "マッハ面（Mach plane）"
+
+msgid "A cutting plane tilted back at the Mach angle μ = asin(1/M) relative to the flow, used for cross-sectional area distributions above Mach 1. See :ref:`Cross Sections and the Area Rule <sections-what-is-calculated>`."
+msgstr "流れに対してマッハ角 μ = asin(1/M) だけ後方に傾いた切断面。マッハ 1 を超えるときの断面積分布の計算に使います。詳しくは\\ :ref:`断面とエリアルール <sections-what-is-calculated>`\\ を参照してください。"
+
+msgid "Mesh"
+msgstr "メッシュ（mesh）"
+
+msgid "A surface made of flat triangles, either loaded directly from an STL file or generated from a STEP file by tessellation. Projected area and cross sections are always calculated from a mesh. See :doc:`Accuracy and Mesh Settings <accuracy>`."
+msgstr "平面の三角形で構成された表面形状。STL ファイルから直接読み込むか、STEP ファイルをテッセレーション（三角形メッシュへの分割）して生成します。投影面積と断面は常にメッシュから計算されます。詳しくは\\ :doc:`精度とメッシュ設定 <accuracy>`\\ を参照してください。"
+
+msgid "Newly exposed surface"
+msgstr "新しく露出した面（newly exposed surface）"
+
+msgid "New faces created where material was cut away in STEP subtract mode. They are excluded from ``surface_area`` and ``base_area``, reported separately as ``newly_exposed_surface_area``, and highlighted in orange in the GUI. See :ref:`STEP components <concepts-step-components>`."
+msgstr "STEP の差し引きモードで材料を削り取った箇所に新しく生じる面。``surface_area`` と ``base_area`` からは除外され、``newly_exposed_surface_area`` として別個に出力されます。GUI ではオレンジ色で強調表示されます。詳しくは :ref:`STEP コンポーネント <concepts-step-components>`\\ を参照してください。"
+
+msgid "Output unit"
+msgstr "出力単位（output unit）"
+
+msgid "The length unit used for all reported lengths (``m``, ``mm``, ``cm``, ``in``, or ``ft``; default ``m``). Areas use the square of the output unit and volumes use its cube. See :ref:`Units <concepts-units>`."
+msgstr "すべての長さの出力に使う単位（``m``、``mm``、``cm``、``in``、``ft``。既定は ``m``）。面積には出力単位の 2 乗、体積には 3 乗が使われます。詳しくは\\ :ref:`単位 <concepts-units>`\\ を参照してください。"
+
+msgid "Pitch"
+msgstr "ピッチ（pitch）"
+
+msgid "In ``roll-pitch`` attitude mode, the angle in degrees that the projection direction tilts away from +X. See :ref:`Roll and Pitch <attitude-roll-and-pitch>`."
+msgstr "``roll-pitch`` 姿勢モードで、投影方向が +X からどれだけ傾くかを表す角度（度単位）。詳しくは\\ :ref:`ロールとピッチ <attitude-roll-and-pitch>`\\ を参照してください。"
+
+msgid "Projected area"
+msgstr "投影面積（projected area）"
+
+msgid "The area of the model's 2D silhouette when viewed along the projection direction. Parts that overlap in the view are counted only once. See :ref:`What cadmetrics measures <concepts-what-cadmetrics-measures>`."
+msgstr "投影方向に沿ってモデルを見たときの 2D シルエットの面積。視線方向で重なって見える部品は 1 回だけ数えられます。詳しくは\\ :ref:`cadmetrics が計測する値 <concepts-what-cadmetrics-measures>`\\ を参照してください。"
+
+msgid "Projection direction"
+msgstr "投影方向（projection direction）"
+
+msgid "The unit vector ``d = (d_x, d_y, d_z)`` along which the model is viewed to compute its silhouette and projected area. At zero angles it points along +X (looking from the front). See :doc:`Attitude Angles <attitude>`."
+msgstr "シルエットと投影面積を求めるためにモデルを見る方向の単位ベクトル ``d = (d_x, d_y, d_z)``。角度が 0 のときは +X 方向（前方から後方を見る向き）を指します。詳しくは\\ :doc:`姿勢角 <attitude>`\\ を参照してください。"
+
+msgid "Roll"
+msgstr "ロール（roll）"
+
+msgid "In ``roll-pitch`` attitude mode, the angle in degrees around the X axis that sets which way the pitch tilts (positive roll turns from +Z toward −Y). See :ref:`Roll and Pitch <attitude-roll-and-pitch>`."
+msgstr "``roll-pitch`` 姿勢モードで、ピッチがどの向きに傾くかを決める X 軸周りの角度（度単位）。正のロールは +Z から −Y へ向かう回転です。詳しくは\\ :ref:`ロールとピッチ <attitude-roll-and-pitch>`\\ を参照してください。"
+
+msgid "Roll angle θ (sections)"
+msgstr "ロール角 θ（roll angle θ, sections）"
+
+msgid "In supersonic cross-section calculations (above Mach 1), the angle around the flow direction setting which side the Mach plane leans toward (``0°`` leans toward +Y, ``90°`` toward +Z). Wave drag is averaged over all roll angles. See :ref:`Roll angles above Mach 1 <sections-roll-angles-above-mach-1>`."
+msgstr "超音速の断面計算（マッハ 1 超）で、マッハ面がどの方向に傾くかを決める流れの周りの角度（``0°`` は +Y 方向、``90°`` は +Z 方向に傾きます）。造波抵抗はすべてのロール角 θ で平均されます。詳しくは\\ :ref:`マッハ 1 超でのロール角 <sections-roll-angles-above-mach-1>`\\ を参照してください。"
+
+msgid "Sears-Haack body"
+msgstr "Sears-Haack 体（Sears-Haack body）"
+
+msgid "The theoretical slender body with the lowest zero-lift wave drag for a given length and volume when both ends have zero area. cadmetrics plots it as a dashed reference curve alongside your model's section area. See :ref:`Area Rule Background <area-rule-background-sears-haack-end-conditions>`."
+msgstr "与えられた長さと体積を持ち、両端の面積がゼロという条件でゼロ揚力造波抵抗が最小になる理論上の細長物体。cadmetrics では、モデルの断面積と並べて破線の参照曲線として表示します。詳しくは\\ :ref:`エリアルールの背景 <area-rule-background-sears-haack-end-conditions>`\\ を参照してください。"
+
+msgid "STEP"
+msgstr "STEP 形式（STEP）"
+
+msgid "A standard CAD exchange format (``.step``, ``.stp``) that stores exact 3D geometry (B-Rep) and a length unit. Requires ``cadmetrics[step]``. See :ref:`STEP and STL files <concepts-step-and-stl-files>`."
+msgstr "正確な 3D 形状データ（B-Rep）と長さの単位を保存する標準の CAD 交換形式（``.step``、``.stp``）。利用には ``cadmetrics[step]`` が必要です。詳しくは :ref:`STEP ファイルと STL ファイル <concepts-step-and-stl-files>`\\ を参照してください。"
+
+msgid "STL"
+msgstr "STL 形式（STL）"
+
+msgid "A 3D mesh format (``.stl``, ASCII or binary) that stores a model as flat triangles without a length unit. Supported by the base ``cadmetrics`` install. See :ref:`STEP and STL files <concepts-step-and-stl-files>`."
+msgstr "モデルを平面の三角形の集まりとして保存する 3D メッシュ形式（``.stl``、ASCII またはバイナリ）。長さの単位は保存されません。基本の ``cadmetrics`` インストールだけで利用できます。詳しくは :ref:`STEP ファイルと STL ファイル <concepts-step-and-stl-files>`\\ を参照してください。"
+
+msgid "Subtract mode"
+msgstr "差し引きモード（subtract mode）"
+
+msgid "A STEP component mode (``subtract``, GUI ``Subtract unchecked``) that cuts unselected components away from the selected components instead of simply leaving them out. See :ref:`STEP components <concepts-step-components>`."
+msgstr "選択外のコンポーネントを単に除外するのではなく、選択したコンポーネントから切り取る STEP コンポーネントモード（``subtract``、GUI では ``Subtract unchecked``）。詳しくは :ref:`STEP コンポーネント <concepts-step-components>`\\ を参照してください。"
+
+msgid "Sweep"
+msgstr "スイープ（sweep）"
+
+msgid "A calculation that evaluates projected area for every combination of two angle ranges (for example, alpha and beta) in one run, up to 10,000 combinations. See :ref:`Using the CLI <cli-sweep>` and :ref:`Using the GUI <gui-set-the-attitude>`."
+msgstr "2 つの角度範囲（迎角と横滑り角など）のすべての組み合わせについて、1 回の実行で投影面積を計算する処理。最大 10,000 件の組み合わせを計算できます。詳しくは :ref:`CLI の使い方 <cli-sweep>`\\ および :ref:`GUI の使い方 <gui-set-the-attitude>`\\ を参照してください。"
+
+msgid "Tessellation"
+msgstr "テッセレーション / 三角形メッシュへの分割（tessellation）"
+
+msgid "The process of converting exact curved CAD surfaces from a STEP file into a triangle mesh for projected-area, cross-section, and 3D display calculations. Controlled by mesh deflection and angular deflection. See :ref:`Accuracy and Mesh Settings <accuracy-why-projected-area-depends-on-the-mesh>`."
+msgstr "投影面積、断面、3D ビュー表示の計算のために、STEP ファイルの正確な曲面を三角形メッシュへ変換する処理。メッシュ偏差と角度偏差で細かさを制御します。詳しくは\\ :ref:`精度とメッシュ設定 <accuracy-why-projected-area-depends-on-the-mesh>`\\ を参照してください。"
+
+msgid "Watertight"
+msgstr "閉じた形状（watertight）"
+
+msgid "A closed mesh or solid with no holes, gaps, or mismatched edges, so it encloses a well-defined volume. Non-watertight models cannot report ``volume``. See :ref:`Troubleshooting <troubleshooting-volume-surface-area-and-mesh>`."
+msgstr "穴や隙間、辺の不一致がなく、明確な体積を囲んでいるメッシュまたはソリッド。閉じた形状でないモデルでは ``volume`` を出力できません。詳しくは\\ :ref:`トラブルシューティング <troubleshooting-volume-surface-area-and-mesh>`\\ を参照してください。"
+
+msgid "Wave drag D/q"
+msgstr "造波抵抗 D/q（wave drag D/q）"
+
+msgid "The estimated zero-lift wave drag divided by dynamic pressure, reported in the square of the output unit (area). Divide D/q by a reference area to obtain a wave-drag coefficient. See :ref:`Cross Sections and the Area Rule <sections-reading-the-results>`."
+msgstr "推定されたゼロ揚力造波抵抗を動圧で割った値。出力単位の 2 乗（面積）で表されます。D/q を代表面積で割ると造波抵抗係数が得られます。詳しくは\\ :ref:`断面とエリアルール <sections-reading-the-results>`\\ を参照してください。"
