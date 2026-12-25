@@ -21,7 +21,7 @@
 
 cadmetrics には Python 3.12〜3.14 が必要です。macOS で GUI を使うには、macOS 14.4 以降も必要です。
 
-cadmetrics は PyPI ではなく GitHub で配布しています。[Releases](../../releases) から最新版の `.whl` ファイルをダウンロードし、保存したフォルダで次のコマンドを実行してください。`X.Y.Z` はファイル名のバージョンに置き換えます。
+cadmetrics は `.whl` ファイルからインストールします。ファイルを保存したフォルダで次のコマンドを実行してください。`X.Y.Z` はファイル名のバージョンに置き換えます。
 
 ```bash
 pip install "./cadmetrics-X.Y.Z-py3-none-any.whl[step,gui]"
@@ -36,7 +36,7 @@ pip install "./cadmetrics-X.Y.Z-py3-none-any.whl[step,gui]"
 | `[gui]` | GUI を追加 |
 | `[all]` | すべて（`[step,gui]` と同じ） |
 
-更新するときは、新しい `.whl` ファイルをダウンロードして同じコマンドを実行します。
+更新するときは、新しい `.whl` ファイルで同じコマンドを実行します。
 
 ## クイックスタート
 

@@ -20,14 +20,8 @@ msgstr "インストール"
 msgid "cadmetrics needs Python 3.12 to 3.14. On macOS, the GUI also needs macOS 14.4 or newer."
 msgstr "cadmetrics には Python 3.12〜3.14 が必要です。macOS で GUI を使うには、macOS 14.4 以降も必要です。"
 
-msgid "cadmetrics is distributed on GitHub, not on PyPI:"
-msgstr "cadmetrics は PyPI ではなく GitHub で配布しています。"
-
-msgid "Open the Releases page of the cadmetrics repository on GitHub and download the ``.whl`` file of the latest version."
-msgstr "GitHub にある cadmetrics リポジトリの Releases ページを開き、最新版の ``.whl`` ファイルをダウンロードします。"
-
-msgid "In the folder that contains the file, install it with STEP and GUI support. Replace ``X.Y.Z`` with the version in the file name:"
-msgstr "保存したフォルダで次のコマンドを実行し、STEP 対応と GUI を含めてインストールします。``X.Y.Z`` はファイル名のバージョンに置き換えます。"
+msgid "cadmetrics is installed from a ``.whl`` file. In the folder that contains the file, install it with STEP and GUI support. Replace ``X.Y.Z`` with the version in the file name:"
+msgstr "cadmetrics は ``.whl`` ファイルからインストールします。ファイルを保存したフォルダで次のコマンドを実行し、STEP 対応と GUI を含めてインストールします。``X.Y.Z`` はファイル名のバージョンに置き換えます。"
 
 msgid "If you need less, change the part in square brackets:"
 msgstr "必要な機能だけを入れる場合は、角括弧の部分を変えます。"
@@ -62,8 +56,8 @@ msgstr "``[all]``"
 msgid "everything, same as ``[step,gui]``"
 msgstr "すべて（``[step,gui]`` と同じ）"
 
-msgid "To update, download the new ``.whl`` file and run the same command."
-msgstr "更新するときは、新しい ``.whl`` ファイルをダウンロードして同じコマンドを実行します。"
+msgid "To update, run the same command with the new ``.whl`` file."
+msgstr "更新するときは、新しい ``.whl`` ファイルで同じコマンドを実行します。"
 
 msgid "Expected results for ``satellite``"
 msgstr "``satellite`` の期待される結果"

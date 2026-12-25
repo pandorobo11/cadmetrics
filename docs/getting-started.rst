@@ -11,16 +11,12 @@ Install
 
 cadmetrics needs Python 3.12 to 3.14. On macOS, the GUI also needs macOS 14.4 or newer.
 
-cadmetrics is distributed on GitHub, not on PyPI:
+cadmetrics is installed from a ``.whl`` file. In the folder that contains the file, install it with
+STEP and GUI support. Replace ``X.Y.Z`` with the version in the file name:
 
-1. Open the Releases page of the cadmetrics repository on GitHub and download the ``.whl`` file of the
-   latest version.
-2. In the folder that contains the file, install it with STEP and GUI support. Replace ``X.Y.Z`` with
-   the version in the file name:
+.. code-block:: bash
 
-   .. code-block:: bash
-
-      pip install "./cadmetrics-X.Y.Z-py3-none-any.whl[step,gui]"
+   pip install "./cadmetrics-X.Y.Z-py3-none-any.whl[step,gui]"
 
 If you need less, change the part in square brackets:
 
@@ -38,7 +34,7 @@ If you need less, change the part in square brackets:
    * - ``[all]``
      - everything, same as ``[step,gui]``
 
-To update, download the new ``.whl`` file and run the same command.
+To update, run the same command with the new ``.whl`` file.
 
 Expected results for ``satellite``
 ----------------------------------
