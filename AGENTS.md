@@ -19,7 +19,7 @@ uv sync --extra step --extra gui
 uv run ruff format --check .
 uv run ruff check .
 uv run mypy
-uv run pytest
+uv run pytest -n auto
 ```
 
 ## GUI App Launch

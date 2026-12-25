@@ -20,7 +20,7 @@ uv sync --extra step --extra gui
 uv run ruff format --check .
 uv run ruff check .
 uv run mypy
-uv run pytest
+uv run pytest -n auto
 ```
 
 Run the GUI from the checkout with `uv run cadmetrics-gui`.

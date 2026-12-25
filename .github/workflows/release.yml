@@ -25,7 +25,7 @@ jobs:
         run: uv python install 3.12
 
       - name: Install Qt runtime libraries
-        run: sudo apt-get update && sudo apt-get install --yes libegl1
+        uses: ./.github/actions/qt-runtime
 
       - name: Install dependencies
         run: uv sync --locked --extra step --extra gui --group dev
@@ -47,7 +47,7 @@ jobs:
       - name: Test
         env:
           QT_QPA_PLATFORM: offscreen
-        run: uv run --no-sync pytest
+        run: uv run --no-sync pytest -n auto
 
       - name: Build package
         run: uv build

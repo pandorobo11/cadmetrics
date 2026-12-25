@@ -1,0 +1,18 @@
+name: Install Qt runtime libraries
+description: Install the system library Qt needs on Linux runners, retrying transient mirror failures.
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        # A partial `apt-get update` can succeed without the Ubuntu package lists, so retry
+        # the update and the install together.
+        for attempt in 1 2 3; do
+          if sudo apt-get update && sudo apt-get install --yes libegl1; then
+            exit 0
+          fi
+          echo "::warning::Installing libegl1 failed (attempt ${attempt})"
+          sleep $((attempt * 5))
+        done
+        exit 1

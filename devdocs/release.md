@@ -38,7 +38,7 @@ Before tagging a release:
 3. Run `uv run ruff format --check .`.
 4. Run `uv run ruff check .`.
 5. Run `uv run mypy`.
-6. Run `uv run pytest`.
+6. Run `uv run pytest -n auto`.
 7. Commit the version bump and changes.
 8. Create and push a matching tag, for example:
 
