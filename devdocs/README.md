@@ -9,7 +9,7 @@ These pages are for people working on cadmetrics itself. User documentation live
   checks, tessellation, and benchmarks
 - [Fusion 360 Validation](fusion_validation.md): manual comparison records
 - [macOS Development App](macos_app.md): building `dist/Cadmetrics.app`, moving a checkout, and
-  macOS-specific workarounds
+  the PySide6 version macOS needs
 - [Documentation](documentation.md): how user docs and the bundled site are organized and built
 - [Release Process](release.md): versioning, release steps, CI, and compatibility checks
 

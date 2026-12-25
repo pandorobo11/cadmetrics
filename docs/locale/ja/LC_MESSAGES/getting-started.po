@@ -20,6 +20,9 @@ msgstr "インストール"
 msgid "Install cadmetrics with STEP and GUI support (Python 3.12 to 3.14):"
 msgstr "STEP 対応と GUI を含めて cadmetrics をインストールします（Python 3.12〜3.14）。"
 
+msgid "On macOS, the GUI needs macOS 14.4 or newer."
+msgstr "macOS で GUI を使うには、macOS 14.4 以降が必要です。"
+
 msgid "If you need less:"
 msgstr "必要な機能だけを入れる場合は次のコマンドを使います。"
 

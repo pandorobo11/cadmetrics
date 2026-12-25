@@ -13,6 +13,8 @@ Install cadmetrics with STEP and GUI support (Python 3.12 to 3.14):
 
    pip install "cadmetrics[step,gui]"
 
+On macOS, the GUI needs macOS 14.4 or newer.
+
 If you need less:
 
 .. list-table::

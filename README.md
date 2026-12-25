@@ -24,7 +24,7 @@ the same results.
 
 ## Install
 
-cadmetrics needs Python 3.12 to 3.14.
+cadmetrics needs Python 3.12 to 3.14. On macOS, the GUI also needs macOS 14.4 or newer.
 
 ```bash
 pip install "cadmetrics[step,gui]"

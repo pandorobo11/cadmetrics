@@ -17,7 +17,7 @@ from cadmetrics.gui.results_model import (
     ResultsTableModel,
     rows_to_tsv,
 )
-from cadmetrics.gui.table_copy import TableCopyActions, configure_row_selection, full_precision
+from cadmetrics.gui.table_copy import RowTableView, TableCopyActions, full_precision
 from cadmetrics.types import MeasurementRow
 
 DEFAULT_COLUMN_WIDTH = 130
@@ -144,7 +144,7 @@ class ResultsPanel(QtWidgets.QWidget):
         self.chart = ResultsChart()
         self.chart.row_clicked.connect(self.select_source_row)
         self._fill_x_axis_choices()
-        self.table = QtWidgets.QTableView()
+        self.table = RowTableView()
         self.table.setProperty("stale", False)
         self._table_model = ResultsTableModel(self.table)
         self._sort_model = ResultsSortProxyModel(self.table)
@@ -173,7 +173,6 @@ class ResultsPanel(QtWidgets.QWidget):
         header.setSortIndicatorShown(True)
         self._apply_column_order()
         self.table.setAlternatingRowColors(True)
-        self._cocoa_cell_selection = configure_row_selection(self.table)
         self.table.verticalHeader().setVisible(False)
         self.table.verticalHeader().setDefaultSectionSize(24)
         self.table.selectionModel().currentRowChanged.connect(self._emit_selected_row)
@@ -294,11 +293,9 @@ class ResultsPanel(QtWidgets.QWidget):
                 for visual in range(header.count())
                 if not header.isSectionHidden(header.logicalIndex(visual))
             )
-            proxy_index = self._sort_model.mapFromSource(self._table_model.index(row, column))
-            if self._cocoa_cell_selection:
-                self.table.setCurrentIndex(proxy_index)
-            else:
-                self.table.selectRow(proxy_index.row())
+            self.table.setCurrentIndex(
+                self._sort_model.mapFromSource(self._table_model.index(row, column))
+            )
 
     def set_busy(self, busy: bool, *, title: str = "Calculating…") -> None:
         self._busy = busy
