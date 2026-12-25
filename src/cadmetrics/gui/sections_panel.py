@@ -825,7 +825,7 @@ class SectionsPanel(QtWidgets.QWidget):
         self.table.setSortingEnabled(True)
         header.setSortIndicatorShown(True)
         self.table.setAlternatingRowColors(True)
-        self._cocoa_cell_selection = configure_row_selection(self.table)
+        configure_row_selection(self.table)
         self.table.verticalHeader().setVisible(False)
         self.table.verticalHeader().setDefaultSectionSize(24)
         for column, key in enumerate(SECTION_DISPLAY_FIELDS):
@@ -915,14 +915,8 @@ class SectionsPanel(QtWidgets.QWidget):
     def select_row(self, index: int) -> None:
         """Select a section by its station order, whatever the table's sort."""
         if 0 <= index < len(self._rows):
-            column = next(
-                c for c in range(len(SECTION_DISPLAY_FIELDS)) if not self.table.isColumnHidden(c)
-            )
-            proxy_index = self._sort_model.mapFromSource(self._table_model.index(index, column))
-            if self._cocoa_cell_selection:
-                self.table.setCurrentIndex(proxy_index)
-            else:
-                self.table.selectRow(proxy_index.row())
+            proxy_index = self._sort_model.mapFromSource(self._table_model.index(index, 0))
+            self.table.selectRow(proxy_index.row())
 
     def _source_row(self, index: QtCore.QModelIndex | QtCore.QPersistentModelIndex) -> int | None:
         if not index.isValid():

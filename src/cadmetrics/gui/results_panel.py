@@ -173,7 +173,7 @@ class ResultsPanel(QtWidgets.QWidget):
         header.setSortIndicatorShown(True)
         self._apply_column_order()
         self.table.setAlternatingRowColors(True)
-        self._cocoa_cell_selection = configure_row_selection(self.table)
+        configure_row_selection(self.table)
         self.table.verticalHeader().setVisible(False)
         self.table.verticalHeader().setDefaultSectionSize(24)
         self.table.selectionModel().currentRowChanged.connect(self._emit_selected_row)
@@ -287,18 +287,8 @@ class ResultsPanel(QtWidgets.QWidget):
     def select_source_row(self, row: int) -> None:
         """Select a row by its calculation order, whatever the table's sort."""
         if 0 <= row < len(self._rows):
-            # The first column on screen: the file column is hidden.
-            header = self.table.horizontalHeader()
-            column = next(
-                header.logicalIndex(visual)
-                for visual in range(header.count())
-                if not header.isSectionHidden(header.logicalIndex(visual))
-            )
-            proxy_index = self._sort_model.mapFromSource(self._table_model.index(row, column))
-            if self._cocoa_cell_selection:
-                self.table.setCurrentIndex(proxy_index)
-            else:
-                self.table.selectRow(proxy_index.row())
+            proxy_index = self._sort_model.mapFromSource(self._table_model.index(row, 0))
+            self.table.selectRow(proxy_index.row())
 
     def set_busy(self, busy: bool, *, title: str = "Calculating…") -> None:
         self._busy = busy

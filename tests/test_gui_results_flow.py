@@ -14,7 +14,6 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 import cadmetrics.gui.calculation_controller as calculation_controller
 import cadmetrics.gui.pyside_app as pyside_app
-import cadmetrics.gui.table_copy as table_copy
 from cadmetrics.gui.calculation_controller import CalculationController
 from cadmetrics.gui.gui_types import OperationState
 from cadmetrics.gui.jobs import CalculationRequest
@@ -532,9 +531,7 @@ def test_headers_include_units_from_output_unit() -> None:
     assert header_label("x_min", unit) == f"X min ({suffix})"
 
 
-@pytest.mark.parametrize("platform", ["darwin", "linux"])
-def test_sorting_keeps_selection_mapped_to_source_rows(qtbot, monkeypatch, platform) -> None:
-    monkeypatch.setattr(table_copy.sys, "platform", platform)
+def test_sorting_keeps_selection_mapped_to_source_rows(qtbot) -> None:
     panel = ResultsPanel()
     qtbot.addWidget(panel)
     rows = [
@@ -560,8 +557,7 @@ def test_sorting_keeps_selection_mapped_to_source_rows(qtbot, monkeypatch, platf
     assert panel.table.currentIndex().row() == 1
     panel.table.setCurrentIndex(view_model.index(0, 0))
     assert selected[-1] is rows[1]
-    expected = 1 if platform == "darwin" else len(DISPLAY_FIELDS)
-    assert len(panel.table.selectionModel().selectedIndexes()) == expected
+    assert len(panel.table.selectionModel().selectedIndexes()) == len(DISPLAY_FIELDS)
 
     panel.table.sortByColumn(DISPLAY_FIELDS.index("volume"), QtCore.Qt.SortOrder.AscendingOrder)
     assert view_model.index(0, alpha).data() == "10"
