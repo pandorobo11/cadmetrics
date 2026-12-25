@@ -174,7 +174,7 @@ msgid "``Unit vector`` calculates exactly one direction. The vector does not nee
 msgstr "``Unit vector`` は指定した 1 方向だけを計算します。ベクトルの長さは 1 である必要はありませんが、(0, 0, 0) は指定できません。"
 
 msgid "See :doc:`Attitude Angles <attitude>` for what each angle means."
-msgstr "各角度の定義は\\ :doc:`姿勢の角度 <attitude>`\\ を参照してください。"
+msgstr "各角度の定義は\\ :doc:`姿勢角 <attitude>`\\ を参照してください。"
 
 msgid "Run and cancel"
 msgstr "実行と中止"

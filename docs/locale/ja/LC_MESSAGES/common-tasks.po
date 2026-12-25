@@ -75,7 +75,7 @@ msgid "Compare two versions of a design fairly"
 msgstr "2 つの設計案を公平に比較する"
 
 msgid "Keep the mesh settings, units, axis map, and attitude grid identical between runs so differences come from the geometry and not from the mesh. For STEP models, ``auto`` and ``auto-precise`` scale with the model's bounding box; if the overall size changed noticeably between versions, pass a fixed numeric mesh deflection and angular deflection instead."
-msgstr "結果の差がメッシュではなく形状の違いによるものになるよう、メッシュ設定、単位、軸の対応付け、姿勢の角度条件を揃えて実行します。STEP モデルでは ``auto`` と ``auto-precise`` はモデルのバウンディングボックスに応じてスケールされるため、設計案の間で全体の大きさが大きく変わった場合は、メッシュ偏差（mesh deflection）と角度偏差（angular deflection）を固定の数値で指定してください。"
+msgstr "結果の差がメッシュではなく形状の違いによるものになるよう、メッシュ設定、単位、軸の対応付け、姿勢角の条件を揃えて実行します。STEP モデルでは ``auto`` と ``auto-precise`` はモデルのバウンディングボックスに応じてスケールされるため、設計案の間で全体の大きさが大きく変わった場合は、メッシュ偏差（mesh deflection）と角度偏差（angular deflection）を固定の数値で指定してください。"
 
 msgid "**GUI**: Use the same ``Output unit``, ``Axis map``, and ``Mesh quality`` (or uncheck ``Auto`` on ``Mesh deflection`` and ``Angular deflection`` to fix both numbers)."
 msgstr "**GUI**: 同じ ``Output unit``、``Axis map``、``Mesh quality`` を使います（数値を固定する場合は ``Mesh deflection`` と ``Angular deflection`` の ``Auto`` のチェックを外します）。"

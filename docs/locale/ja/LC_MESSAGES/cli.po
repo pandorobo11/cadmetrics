@@ -123,7 +123,7 @@ msgid "You can leave out ``--attitude``: ``--direction`` selects ``vector``, ``-
 msgstr "``--attitude`` は省略できます。``--direction`` を指定すれば ``vector``、``--pitch`` を指定すれば ``roll-pitch``、それ以外の場合は ``alpha-beta`` が自動で選ばれます。"
 
 msgid "See :doc:`Attitude Angles <attitude>` for what each angle means."
-msgstr "各角度の定義は\\ :doc:`姿勢の角度 <attitude>`\\ を参照してください。"
+msgstr "各角度の定義は\\ :doc:`姿勢角 <attitude>`\\ を参照してください。"
 
 msgid "sweep"
 msgstr "sweep"

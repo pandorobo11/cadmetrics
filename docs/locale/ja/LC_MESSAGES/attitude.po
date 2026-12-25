@@ -9,7 +9,7 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 
 msgid "Attitude Angles"
-msgstr "姿勢の角度"
+msgstr "姿勢角"
 
 msgid "This page defines the angles cadmetrics uses to describe the projection direction: the direction you look along when measuring projected area."
 msgstr "このページでは、投影面積を計測するときの投影方向（モデルを見る方向）を表すために cadmetrics が使う角度を定義します。"

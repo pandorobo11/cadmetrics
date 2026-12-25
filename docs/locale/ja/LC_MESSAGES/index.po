@@ -21,7 +21,7 @@ msgid "cadmetrics"
 msgstr "cadmetrics"
 
 msgid "``cadmetrics`` measures CAD models for aerodynamic and drag-area work. Give it an STL or STEP file and it calculates the model's volume, surface area, base area, and projected area from any direction, including sweeps over ranges of angles."
-msgstr "``cadmetrics`` は、空力や抗力面積の検討に向けて CAD モデルを計測するためのツールです。STL ファイルまたは STEP ファイルを読み込むと、モデルの体積、表面積、ベース面積（後端の平らな面の面積）、および任意の方向からの投影面積を計算します。角度の範囲を指定したスイープにも対応しています。"
+msgstr "``cadmetrics`` は、空力や抗力の検討に向けて CAD モデルを計測するためのツールです。STL ファイルまたは STEP ファイルを読み込むと、モデルの体積、表面積、ベース面積（後端の平らな面の面積）、および任意の方向からの投影面積を計算します。角度の範囲を指定したスイープにも対応しています。"
 
 msgid "You can use it three ways: a desktop GUI, a command-line tool, and a Python library. All three give the same results."
 msgstr "デスクトップ GUI、コマンドラインツール（CLI）、Python ライブラリの 3 通りの使い方ができ、どれを使っても同じ結果が得られます。"
@@ -105,7 +105,7 @@ msgid "Reference:"
 msgstr "リファレンス:"
 
 msgid ":doc:`Attitude Angles <attitude>`"
-msgstr ":doc:`姿勢の角度 <attitude>`"
+msgstr ":doc:`姿勢角 <attitude>`"
 
 msgid ":doc:`Result Columns <results>`"
 msgstr ":doc:`結果の列 <results>`"

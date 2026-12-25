@@ -90,7 +90,7 @@ msgid "separate section results"
 msgstr "断面用の別テーブル"
 
 msgid "Projected area is the outline area only. Where parts of the model overlap in the view, that area is counted once, which is what you want for drag-area screening."
-msgstr "投影面積は外形の輪郭面積のみを測ります。視線上でモデルの部品同士が重なる部分は 1 回だけ計上されるため、抗力面積のおおまかな検討に適しています。"
+msgstr "投影面積は外形の輪郭面積のみを測ります。視線上でモデルの部品同士が重なる部分は 1 回だけ計上されるため、抗力をおおまかに見積もるときに適しています。"
 
 msgid "Area values use the square of the output unit (for example m²) and volume uses its cube (m³). See :doc:`Result Columns <results>` for every column."
 msgstr "面積は出力単位の 2 乗（例: m²）、体積は 3 乗（例: m³）で表されます。すべての列の定義は\\ :doc:`結果の列 <results>`\\ を参照してください。"
@@ -150,7 +150,7 @@ msgid "In the GUI and with the CLI ``sweep`` command you can give a range of ang
 msgstr "GUI や CLI の ``sweep`` コマンドでは、角度の範囲を指定できます。たとえば alpha を 0〜90°、beta を −10〜10° と指定すると、cadmetrics はすべての組み合わせを計算します。1 回の計算で指定できる組み合わせの上限は 10,000 件です。"
 
 msgid "See :doc:`Attitude Angles <attitude>` for the exact definitions and formulas."
-msgstr "正確な定義と計算式は\\ :doc:`姿勢の角度 <attitude>`\\ を参照してください。"
+msgstr "正確な定義と計算式は\\ :doc:`姿勢角 <attitude>`\\ を参照してください。"
 
 msgid "Units"
 msgstr "単位"

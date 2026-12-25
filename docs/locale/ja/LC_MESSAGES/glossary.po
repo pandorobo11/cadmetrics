@@ -18,7 +18,7 @@ msgid "Alpha (angle of attack)"
 msgstr "迎角（alpha / angle of attack）"
 
 msgid "The pitch-like aerodynamic angle between the flow (or viewing direction) and the model's X axis in the XZ plane, in degrees. Positive alpha looks from below the model toward the top. See :ref:`Attitude Angles <attitude-alpha-and-beta>`."
-msgstr "XZ 平面内で、流れ（または視線方向）とモデルの X 軸とがなすピッチ方向の空力角度（度単位）。正の迎角（alpha）は、モデルの下側から上側へ向かって見る方向を表します。詳しくは\\ :ref:`姿勢の角度 <attitude-alpha-and-beta>`\\ を参照してください。"
+msgstr "XZ 平面内で、流れ（または視線方向）とモデルの X 軸とがなすピッチ方向の空力角度（度単位）。正の迎角（alpha）は、モデルの下側から上側へ向かって見る方向を表します。詳しくは\\ :ref:`姿勢角 <attitude-alpha-and-beta>`\\ を参照してください。"
 
 msgid "Angular deflection"
 msgstr "角度偏差（angular deflection）"
@@ -36,7 +36,7 @@ msgid "Attitude"
 msgstr "姿勢（attitude）"
 
 msgid "The direction you look along when measuring projected area, given as ``alpha-beta``, ``roll-pitch``, or a ``vector``. Attitude describes the viewing or flow direction, not a rotation of the model. See :doc:`Attitude Angles <attitude>`."
-msgstr "投影面積を計測するときにモデルを見る方向。``alpha-beta``、``roll-pitch``、または ``vector`` で指定します。姿勢はモデルの回転ではなく、視線または流れの方向を表します。詳しくは\\ :doc:`姿勢の角度 <attitude>`\\ を参照してください。"
+msgstr "投影面積を計測するときにモデルを見る方向。``alpha-beta``、``roll-pitch``、または ``vector`` で指定します。姿勢はモデルの回転ではなく、視線または流れの方向を表します。詳しくは\\ :doc:`姿勢角 <attitude>`\\ を参照してください。"
 
 msgid "Axis map"
 msgstr "軸の対応付け（axis map）"
@@ -60,7 +60,7 @@ msgid "Beta (sideslip)"
 msgstr "横滑り角（beta / sideslip）"
 
 msgid "The sideways aerodynamic angle between the flow (or viewing direction) and the model's XZ plane, in degrees. Positive beta looks from the right side (+Y) toward the left (−Y). See :ref:`Attitude Angles <attitude-alpha-and-beta>`."
-msgstr "流れ（または視線方向）とモデルの XZ 平面とがなす左右方向の空力角度（度単位）。正の横滑り角（beta）は、右側（+Y）から左側（−Y）へ向かって見る方向を表します。詳しくは\\ :ref:`姿勢の角度 <attitude-alpha-and-beta>`\\ を参照してください。"
+msgstr "流れ（または視線方向）とモデルの XZ 平面とがなす左右方向の空力角度（度単位）。正の横滑り角（beta）は、右側（+Y）から左側（−Y）へ向かって見る方向を表します。詳しくは\\ :ref:`姿勢角 <attitude-alpha-and-beta>`\\ を参照してください。"
 
 msgid "Boolean union"
 msgstr "ブーリアン和 / 結合（boolean union）"
@@ -150,7 +150,7 @@ msgid "Projection direction"
 msgstr "投影方向（projection direction）"
 
 msgid "The unit vector ``d = (d_x, d_y, d_z)`` along which the model is viewed to compute its silhouette and projected area. At zero angles it points along +X (looking from the front). See :doc:`Attitude Angles <attitude>`."
-msgstr "シルエットと投影面積を求めるためにモデルを見る方向の単位ベクトル ``d = (d_x, d_y, d_z)``。角度が 0 のときは +X 方向（前方から後方を見る向き）を指します。詳しくは\\ :doc:`姿勢の角度 <attitude>`\\ を参照してください。"
+msgstr "シルエットと投影面積を求めるためにモデルを見る方向の単位ベクトル ``d = (d_x, d_y, d_z)``。角度が 0 のときは +X 方向（前方から後方を見る向き）を指します。詳しくは\\ :doc:`姿勢角 <attitude>`\\ を参照してください。"
 
 msgid "Roll"
 msgstr "ロール（roll）"

@@ -81,7 +81,7 @@ msgid "Choose the attitude mode with ``attitude``. Angle arguments end in ``_deg
 msgstr "``attitude`` で姿勢モードを指定します。角度の引数は度単位（degree）であることを示すため、末尾に ``_deg`` が付きます。"
 
 msgid "Arguments from another mode cannot be mixed in. For example, ``beta_deg`` is rejected with ``attitude=\"roll-pitch\"``, and ``direction`` is required with ``attitude=\"vector\"``. See :doc:`Attitude Angles <attitude>`."
-msgstr "異なる姿勢モードの引数を混ぜて指定することはできません。たとえば、``attitude=\"roll-pitch\"`` で ``beta_deg`` を指定するとエラーになります。また、``attitude=\"vector\"`` では ``direction`` が必須です。詳しくは\\ :doc:`姿勢の角度 <attitude>`\\ を参照してください。"
+msgstr "異なる姿勢モードの引数を混ぜて指定することはできません。たとえば、``attitude=\"roll-pitch\"`` で ``beta_deg`` を指定するとエラーになります。また、``attitude=\"vector\"`` では ``direction`` が必須です。詳しくは\\ :doc:`姿勢角 <attitude>`\\ を参照してください。"
 
 msgid "Sweep a range of angles"
 msgstr "角度範囲をスイープする"
