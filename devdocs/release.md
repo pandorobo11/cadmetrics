@@ -78,7 +78,8 @@ The package targets Python 3.12, 3.13, and 3.14 (`>=3.12,<3.15`). The developmen
 interpreter in `.python-version` remains 3.12, as do the minimum syntax targets
 for Ruff and mypy. CI explicitly selects each matrix interpreter for both sync
 and execution; it tests all three versions on Linux, macOS, and Windows. Ruff and mypy
-target Python 3.12 whatever interpreter runs them, so only the Linux 3.12 job runs them.
+target Python 3.12 whatever interpreter runs them, so only the Linux jobs run them: Ruff once, and
+mypy once for each platform (`--platform linux`, `win32`, and `darwin`).
 The clean-install job additionally checks wheel and sdist installs on all three
 Python versions on Linux. These jobs must pass before merging compatibility changes.
 

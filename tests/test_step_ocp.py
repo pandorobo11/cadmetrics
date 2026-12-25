@@ -543,10 +543,14 @@ def test_step_subtract_mode_with_all_components_selected_is_a_noop(tmp_path: Pat
     assert measured.newly_exposed_surface_area is None
 
 
-def test_step_subtract_mode_preserves_touching_enabled_shape(tmp_path: Path) -> None:
-    step_path = tmp_path / "touching_subtraction.step"
+@pytest.mark.parametrize("disabled_x", [1000.0, 2000.0])
+def test_step_subtract_mode_preserves_nonoverlapping_enabled_shape(
+    tmp_path: Path,
+    disabled_x: float,
+) -> None:
+    step_path = tmp_path / f"nonoverlapping_subtraction_{disabled_x:g}.step"
     enabled = BRepPrimAPI_MakeBox(1000.0, 1000.0, 1000.0).Shape()
-    disabled = BRepPrimAPI_MakeBox(gp_Pnt(1000.0, 0.0, 0.0), 1000.0, 1000.0, 1000.0).Shape()
+    disabled = BRepPrimAPI_MakeBox(gp_Pnt(disabled_x, 0.0, 0.0), 1000.0, 1000.0, 1000.0).Shape()
     _write_step_compound(step_path, [enabled, disabled])
 
     measured = measure(
@@ -650,6 +654,16 @@ def test_union_check_rejects_union_that_lost_a_solid() -> None:
 
     assert _ocp_union_matches_solids(_compound([torus, separate]), [torus, separate], **kwargs)
     assert not _ocp_union_matches_solids(torus, [cylinder, torus], **kwargs)
+
+
+def test_union_check_samples_every_solid_of_a_sparse_assembly() -> None:
+    kwargs = dict(ocp=load_ocp_bindings())
+    near = BRepPrimAPI_MakeBox(1.0, 1.0, 1.0).Shape()
+    far = BRepPrimAPI_MakeBox(gp_Pnt(100, 100, 100), 1.0, 1.0, 1.0).Shape()
+
+    # Almost all of the assembly's bounding box is empty space.
+    assert _ocp_union_matches_solids(_compound([near, far]), [near, far], **kwargs)
+    assert not _ocp_union_matches_solids(near, [near, far], **kwargs)
 
 
 def _thin_hollow_cylinder():
@@ -1246,6 +1260,9 @@ def test_component_preview_meshes_are_coarser_than_the_measurement_mesh(tmp_path
             BRepPrimAPI_MakeSphere(gp_Pnt(5.0, 0.0, 0.0), 1.0).Shape(),
         ],
     )
+    plain = _inspect_model_with_options(
+        path, ModelLoadOptions.resolve(mesh_deflection="auto-precise")
+    )
     preview = _inspect_model_with_options(
         path,
         ModelLoadOptions.resolve(mesh_deflection="auto-precise", component_preview_meshes=True),
@@ -1257,6 +1274,11 @@ def test_component_preview_meshes_are_coarser_than_the_measurement_mesh(tmp_path
     )
     default_preview_triangles = sum(faces.shape[0] for _, faces in default.component_meshes)
     assert 0 < default_preview_triangles < default.faces.shape[0]
+    # Meshing the copies must not touch the measured mesh or metrics.
+    np.testing.assert_array_equal(preview.vertices, plain.vertices)
+    np.testing.assert_array_equal(preview.faces, plain.faces)
+    assert preview.volume == plain.volume
+    assert preview.surface_area == plain.surface_area
 
 
 def test_component_preview_meshes_follow_each_component_size(tmp_path: Path) -> None:

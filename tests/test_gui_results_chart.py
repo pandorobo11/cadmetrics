@@ -41,11 +41,12 @@ def _sweep(alphas, betas) -> list[MeasurementRow]:
 
 
 def test_single_angle_sweep_is_one_series() -> None:
-    data = chart_data(_sweep((0, 15, 30, 45), (0,)), "alpha_beta")
+    # A full turn keeps 0 and 360 degrees as separate points.
+    data = chart_data(_sweep((0, 15, 30, 360), (0,)), "alpha_beta")
     assert data.x_label == "Alpha (°)"
     assert data.series_label is None
     assert len(data.series) == 1
-    assert [point.x for point in data.series[0].points] == [0, 15, 30, 45]
+    assert [point.x for point in data.series[0].points] == [0, 15, 30, 360]
 
 
 def test_the_angle_with_more_values_runs_along_x() -> None:

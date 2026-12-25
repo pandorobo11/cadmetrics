@@ -18,8 +18,10 @@ jobs:
     name: Test (${{ matrix.os }}, Python ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
     env:
-      # These give the same answer on every platform and Python version, so one leg runs them.
-      STATIC_CHECKS: ${{ matrix.os == 'ubuntu-latest' && matrix.python == '3.12' }}
+      # Ruff gives the same answer everywhere, so one job runs it. Mypy checks for a platform, not
+      # for the machine it runs on: each Linux job covers one of the three platforms.
+      RUN_RUFF: ${{ matrix.os == 'ubuntu-latest' && matrix.python == '3.12' }}
+      MYPY_PLATFORM: ${{ matrix.os == 'ubuntu-latest' && fromJSON('{"3.12":"linux","3.13":"win32","3.14":"darwin"}')[matrix.python] || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -44,16 +46,16 @@ jobs:
         run: uv sync --locked --python ${{ matrix.python }} --extra step --extra gui --group dev
 
       - name: Format
-        if: env.STATIC_CHECKS == 'true'
+        if: env.RUN_RUFF == 'true'
         run: uv run --python ${{ matrix.python }} --no-sync ruff format --check .
 
       - name: Lint
-        if: env.STATIC_CHECKS == 'true'
+        if: env.RUN_RUFF == 'true'
         run: uv run --python ${{ matrix.python }} --no-sync ruff check .
 
       - name: Type check production modules
-        if: env.STATIC_CHECKS == 'true'
-        run: uv run --python ${{ matrix.python }} --no-sync mypy
+        if: env.MYPY_PLATFORM != ''
+        run: uv run --python ${{ matrix.python }} --no-sync mypy --platform ${{ env.MYPY_PLATFORM }}
 
       - name: Test
         env:

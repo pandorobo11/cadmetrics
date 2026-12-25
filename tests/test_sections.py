@@ -102,6 +102,15 @@ def test_cylinder_step_sections_match_the_circle_area() -> None:
     assert interior == pytest.approx(np.full(interior.shape, math.pi), rel=0.01)
 
 
+def test_frame_hole_splits_the_section() -> None:
+    result = sections(SAMPLES / "frame_with_hole" / "frame_with_hole_binary.stl", section_count=7)
+    area = result.series[0].area
+
+    # Through the hole only the two side bars are cut.
+    assert area[3] == pytest.approx(0.2)
+    assert area[1] == pytest.approx(0.3)
+
+
 def test_overlapping_bodies_are_counted_once() -> None:
     intersecting = sections(
         SAMPLES / "two_boxes_intersecting" / "two_boxes_intersecting_binary.stl"

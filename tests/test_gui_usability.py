@@ -363,18 +363,22 @@ def test_duplicate_axis_map_blocks_run_and_reload(qtbot, tmp_path: Path) -> None
     assert panel.run_button.isEnabled()
 
 
-def test_enter_in_file_field_loads_even_with_an_invalid_sweep(qtbot, tmp_path: Path) -> None:
+@pytest.mark.parametrize("alpha_step", [5.0, 0.0], ids=["valid sweep", "invalid sweep"])
+def test_enter_in_file_field_loads_the_model_whatever_the_sweep(
+    qtbot, tmp_path: Path, alpha_step: float
+) -> None:
     panel = ControlPanel()
     qtbot.addWidget(panel)
     panel.alpha_fields[1].setValue(10.0)
-    panel.alpha_fields[2].setValue(0.0)
+    panel.alpha_fields[2].setValue(alpha_step)
     path = tmp_path / "typed.stl"
     path.touch()
     requests = []
     panel.model_reload_requested.connect(requests.append)
 
     panel.file_edit.setText(str(path))
-    assert not panel.run_button.isEnabled()
+    assert panel.run_button.isEnabled() is (alpha_step > 0.0)
+    assert requests == []
     qtbot.keyClick(panel.file_edit, QtCore.Qt.Key.Key_Return)
 
     assert len(requests) == 1
