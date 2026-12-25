@@ -25,10 +25,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
         python: ["3.12", "3.13", "3.14"]
 
-    steps:
+    steps: &test-steps
       - name: Check out repository
         uses: actions/checkout@v6
 
@@ -61,6 +61,18 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: uv run --python ${{ matrix.python }} --no-sync pytest -n auto
+
+  # GitHub often has no free macOS arm64 runner and then fails the job after about
+  # 15 minutes. This job is therefore not required for merging, but release.yml
+  # requires it on the tagged commit.
+  test-macos:
+    name: Test (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [macos-latest]
+        python: ["3.13"]
+    steps: *test-steps
 
   # Built once and in parallel with the tests; the smoke jobs below only wait for this.
   build:
