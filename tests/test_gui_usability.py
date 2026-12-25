@@ -249,6 +249,13 @@ def test_unit_changes_show_apply_and_reload_without_reloading(qtbot, tmp_path: P
     assert panel.setup_status.isHidden()
 
 
+def test_unit_changes_before_a_model_loads_are_not_pending(qtbot, tmp_path: Path) -> None:
+    panel, _ = _panel(qtbot, tmp_path)
+    panel.output_unit.setCurrentText("mm")
+    assert panel.setup_pending is False
+    assert panel.setup_status.isHidden()
+
+
 def test_reverting_an_advanced_edit_clears_the_pending_state(qtbot, tmp_path: Path) -> None:
     panel = _loaded_panel(qtbot, tmp_path, "model.step")
     toggle = panel._section_toggles["Advanced"]

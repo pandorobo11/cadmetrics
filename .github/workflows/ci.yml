@@ -86,6 +86,7 @@ jobs:
           name: cadmetrics-dist-${{ github.run_id }}
           path: dist/
           if-no-files-found: error
+          overwrite: true # "Re-run all jobs" uploads under the same name again.
 
   package:
     name: Package smoke
@@ -95,6 +96,10 @@ jobs:
     if: ${{ !cancelled() }}
 
     steps:
+      - name: Stop if the build failed
+        if: ${{ needs.build.result != 'success' }}
+        run: exit 1
+
       - name: Check out repository
         uses: actions/checkout@v6
 
@@ -155,6 +160,10 @@ jobs:
     if: ${{ !cancelled() }}
 
     steps:
+      - name: Stop if the build failed
+        if: ${{ needs.build.result != 'success' }}
+        run: exit 1
+
       - name: Check out repository
         uses: actions/checkout@v6
 

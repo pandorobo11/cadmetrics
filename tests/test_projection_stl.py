@@ -330,7 +330,10 @@ def test_roll_pitch_project_keeps_requested_angles_and_recovers_alpha_beta() -> 
     assert (row.roll_deg, row.pitch_deg) == (390.0, -60.0)
     assert -180.0 <= row.alpha_deg <= 180.0
     assert -90.0 <= row.beta_deg <= 90.0
-    assert row.direction_x == pytest.approx(0.5)
+    # At 390/-60 degrees no component is zero, so a swapped axis or sign shows up.
+    assert (row.direction_x, row.direction_y, row.direction_z) == pytest.approx(
+        (0.5, 0.4330127018922193, -0.75)
+    )
 
 
 def test_vector_sweep_returns_one_row() -> None:
