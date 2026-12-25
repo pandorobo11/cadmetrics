@@ -48,7 +48,7 @@ msgid "Base area"
 msgstr "ベース面積（後端の平らな面の面積）"
 
 msgid "The area of the flat faces at the very rear of the model (the largest X position). Useful as the base area for base-drag estimates."
-msgstr "モデルの最後端（X 座標が最大の位置）にある平らな面の面積。ベース抗力の推定におけるベース面積として使えます。"
+msgstr "モデルの最後端（X 座標が最大の位置）にある平らな面の面積。ベース抵抗の推定におけるベース面積として使えます。"
 
 msgid "``base_area``"
 msgstr "``base_area``"
@@ -90,7 +90,7 @@ msgid "separate section results"
 msgstr "断面用の別テーブル"
 
 msgid "Projected area is the outline area only. Where parts of the model overlap in the view, that area is counted once, which is what you want for drag-area screening."
-msgstr "投影面積は外形の輪郭面積のみを測ります。視線上でモデルの部品同士が重なる部分は 1 回だけ計上されるため、抗力をおおまかに見積もるときに適しています。"
+msgstr "投影面積は外形の輪郭面積のみを測ります。視線上でモデルの部品同士が重なる部分は 1 回だけ計上されるため、抵抗をおおまかに見積もるときに適しています。"
 
 msgid "Area values use the square of the output unit (for example m²) and volume uses its cube (m³). See :doc:`Result Columns <results>` for every column."
 msgstr "面積は出力単位の 2 乗（例: m²）、体積は 3 乗（例: m³）で表されます。すべての列の定義は\\ :doc:`結果の列 <results>`\\ を参照してください。"

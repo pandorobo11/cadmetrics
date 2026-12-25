@@ -48,7 +48,7 @@ msgid "Base area"
 msgstr "ベース面積（base area）"
 
 msgid "The area of the flat faces at the very rear of the model (the largest X coordinate), used for base-drag estimates. Shapes with rounded rear ends have a base area of ``0``. See :ref:`What cadmetrics measures <concepts-what-cadmetrics-measures>`."
-msgstr "モデルの最後端（最大の X 座標）にある平らな面の面積。ベース抗力の推定に使います。後端が丸い形状ではベース面積は ``0`` になります。詳しくは\\ :ref:`cadmetrics が計測する値 <concepts-what-cadmetrics-measures>`\\ を参照してください。"
+msgstr "モデルの最後端（最大の X 座標）にある平らな面の面積。ベース抵抗の推定に使います。後端が丸い形状ではベース面積は ``0`` になります。詳しくは\\ :ref:`cadmetrics が計測する値 <concepts-what-cadmetrics-measures>`\\ を参照してください。"
 
 msgid "Base tolerance"
 msgstr "ベース面の許容値（base tolerance）"

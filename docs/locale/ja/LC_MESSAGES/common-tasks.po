@@ -135,7 +135,7 @@ msgid "**CLI**: ``cadmetrics sweep`` prints a summary table with ``min``, ``max`
 msgstr "**CLI**: ``cadmetrics sweep`` を実行すると、投影面積の ``min``、``max``、``avg`` と、``min`` および ``max`` が生じる角度のサマリー表が表示されます。"
 
 msgid "Get a drag coefficient from wave drag D/q"
-msgstr "造波抵抗 D/q から抗力係数を求める"
+msgstr "造波抵抗 D/q から抵抗係数を求める"
 
 msgid "Cross-section results report zero-lift wave drag as ``D/q`` (drag divided by dynamic pressure), which has units of area (the square of the output unit). Divide it by your reference area ``S_ref`` (in the same area unit) to get a wave-drag coefficient ``CD_wave = (D/q) / S_ref``."
 msgstr "断面計算の結果では、ゼロ揚力造波抵抗が ``D/q``\\ （抵抗を動圧で割った値）として出力されます。単位は面積（出力単位の 2 乗）です。同じ面積単位の代表面積 ``S_ref`` で割ると、造波抵抗係数 ``CD_wave = (D/q) / S_ref`` が得られます。"

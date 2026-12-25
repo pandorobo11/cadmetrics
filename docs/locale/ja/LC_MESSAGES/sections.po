@@ -237,7 +237,7 @@ msgid "Wave drag D/q"
 msgstr "Wave drag D/q"
 
 msgid "The zero-lift wave drag divided by the dynamic pressure, from slender-body theory, in the square of the output unit. Above Mach 1 it is averaged over the roll angles. Divide by a reference area to get a drag coefficient."
-msgstr "細長物体理論によるゼロ揚力造波抵抗を動圧で割った値（出力単位の 2 乗）。マッハ 1 超ではロール角全体で平均した値になる。代表面積で割ると抗力係数が得られる。"
+msgstr "細長物体理論によるゼロ揚力造波抵抗を動圧で割った値（出力単位の 2 乗）。マッハ 1 超ではロール角全体で平均した値になる。代表面積で割ると抵抗係数が得られる。"
 
 msgid "Sears-Haack"
 msgstr "Sears-Haack"
