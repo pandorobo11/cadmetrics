@@ -152,7 +152,8 @@ the precise mesh is described in :doc:`Accuracy and Mesh Settings <accuracy>`.
 Next steps
 ----------
 
-- :doc:`Key Concepts <concepts>`: axes, units, STEP vs STL, and components
+- :doc:`Key Concepts <concepts>`: read this before you measure your own model; axes, units, STEP vs STL,
+  and components
 - :doc:`Common Tasks <common-tasks>`: short recipes for everyday problems
 - :doc:`Using the GUI <gui>`, :doc:`Using the CLI <cli>`, and :doc:`Using Python <api>`: full guides for
   each interface

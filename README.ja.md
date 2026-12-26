@@ -40,7 +40,7 @@ pip install "./cadmetrics-X.Y.Z-py3-none-any.whl[step,gui]"
 
 ## クイックスタート
 
-付属のサンプルモデルを使った手順は[はじめに](docs/getting-started.rst)を参照してください。すぐに試す場合は次の方法を使えます。
+付属のサンプルモデルを使った手順は[スタートガイド](docs/getting-started.rst)を参照してください。すぐに試す場合は次の方法を使えます。
 
 - **GUI**: `cadmetrics-gui` を起動してモデルを開き（サンプルを試すには `File` > `Open Sample…`）、角度を設定して `Run Sweep`（計算の実行）をクリックします。
 - **CLI**:
@@ -61,19 +61,18 @@ pip install "./cadmetrics-X.Y.Z-py3-none-any.whl[step,gui]"
   rows = sweep("model.step", attitude="alpha-beta", alpha_deg="0:90:5", beta_deg="-10:10:5")
   ```
 
-## 始める前に
+## 計測前の注意点
 
 - cadmetrics の座標軸は **X が後方、Y が右、Z が上** です。モデルの軸が異なる場合は、軸の対応付け（axis map）を設定してください。
 - STL ファイルには単位情報がないため、既定では **メートル** として読み込まれます。ミリメートルで書き出した STL の場合は、入力単位を `mm` に設定してください。
-- 投影面積は三角形メッシュから計算されます。既定設定は速度優先のため、最終的な数値を得る際は高精度設定（`Precise` / `auto-precise`）を使ってください。
 
-これらの詳細は[基本的な考え方](docs/concepts.rst)で数分で確認できます。
+詳しくは[基本的な考え方](docs/concepts.rst)を参照してください。
 
 ## ドキュメント
 
 入門:
 
-- [はじめに](docs/getting-started.rst): インストールと最初の計測
+- [スタートガイド](docs/getting-started.rst): インストールと最初の計測
 - [基本的な考え方](docs/concepts.rst): cadmetrics が計測する値、軸、単位、コンポーネント
 
 ガイド:

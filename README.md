@@ -69,15 +69,13 @@ sample model, or jump straight in:
   rows = sweep("model.step", attitude="alpha-beta", alpha_deg="0:90:5", beta_deg="-10:10:5")
   ```
 
-## Before you start
+## Before you measure
 
 - cadmetrics uses **X aft, Y right, Z up**. If your model uses other axes, set the axis map.
 - STL files have no unit and are read as **meters** by default. Set the input unit to `mm` if
   your STL was exported in millimeters.
-- Projected area is calculated from a triangle mesh. The default is tuned for speed; use the
-  precise setting for final numbers.
 
-[Key Concepts](docs/concepts.rst) explains these in a few minutes.
+See [Key Concepts](docs/concepts.rst) for details.
 
 ## Documentation
 

@@ -9,7 +9,7 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 
 msgid "Getting Started"
-msgstr "はじめに"
+msgstr "スタートガイド"
 
 msgid "This walkthrough takes you from installation to your first complete measurement using the bundled ``satellite`` sample model."
 msgstr "このページでは、付属の ``satellite`` サンプルモデルを使って、インストールから最初の計測完了までの手順を説明します。"
@@ -161,8 +161,8 @@ msgstr "``3.343 m²``\\ （``0:90:15`` のスイープにおける最大値）"
 msgid "Next steps"
 msgstr "次のステップ"
 
-msgid ":doc:`Key Concepts <concepts>`: axes, units, STEP vs STL, and components"
-msgstr ":doc:`基本的な考え方 <concepts>`: 軸、単位、STEP と STL の違い、コンポーネント"
+msgid ":doc:`Key Concepts <concepts>`: read this before you measure your own model; axes, units, STEP vs STL, and components"
+msgstr ":doc:`基本的な考え方 <concepts>`: 自分のモデルを計測する前に読むページ。軸、単位、STEP と STL の違い、コンポーネント"
 
 msgid ":doc:`Common Tasks <common-tasks>`: short recipes for everyday problems"
 msgstr ":doc:`よくある作業 <common-tasks>`: 日常的な用途ごとの短い手順集"
