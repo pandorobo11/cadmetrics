@@ -20,8 +20,8 @@ msgstr "要点"
 msgid "For STEP files, **volume, surface area, and base area** are calculated from the exact CAD geometry. Mesh settings do not change them."
 msgstr "STEP ファイルでは、**体積、表面積、ベース面積**\\ （後端の平らな面の面積）は CAD の正確な形状データから計算されます。メッシュ設定を変えてもこれらの値は変わりません。"
 
-msgid "**Projected area** is always calculated from a triangle mesh, so it carries a small error that depends on how fine the mesh is."
-msgstr "**投影面積**\\ は常に三角形メッシュから計算されるため、メッシュの細かさに応じた小さな誤差が生じます。"
+msgid "**Projected area** and **cross sections** are always calculated from a triangle mesh, so they carry a small error that depends on how fine the mesh is."
+msgstr "**投影面積**\\ と\\ **断面**\\ は常に三角形メッシュから計算されるため、メッシュの細かさに応じた小さな誤差が生じます。"
 
 msgid "The default mesh setting (``auto``, GUI ``Fast``) is meant for quickly exploring many directions. Its projected-area error is usually a few tenths of a percent or less."
 msgstr "既定のメッシュ設定（``auto``、GUI では ``Fast``）は、多くの方向を素早く探索するための設定です。投影面積の誤差は通常 0.数% 以下です。"
@@ -163,6 +163,9 @@ msgstr "投影面積と図心（シルエットの中心）"
 
 msgid "yes"
 msgstr "受ける"
+
+msgid "Section areas and wave drag"
+msgstr "断面積と造波抵抗"
 
 msgid "3D view in the GUI"
 msgstr "GUI の 3D ビュー"

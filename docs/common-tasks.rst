@@ -224,7 +224,7 @@ Cross-section results report zero-lift wave drag as ``D/q`` (drag divided by dyn
 which has units of area (the square of the output unit). Divide it by your reference area
 ``S_ref`` (in the same area unit) to get a wave-drag coefficient ``CD_wave = (D/q) / S_ref``.
 
-- **CLI / GUI**: Take ``mean_wave_drag_area`` from the CSV (or the ``D/q`` column of the summary)
+- **CLI / GUI**: Take ``mean_wave_drag_area`` from the CSV (or the ``D/q`` value in the summary)
   and divide it by your reference area.
 
 - **Python**:
@@ -243,14 +243,17 @@ See :doc:`Cross Sections and the Area Rule <sections>` for what ``D/q`` includes
 Trace a saved CSV back to its settings and version
 --------------------------------------------------
 
-Every CSV row records the inputs, mesh settings, and software version that produced it. Check
+Every CSV row records most of the settings and the software version that produced it. Check
 these columns when auditing or reproducing an older result:
 
 - **Inputs**: ``file``, ``step_components``, ``step_component_names``, ``step_component_mode``,
   ``input_unit``, ``output_unit``
-- **Calculation settings**: ``mesh_deflection``, ``angular_deflection``, ``base_tolerance``, ``method``
+- **Calculation settings**: ``mesh_deflection``, ``angular_deflection``, ``base_tolerance`` (not in section results),
+  ``method``
 - **Software version**: ``cadmetrics_version``, ``cadmetrics_hash`` (``-dirty`` means the source tree
   had uncommitted local edits)
 - **Diagnostics**: ``warnings``
+
+The axis map is not recorded. If you changed it, note it down with the CSV file.
 
 See :doc:`Result Columns <results>` for the full list of columns.

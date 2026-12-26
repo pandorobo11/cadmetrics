@@ -8,8 +8,8 @@ Short version
 
 - For STEP files, **volume, surface area, and base area** are calculated from the exact CAD
   geometry. Mesh settings do not change them.
-- **Projected area** is always calculated from a triangle mesh, so it carries a small error that
-  depends on how fine the mesh is.
+- **Projected area** and **cross sections** are always calculated from a triangle mesh, so they
+  carry a small error that depends on how fine the mesh is.
 - The default mesh setting (``auto``, GUI ``Fast``) is meant for quickly exploring many directions.
   Its projected-area error is usually a few tenths of a percent or less.
 - For final numbers, rerun the directions that matter with ``auto-precise`` (GUI ``Precise``).
@@ -113,6 +113,8 @@ What the mesh affects
    * - value
      - depends on mesh settings?
    * - Projected area and centroid (silhouette center)
+     - yes
+   * - Section areas and wave drag
      - yes
    * - 3D view in the GUI
      - yes

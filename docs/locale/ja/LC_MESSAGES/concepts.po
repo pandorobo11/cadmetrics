@@ -87,7 +87,7 @@ msgid "The area of a cut through the model along the flow, for area-rule studies
 msgstr "エリアルール（面積法則）の検討に向けて、流れ方向に沿ってモデルを切断した断面の面積。詳細は\\ :doc:`断面とエリアルール <sections>`\\ を参照してください。"
 
 msgid "separate section results"
-msgstr "断面用の別テーブル"
+msgstr "断面用の別の結果"
 
 msgid "Projected area is the outline area only. Where parts of the model overlap in the view, that area is counted once, which is what you want for drag-area screening."
 msgstr "投影面積は外形の輪郭面積のみを測ります。視線上でモデルの部品同士が重なる部分は 1 回だけ計上されるため、抵抗をおおまかに見積もるときに適しています。"
@@ -156,10 +156,10 @@ msgid "STEP and STL files"
 msgstr "STEP ファイルと STL ファイル"
 
 msgid "**STEP** files (``.step``, ``.stp``) hold exact CAD geometry. Volume, surface area, and base area are calculated from that exact geometry by default. Solids that overlap are merged first, so the overlap is counted once."
-msgstr "**STEP** ファイル（``.step``、``.stp``）は、正確な CAD 形状を保持します。体積、表面積、ベース面積は、既定でこの正確な形状から計算されます。重なり合うソリッドは先に統合されるため、重なりは 1 回だけ数えられます。"
+msgstr "**STEP** ファイル（``.step``、``.stp``）は、正確な CAD 形状を保持します。体積、表面積、ベース面積は、既定でこの正確な形状から計算されます。重なり合うソリッドは先に結合されるため、重なりは 1 回だけ数えられます。"
 
 msgid "**STL** files (ASCII and binary) hold a triangle mesh, so every value is calculated from the triangles. Parts are not merged: where they overlap, volume and surface area count the overlap twice, even within one file."
-msgstr "**STL** ファイル（ASCII・バイナリ）は三角形メッシュを保持するため、すべての値が三角形から計算されます。部品は統合されません。重なりがあると、1 つのファイルの中でも、体積と表面積では重なりが二重に数えられます。"
+msgstr "**STL** ファイル（ASCII・バイナリ）は三角形メッシュを保持するため、すべての値が三角形から計算されます。部品は結合されません。重なりがあると、1 つのファイルの中でも、体積と表面積では重なりが二重に数えられます。"
 
 msgid "Projected area is always calculated from a triangle mesh, and overlaps are counted once for both formats. For STEP files cadmetrics generates that mesh itself. The default mesh is tuned for speed; use the precise setting for final numbers. See :doc:`Accuracy and Mesh Settings <accuracy>`."
 msgstr "投影面積は常に三角形メッシュから計算され、どちらの形式でも重なりは 1 回だけ数えられます。STEP ファイルの場合、メッシュは cadmetrics が生成します。既定のメッシュは速度優先なので、最終的な数値には高精度の設定を使ってください。詳細は\\ :doc:`精度とメッシュ設定 <accuracy>`\\ を参照してください。"

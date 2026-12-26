@@ -23,8 +23,8 @@ msgstr "処理内容"
 msgid "returns"
 msgstr "戻り値"
 
-msgid "``measure(files, ...)``"
-msgstr "``measure(files, ...)``"
+msgid "``measure(path, ...)``"
+msgstr "``measure(path, ...)``"
 
 msgid "volume, surface area, base area, and bounds"
 msgstr "体積、表面積、ベース面積（後端の平らな面の面積）、範囲（バウンディングボックス）を計算する"
@@ -32,14 +32,14 @@ msgstr "体積、表面積、ベース面積（後端の平らな面の面積）
 msgid "one ``MeasurementRow``"
 msgstr "1 件の ``MeasurementRow``"
 
-msgid "``project(files, ...)``"
-msgstr "``project(files, ...)``"
+msgid "``project(path, ...)``"
+msgstr "``project(path, ...)``"
 
 msgid "projected area for one direction"
 msgstr "1 つの投影方向に対する投影面積を計算する"
 
-msgid "``sweep(files, ...)``"
-msgstr "``sweep(files, ...)``"
+msgid "``sweep(path, ...)``"
+msgstr "``sweep(path, ...)``"
 
 msgid "projected area for a range of angles"
 msgstr "角度範囲に対する投影面積を計算する"
@@ -47,8 +47,8 @@ msgstr "角度範囲に対する投影面積を計算する"
 msgid "a list of ``MeasurementRow``"
 msgstr "``MeasurementRow`` のリスト"
 
-msgid "``sections(files, ...)``"
-msgstr "``sections(files, ...)``"
+msgid "``sections(path, ...)``"
+msgstr "``sections(path, ...)``"
 
 msgid "cross-sectional area distribution along the flow"
 msgstr "流れに沿った断面積分布を計算する"
@@ -56,8 +56,8 @@ msgstr "流れに沿った断面積分布を計算する"
 msgid "a ``CrossSectionResult``"
 msgstr "``CrossSectionResult``"
 
-msgid "``inspect_model(files, ...)``"
-msgstr "``inspect_model(files, ...)``"
+msgid "``inspect_model(path, ...)``"
+msgstr "``inspect_model(path, ...)``"
 
 msgid "load the model and report its details"
 msgstr "モデルを読み込み、詳細情報を取得する"
@@ -65,8 +65,8 @@ msgstr "モデルを読み込み、詳細情報を取得する"
 msgid "a ``ModelData``"
 msgstr "``ModelData``"
 
-msgid "``files`` is one path, or a list of paths that are treated as one model (see :ref:`Several files as one model <concepts-several-files-as-one-model>`)."
-msgstr "``files`` には 1 つのパス、または 1 つのモデルとしてまとめて扱うパスのリストを指定します（:ref:`複数ファイルを 1 つのモデルとして扱う <concepts-several-files-as-one-model>`\\ を参照）。"
+msgid "``path`` is one path, or a list of paths that are treated as one model (see :ref:`Several files as one model <concepts-several-files-as-one-model>`)."
+msgstr "``path`` には 1 つのパス、または 1 つのモデルとしてまとめて扱うパスのリストを指定します（:ref:`複数ファイルを 1 つのモデルとして扱う <concepts-several-files-as-one-model>`\\ を参照）。"
 
 msgid "Measure a model"
 msgstr "モデルを計測する"
@@ -104,8 +104,8 @@ msgstr "``MeasurementRow.to_csv_row()`` は、CLI や GUI が出力するのと�
 msgid "Cross sections"
 msgstr "断面"
 
-msgid "``sections`` cuts the model with planes along the flow and returns a ``CrossSectionResult``. ``alpha_deg`` and ``beta_deg`` set the flow direction (default 0, along +X). See :doc:`Cross Sections and the Area Rule <sections>` for the background."
-msgstr "``sections`` は流れに沿った切断面でモデルを切断し、``CrossSectionResult`` を返します。流れの方向は ``alpha_deg`` と ``beta_deg`` で指定します（既定は 0、+X 方向）。背景や考え方は\\ :doc:`断面とエリアルール <sections>`\\ を参照してください。"
+msgid "``sections`` cuts the model with planes along the flow and returns a ``CrossSectionResult``. ``alpha_deg`` and ``beta_deg`` set the flow direction (default 0, along +X). See :ref:`Settings <sections-settings>` for the range and default of each argument, and :doc:`Cross Sections and the Area Rule <sections>` for the background."
+msgstr "``sections`` は流れに沿った切断面でモデルを切断し、``CrossSectionResult`` を返します。流れの方向は ``alpha_deg`` と ``beta_deg`` で指定します（既定は 0、+X 方向）。各引数の範囲と既定値は\\ :ref:`設定 <sections-settings>`\\ を、背景や考え方は\\ :doc:`断面とエリアルール <sections>`\\ を参照してください。"
 
 msgid "Each ``SectionSeries`` also has ``length``, ``volume`` (the area integrated along x), ``area_slope``, ``fitted_area_slope``, ``wave_drag_area``, ``wave_drag_spectrum``, ``sears_haack_area``, ``sears_haack_area_slope``, and ``sears_haack_drag_area``. ``wave_drag_spectrum`` is the D/q of each sine term from n = 1; ``result.wave_drag_spectrum`` averages it over the roll angles. ``result.rows()`` returns one ``SectionRow`` per cutting plane, and ``SectionRow.to_csv_row()`` gives the same columns as the CLI and GUI. To follow progress, pass ``progress_callback(done, total)`` with two arguments: the number of finished sections and the total (unlike ``sweep``, which passes three arguments)."
 msgstr "各 ``SectionSeries`` には、``length``、``volume``\\ （x に沿って断面積を積分した値）、``area_slope``、``fitted_area_slope``、``wave_drag_area``、``wave_drag_spectrum``、``sears_haack_area``、``sears_haack_area_slope``、``sears_haack_drag_area`` の属性もあります。``wave_drag_spectrum`` は n = 1 から始まる正弦級数の各項の D/q であり、``result.wave_drag_spectrum`` はそれをロール角全体で平均した値です。``result.rows()`` は切断面ごとに 1 件の ``SectionRow`` を返し、``SectionRow.to_csv_row()`` は CLI や GUI と同じ列構成の辞書を返します。進捗を確認する場合は、完了した断面数と総断面数の 2 引数を受け取る ``progress_callback(done, total)`` を渡します（3 引数を受け取る ``sweep`` とは異なります）。"
@@ -115,6 +115,9 @@ msgstr "モデルとコンポーネントを確認する"
 
 msgid "``inspect_model`` loads the model and returns its details without calculating projected area:"
 msgstr "``inspect_model`` はモデルを読み込み、投影面積を計算せずに詳細情報を返します。"
+
+msgid "By default it also creates the triangle mesh of a STEP model. If you only need the details above, pass ``require_mesh=False`` to skip the mesh, which is faster for large models."
+msgstr "既定では、STEP モデルの三角形メッシュも生成します。上の情報だけが必要な場合は ``require_mesh=False`` を指定するとメッシュの生成を省略でき、大きなモデルで速くなります。"
 
 msgid "Use the order of ``component_names`` to choose STEP components. Numbers start at 1:"
 msgstr "STEP コンポーネントを選択するときは、``component_names`` の並び順を使って 1 始まりの番号で指定します。"

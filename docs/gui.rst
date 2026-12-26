@@ -1,8 +1,8 @@
 Using the GUI
 =============
 
-The cadmetrics GUI is a desktop app for opening STL or STEP models, checking them in 3D, running
-projected-area sweeps, and saving the results as CSV.
+The cadmetrics GUI is a desktop app for opening STL or STEP models, checking them in 3D, calculating
+projected area and cross sections, and saving the results as CSV.
 
 Start the GUI
 -------------
@@ -30,7 +30,8 @@ Window layout
    - ``Advanced``: axis map and mesh settings
    - ``Model Details``: a summary of the loaded model
 
-2. **Bottom of the left panel**: the loaded model's name, ``Run Sweep``, and ``Cancel``
+2. **Bottom of the left panel**: the loaded model's name, ``Run Sweep`` or ``Run Sections``, and
+   ``Cancel`` during a calculation
 3. **3D view** (right): the model, with ``Controls``, view preset, ``Fit``, ``Auto-align``, and
    ``Save View…`` buttons above it
 4. **Results** (below the 3D view): the result table or chart
@@ -133,7 +134,11 @@ interrupted; if you close the window during one of these steps, the app waits fo
 
 If you change a setting after a sweep, the old rows stay visible but are dimmed and marked
 ``Results are out of date — Run Sweep to update.`` You can still look at them and save them; each
-row keeps the settings it was calculated with. Opening a different model clears the results.
+row keeps the settings it was calculated with.
+
+Opening a different model, ``Apply & Reload``, and ``File`` > ``Reload`` clear both the projected-area and
+the section results. Save the results you need first.
+
 If the model was loaded again with other units, components, or axes for the other calculation
 (projected area or sections), the old results are not drawn in the 3D view, because they would
 not match the model shown.
@@ -310,7 +315,7 @@ Changes are not applied immediately. The section title shows ``Components · cha
 the 3D view shows a rough preview: checked parts in the model color, unchecked parts in faint grey
 (or translucent red when subtracting). The preview does not perform the cut, and the overlay
 values still describe the applied selection. Click ``Apply & Reload`` to apply the change, or just
-click ``Run Sweep``, which applies it too.
+click ``Run Sweep`` or ``Run Sections``, which applies it too.
 
 .. image:: assets/gui-components.png
    :alt: Component list with one part unchecked, and its previews when excluding and subtracting
@@ -326,7 +331,7 @@ Advanced settings
 -----------------
 
 Open ``Advanced`` when you need to change the axes or the mesh settings. Changes are marked
-``Advanced · changes pending`` and are used on the next ``Run Sweep``. Click ``Apply & Reload`` to
+``Advanced · changes pending`` and are used on the next ``Run Sweep`` or ``Run Sections``. Click ``Apply & Reload`` to
 reload the model with them right away.
 
 - ``Axis map``: choose which of your model's axes becomes cadmetrics X, Y, and Z. Choose a minus
@@ -341,13 +346,13 @@ reload the model with them right away.
   the deflection (the largest allowed gap between the true surface and the mesh), in the output
   unit.
 - ``Angular deflection``: with ``Auto`` checked (default), follows ``Mesh quality`` (``0.3``, or ``0.1`` with
-  ``Precise``). Uncheck ``Auto`` to enter the largest angle between neighboring mesh triangles, in
+  ``Precise``). It is ``0.3`` if you entered your own ``Mesh deflection``. Uncheck ``Auto`` to enter the largest angle between neighboring mesh triangles, in
   radians.
 - ``Base tolerance``: how close to the rear end (largest X) a face must be to count as base area,
   as a fraction of the model size. Displayed in scientific notation (such as ``1e-6``), and rarely
   needs changing.
 
-The mesh settings only affect STEP files. They change projected area and the 3D display, but not
+The mesh settings only affect STEP files. They change projected area, cross sections, and the 3D display, but not
 the default B-Rep volume and surface area. See :doc:`Accuracy and Mesh Settings <accuracy>` for
 guidance.
 

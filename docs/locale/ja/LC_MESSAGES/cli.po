@@ -155,17 +155,17 @@ msgstr "流れ方向に沿った断面積分布を計算します。``sweep`` �
 msgid "``--sections``: number of cutting planes from the front to the rear, 5 to 2001 (default 101)."
 msgstr "``--sections``: 前端から後端までの切断面の数。5〜2001（既定値 101）。"
 
-msgid "``--mach``: 1 (default) cuts planes normal to the flow; above 1 cuts Mach planes."
-msgstr "``--mach``: 1（既定値）では流れに垂直な平面で切断します。1 より大きい場合はマッハ面で切断します。"
+msgid "``--mach``: 1 (default) cuts planes normal to the flow; above 1, up to 10, cuts Mach planes."
+msgstr "``--mach``: 1（既定値）では流れに垂直な平面で切断します。1 より大きい場合（10 まで）はマッハ面で切断します。"
 
 msgid "``--alpha``, ``--beta``: angle of attack and sideslip of the flow in degrees (default 0, the flow along +X). See :ref:`Flow direction <sections-flow-direction>`."
 msgstr "``--alpha``, ``--beta``: 流れの迎角（alpha）と横滑り角（beta）（度単位、既定値は 0 で +X 方向の流れ）。詳細は\\ :ref:`流れの方向 <sections-flow-direction>`\\ を参照してください。"
 
-msgid "``--thetas``: number of roll angles for Mach planes (default 16)."
-msgstr "``--thetas``: マッハ面のロール角 θ の数（既定値 16）。"
+msgid "``--thetas``: number of roll angles for Mach planes, 1 to 72 (default 16). Used above Mach 1 only."
+msgstr "``--thetas``: マッハ面のロール角 θ の数。1〜72（既定値 16）。マッハ 1 超でのみ使われます。"
 
-msgid "``--symmetric``: the model is mirror-symmetric about the XZ plane; cut about half the roll angles. ``--thetas`` must be even and ``--beta`` 0."
-msgstr "``--symmetric``: モデルが XZ 平面に対して鏡面対称であることを指定し、計算するロール角を約半分にします。``--thetas`` は偶数、``--beta`` は 0 である必要があります。"
+msgid "``--symmetric``: the model is mirror-symmetric about the XZ plane; cut about half the roll angles. Used above Mach 1 only; ``--thetas`` must be even and ``--beta`` 0."
+msgstr "``--symmetric``: モデルが XZ 平面に対して鏡面対称であることを指定し、計算するロール角を約半分にします。マッハ 1 超でのみ使われます。``--thetas`` は偶数、``--beta`` は 0 である必要があります。"
 
 msgid "See :doc:`Cross Sections and the Area Rule <sections>` for what the values mean."
 msgstr "各値の意味は\\ :doc:`断面とエリアルール <sections>`\\ を参照してください。"

@@ -74,8 +74,8 @@ msgstr "GUI"
 msgid "Start the app:"
 msgstr "アプリを起動します。"
 
-msgid "Choose ``File`` > ``Open Sample…``, open the ``satellite`` folder, and select ``satellite.step``. The model appears in the 3D view, and the upper-left overlay shows volume ``2.561 m³``, surface area ``11.680 m²``, and base area ``0.785 m²``."
-msgstr "``File`` > ``Open Sample…`` を選び、``satellite`` フォルダを開いて ``satellite.step`` を選択します。3D ビューにモデルが表示され、左上のオーバーレイに体積 ``2.561 m³``、表面積 ``11.680 m²``、ベース面積 ``0.785 m²`` が表示されます。"
+msgid "Choose ``File`` > ``Open Sample…``, open the ``satellite`` folder, and select ``satellite.step``. The model appears in the 3D view, and the upper-left overlay shows volume ``2.56133 m³``, surface area ``11.6803 m²``, and base area ``0.785398 m²``."
+msgstr "``File`` > ``Open Sample…`` を選び、``satellite`` フォルダを開いて ``satellite.step`` を選択します。3D ビューにモデルが表示され、左上のオーバーレイに体積 ``2.56133 m³``、表面積 ``11.6803 m²``、ベース面積 ``0.785398 m²`` が表示されます。"
 
 msgid "In ``Setup``, check that ``Input unit`` is ``auto`` and ``Output unit`` is ``m``."
 msgstr "``Setup`` で ``Input unit`` が ``auto``、``Output unit`` が ``m`` になっていることを確認します。"
@@ -86,8 +86,8 @@ msgstr "``Attitude`` で ``Alpha / Beta`` を選びます。``Alpha`` の ``Star
 msgid "Click ``Run Sweep``. Seven rows appear in the table."
 msgstr "``Run Sweep``\\ （計算の実行）をクリックします。テーブルに 7 行の結果が表示されます。"
 
-msgid "Click a row (for example alpha ``60``) to point the 3D view along that direction and show its projected area (``3.178 m²``) in the overlay."
-msgstr "いずれかの行（たとえば alpha ``60``）をクリックすると、3D ビューがその投影方向に向き、オーバーレイに投影面積（``3.178 m²``）が表示されます。"
+msgid "Click a row (for example alpha ``60``) to point the 3D view along that direction and show its projected area (``3.17777 m²``) in the overlay."
+msgstr "いずれかの行（たとえば alpha ``60``）をクリックすると、3D ビューがその投影方向に向き、オーバーレイに投影面積（``3.17777 m²``）が表示されます。"
 
 msgid "Click ``Chart`` above the results to plot projected area against alpha."
 msgstr "結果の上部にある ``Chart`` をクリックすると、alpha に対する投影面積のグラフが表示されます。"

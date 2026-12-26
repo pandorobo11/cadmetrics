@@ -119,6 +119,9 @@ msgstr "``Sections``"
 msgid "``--sections``"
 msgstr "``--sections``"
 
+msgid "``section_count``"
+msgstr "``section_count``"
+
 msgid "101"
 msgstr "101"
 
@@ -133,6 +136,9 @@ msgstr "``Mach``"
 
 msgid "``--mach``"
 msgstr "``--mach``"
+
+msgid "``mach``"
+msgstr "``mach``"
 
 msgid "1"
 msgstr "1"
@@ -149,6 +155,9 @@ msgstr "``Alpha``"
 msgid "``--alpha``"
 msgstr "``--alpha``"
 
+msgid "``alpha_deg``"
+msgstr "``alpha_deg``"
+
 msgid "0"
 msgstr "0"
 
@@ -164,6 +173,9 @@ msgstr "``Beta``"
 msgid "``--beta``"
 msgstr "``--beta``"
 
+msgid "``beta_deg``"
+msgstr "``beta_deg``"
+
 msgid "Sideslip angle of the flow in degrees."
 msgstr "流れの横滑り角（度）。"
 
@@ -176,11 +188,14 @@ msgstr "``Roll angles``"
 msgid "``--thetas``"
 msgstr "``--thetas``"
 
+msgid "``theta_count``"
+msgstr "``theta_count``"
+
 msgid "16"
 msgstr "16"
 
-msgid "Number of equally spaced roll angles, above Mach 1 only."
-msgstr "等間隔に配置するロール角の本数（マッハ 1 超のみ）。"
+msgid "Number of equally spaced roll angles, 1 to 72. Used above Mach 1 only."
+msgstr "等間隔に配置するロール角の本数。1 〜 72。マッハ 1 超でのみ使用。"
 
 msgid "Symmetric"
 msgstr "対称指定"
@@ -191,11 +206,14 @@ msgstr "``Mirror-symmetric about XZ``"
 msgid "``--symmetric``"
 msgstr "``--symmetric``"
 
+msgid "``symmetric``"
+msgstr "``symmetric``"
+
 msgid "off"
 msgstr "オフ"
 
-msgid "Cut about half the roll angles and count each one twice. Needs an even number of roll angles and Beta 0."
-msgstr "半分のロール角だけ切断し、それぞれを 2 回分として数える。ロール角の本数が偶数で、かつ Beta が 0 である必要がある。"
+msgid "Cut only one of each left-right pair of roll angles and count it twice. Used above Mach 1 only. Needs an even number of roll angles and Beta 0."
+msgstr "左右の対になるロール角は片方だけ切断し、2 回分として数える。マッハ 1 超でのみ使用。ロール角の本数が偶数で、かつ Beta が 0 である必要がある。"
 
 msgid "Flow direction"
 msgstr "流れの方向"
@@ -206,8 +224,8 @@ msgstr "エリアルールは\\ **流れに沿った**\\ 断面積の並び方�
 msgid "What changes is mostly *where* the parts of the model meet the planes, not how big they are. A part at height z above the axis moves by about z·sin α along the flow: at α = 3°, a fin tip 2 m above the axis moves about 0.1 m. This matters most for tails, nacelles, and stores far above or below the axis, and above Mach 1, where the Mach planes on the upper and lower sides lean differently relative to the model."
 msgstr "流れの角度を変えたときに主に変わるのは、部品の断面積の大きさそのものではなく、各部品が切断面と出会う\\ **位置**\\ です。軸から高さ z の位置にある部品は、流れに沿っておよそ z·sin α だけ移動します。たとえば α = 3° のとき、軸から 2 m 上にある尾翼端は約 0.1 m ずれます。この影響が大きいのは、軸から上下に離れた尾翼、ナセル、搭載物（ストア）などです。また、マッハ 1 超では上下のマッハ面の傾きがモデルに対して異なるため、影響がさらに大きくなります。"
 
-msgid "Any angle can be used, but the area rule and the wave drag D/q assume that the flow runs nearly along the body. Above 15° of alpha or beta, cadmetrics warns that the results are only a rough reference; real cruise angles are a few degrees."
-msgstr "どの角度でも計算はできますが、エリアルールと造波抵抗 D/q は流れが機体にほぼ沿っていることを前提としています。alpha または beta が 15° を超えると、結果はあくまで大まかな参考値であるという警告が出ます。実際の巡航角度は数度程度です。"
+msgid "Any angle can be used, but the area rule and the wave drag D/q assume that the flow runs nearly along the body. If alpha or beta is more than 15° in either direction, cadmetrics warns that the results are only a rough reference; real cruise angles are a few degrees."
+msgstr "どの角度でも計算はできますが、エリアルールと造波抵抗 D/q は流れが機体にほぼ沿っていることを前提としています。alpha または beta の絶対値が 15° を超えると、結果はあくまで大まかな参考値であるという警告が出ます。実際の巡航角度は数度程度です。"
 
 msgid "A flat base that is normal to X is no longer normal to the flow, so its area tapers to zero over the last few planes instead of appearing at the last plane."
 msgstr "X 軸に垂直な平らなベース面は流れに対して垂直ではなくなるため、最後の切断面で一度に現れるのではなく、最後方の数断面にかけて少しずつ減り、ゼロになります。"
@@ -394,9 +412,6 @@ msgstr "断面計算の結果には、切断面ごとに 1 行となる専用の
 
 msgid "column"
 msgstr "列"
-
-msgid "``mach``"
-msgstr "``mach``"
 
 msgid "Mach number."
 msgstr "マッハ数。"

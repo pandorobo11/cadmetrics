@@ -126,10 +126,10 @@ msgid "Find the angle with the largest or smallest projected area"
 msgstr "投影面積が最大または最小になる角度を探す"
 
 msgid "Run a sweep over the angles of interest, then inspect the summary or sort the rows by ``projected_area``."
-msgstr "対象となる角度範囲でスイープを実行し、サマリーを確認するか ``projected_area`` で並び替えます。"
+msgstr "対象となる角度範囲でスイープを実行し、サマリーを確認するか ``projected_area`` で並べ替えます。"
 
 msgid "**GUI**: Run the sweep, then click the ``Projected area`` column header in the table to sort from smallest to largest (click again to reverse)."
-msgstr "**GUI**: スイープを実行した後、テーブルの ``Projected area`` 列ヘッダーをクリックすると昇順に並び替わります（もう一度クリックすると降順になります）。"
+msgstr "**GUI**: スイープを実行した後、テーブルの ``Projected area`` 列ヘッダーをクリックすると昇順に並べ替わります（もう一度クリックすると降順になります）。"
 
 msgid "**CLI**: ``cadmetrics sweep`` prints a summary table with ``min``, ``max``, and ``avg`` projected area and the angles where ``min`` and ``max`` occur:"
 msgstr "**CLI**: ``cadmetrics sweep`` を実行すると、投影面積の ``min``、``max``、``avg`` と、``min`` および ``max`` が生じる角度のサマリー表が表示されます。"
@@ -140,8 +140,8 @@ msgstr "造波抵抗 D/q から抵抗係数を求める"
 msgid "Cross-section results report zero-lift wave drag as ``D/q`` (drag divided by dynamic pressure), which has units of area (the square of the output unit). Divide it by your reference area ``S_ref`` (in the same area unit) to get a wave-drag coefficient ``CD_wave = (D/q) / S_ref``."
 msgstr "断面計算の結果では、ゼロ揚力造波抵抗が ``D/q``\\ （抵抗を動圧で割った値）として出力されます。単位は面積（出力単位の 2 乗）です。同じ面積単位の代表面積 ``S_ref`` で割ると、造波抵抗係数 ``CD_wave = (D/q) / S_ref`` が得られます。"
 
-msgid "**CLI / GUI**: Take ``mean_wave_drag_area`` from the CSV (or the ``D/q`` column of the summary) and divide it by your reference area."
-msgstr "**CLI / GUI**: CSV の ``mean_wave_drag_area``\\ （またはサマリーの ``D/q`` 列）を代表面積で割ります。"
+msgid "**CLI / GUI**: Take ``mean_wave_drag_area`` from the CSV (or the ``D/q`` value in the summary) and divide it by your reference area."
+msgstr "**CLI / GUI**: CSV の ``mean_wave_drag_area``\\ （またはサマリーに表示される ``D/q`` の値）を代表面積で割ります。"
 
 msgid "See :doc:`Cross Sections and the Area Rule <sections>` for what ``D/q`` includes and when it applies."
 msgstr "``D/q`` に含まれる内容や適用条件については\\ :doc:`断面とエリアルール <sections>`\\ を参照してください。"
@@ -149,20 +149,23 @@ msgstr "``D/q`` に含まれる内容や適用条件については\\ :doc:`断�
 msgid "Trace a saved CSV back to its settings and version"
 msgstr "保存済み CSV の設定とバージョンを追跡する"
 
-msgid "Every CSV row records the inputs, mesh settings, and software version that produced it. Check these columns when auditing or reproducing an older result:"
-msgstr "CSV の各行には、その出力を生成した入力、メッシュ設定、ソフトウェアのバージョンが記録されています。過去の結果を確認・再現するときは、次の列を参照してください。"
+msgid "Every CSV row records most of the settings and the software version that produced it. Check these columns when auditing or reproducing an older result:"
+msgstr "CSV の各行には、計算に使った設定の大部分と、ソフトウェアのバージョンが記録されています。過去の結果を確認・再現するときは、次の列を参照してください。"
 
 msgid "**Inputs**: ``file``, ``step_components``, ``step_component_names``, ``step_component_mode``, ``input_unit``, ``output_unit``"
 msgstr "**入力**: ``file``、``step_components``、``step_component_names``、``step_component_mode``、``input_unit``、``output_unit``"
 
-msgid "**Calculation settings**: ``mesh_deflection``, ``angular_deflection``, ``base_tolerance``, ``method``"
-msgstr "**計算設定**: ``mesh_deflection``、``angular_deflection``、``base_tolerance``、``method``"
+msgid "**Calculation settings**: ``mesh_deflection``, ``angular_deflection``, ``base_tolerance`` (not in section results), ``method``"
+msgstr "**計算設定**: ``mesh_deflection``、``angular_deflection``、``base_tolerance``\\ （断面の結果にはありません）、``method``"
 
 msgid "**Software version**: ``cadmetrics_version``, ``cadmetrics_hash`` (``-dirty`` means the source tree had uncommitted local edits)"
 msgstr "**ソフトウェアバージョン**: ``cadmetrics_version``、``cadmetrics_hash``\\ （``-dirty`` が付いている場合は、ソースツリーに未コミットのローカル変更があったことを示します）"
 
 msgid "**Diagnostics**: ``warnings``"
 msgstr "**診断情報**: ``warnings``"
+
+msgid "The axis map is not recorded. If you changed it, note it down with the CSV file."
+msgstr "軸の対応付け（axis map）は記録されません。変更した場合は、CSV ファイルと一緒に控えておいてください。"
 
 msgid "See :doc:`Result Columns <results>` for the full list of columns."
 msgstr "すべての列の一覧は\\ :doc:`結果の列 <results>`\\ を参照してください。"

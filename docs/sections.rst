@@ -106,6 +106,8 @@ Python
 
 See :ref:`Using Python <api-cross-sections>`.
 
+.. _sections-settings:
+
 Settings
 --------
 
@@ -115,38 +117,45 @@ Settings
    * - setting
      - GUI
      - CLI
+     - Python
      - default
      - meaning
    * - Sections
      - ``Sections``
      - ``--sections``
+     - ``section_count``
      - 101
      - Number of cutting planes, 5 to 2001.
    * - Mach
      - ``Mach``
      - ``--mach``
+     - ``mach``
      - 1
      - Mach number, 1 to 10.
    * - Alpha
      - ``Alpha``
      - ``--alpha``
+     - ``alpha_deg``
      - 0
      - Angle of attack of the flow in degrees.
    * - Beta
      - ``Beta``
      - ``--beta``
+     - ``beta_deg``
      - 0
      - Sideslip angle of the flow in degrees.
    * - Roll angles
      - ``Roll angles``
      - ``--thetas``
+     - ``theta_count``
      - 16
-     - Number of equally spaced roll angles, above Mach 1 only.
+     - Number of equally spaced roll angles, 1 to 72. Used above Mach 1 only.
    * - Symmetric
      - ``Mirror-symmetric about XZ``
      - ``--symmetric``
+     - ``symmetric``
      - off
-     - Cut about half the roll angles and count each one twice. Needs an even number of roll angles and Beta 0.
+     - Cut only one of each left-right pair of roll angles and count it twice. Used above Mach 1 only. Needs an even number of roll angles and Beta 0.
 
 .. _sections-flow-direction:
 
@@ -167,7 +176,7 @@ below the axis, and above Mach 1, where the Mach planes on the upper and lower s
 differently relative to the model.
 
 Any angle can be used, but the area rule and the wave drag D/q assume that the flow runs nearly
-along the body. Above 15° of alpha or beta, cadmetrics warns that the results are only a rough
+along the body. If alpha or beta is more than 15° in either direction, cadmetrics warns that the results are only a rough
 reference; real cruise angles are a few degrees.
 
 A flat base that is normal to X is no longer normal to the flow, so its area tapers to zero over
