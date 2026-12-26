@@ -8,6 +8,8 @@ missing or less reliable. Errors stop the calculation until the input is fixed.
 Quick checks
 ------------
 
+.. _troubleshooting-scale:
+
 Values are off by large scale factors
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -60,6 +62,12 @@ area are still calculated when volume is unavailable.
    * - ``Mesh face winding is inconsistent; volume is unavailable.``
      - Some STL triangles face the wrong way.
      - Recalculate or unify face normals in your mesh tool and export again.
+   * - ``Mesh contains closed shells with opposing face orientations; signed shell volumes may cancel, so volume is unavailable.``
+     - The STL mesh has several closed parts, and some of them are inside out.
+     - Make the face normals of every part point outward in your mesh tool and export again.
+   * - ``Mesh has a closed shell with an invalid or near-zero signed volume; volume is unavailable.``
+     - A closed part of the STL mesh encloses almost no volume, for example because it is flat.
+     - Remove or repair that part in your mesh tool and export again.
    * - ``STEP shape is open, invalid, or contains non-solid faces; volume was left unset.``
      - The STEP file contains open surfaces or invalid solids.
      - Stitch or repair the surfaces into a closed solid in your CAD tool.
@@ -129,6 +137,9 @@ Overlapping parts and STEP components
    * - ``Could not boolean-union …; volume and surface area may double-count overlaps.``
      - cadmetrics could not merge overlapping STEP solids into one solid (boolean union). Projected area is not affected.
      - Fix overlapping or touching parts in your CAD tool, or exclude parts you do not need.
+   * - ``STL assembly meshes were concatenated without boolean union; overlapping volume and surface area may double-count.``
+     - Always shown when you open several STL files as one model, whether they overlap or not.
+     - Nothing to do if the parts do not overlap. If they do, merge them in your CAD tool before exporting.
    * - ``Non-solid STEP inputs were excluded by solid component selection.``
      - The STEP file had extra surfaces or shells alongside solids, and they were left out when you selected specific solid components.
      - Select all components if you need those surfaces, or convert them to solids in your CAD tool.
@@ -154,7 +165,7 @@ See :doc:`Cross Sections and the Area Rule <sections>` for background on these w
      - What it means
      - What to do
    * - ``The flow is more than 15° off the X axis; the area rule and the wave drag D/q assume flow nearly along the body, so treat them as a rough reference.``
-     - ``Alpha`` or ``Beta`` is larger than 15°.
+     - ``Alpha`` or ``Beta`` is above 15° or below −15°.
      - Use small cruise angles for area-rule comparisons, or use the axis map if the model itself is rotated.
    * - ``The body starts with a blunt face; the wave drag D/q assumes a slender body with a pointed nose and is not meaningful here.``
      - The nose has a flat front face rather than a point.
@@ -189,10 +200,12 @@ Missing optional dependencies
      - What to do
    * - ``STEP support requires the optional dependency: cadmetrics[step].``
      - The STEP reader is not installed.
-     - Install it with ``pip install "cadmetrics[step]"`` (or ``uv sync --extra step``).
+     - Install cadmetrics again with ``[step]``; see :ref:`Install <getting-started-install>`. In a
+       source checkout, run ``uv sync --extra step``.
    * - ``PySide6 GUI dependencies are not installed. Run: uv sync --extra gui``
      - The GUI libraries are not installed.
-     - Install them with ``pip install "cadmetrics[gui]"`` (or ``uv sync --extra gui``).
+     - Install cadmetrics again with ``[gui]``; see :ref:`Install <getting-started-install>`. In a
+       source checkout, run ``uv sync --extra gui``.
 
 Files and formats
 ~~~~~~~~~~~~~~~~~

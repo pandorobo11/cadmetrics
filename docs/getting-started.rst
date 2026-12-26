@@ -2,58 +2,47 @@ Getting Started
 ===============
 
 This walkthrough takes you from installation to your first complete measurement using the bundled
-``satellite`` sample model. You can follow whichever interface you prefer: GUI, CLI, or Python.
+``satellite`` sample model.
+
+.. _getting-started-install:
 
 Install
 -------
 
-Install cadmetrics with STEP and GUI support (Python 3.12 to 3.14):
+cadmetrics needs Python 3.12 to 3.14. On macOS, the GUI also needs macOS 14.4 or newer.
+
+cadmetrics is installed from a ``.whl`` file. In the folder that contains the file, install it with
+STEP and GUI support. Replace ``X.Y.Z`` with the version in the file name:
 
 .. code-block:: bash
 
-   pip install "cadmetrics[step,gui]"
+   pip install "./cadmetrics-X.Y.Z-py3-none-any.whl[step,gui]"
 
-On macOS, the GUI needs macOS 14.4 or newer.
-
-If you need less:
+If you need less, change the part in square brackets:
 
 .. list-table::
    :header-rows: 1
 
-   * - command
+   * - after the file name
      - what you get
-   * - ``pip install cadmetrics``
+   * - nothing
      - CLI and Python API, STL files only
-   * - ``pip install "cadmetrics[step]"``
+   * - ``[step]``
      - adds STEP files
-   * - ``pip install "cadmetrics[gui]"``
+   * - ``[gui]``
      - adds the GUI
-   * - ``pip install "cadmetrics[all]"``
+   * - ``[all]``
      - everything, same as ``[step,gui]``
 
-Expected results for ``satellite``
-----------------------------------
+To update, run the same command with the new ``.whl`` file.
 
-The ``satellite`` sample is a closed STEP model stored in millimeters, about 3.31 m long and 1 m
-wide. With the default output unit (``m``), every interface gives the same model values:
+The sample model
+----------------
 
-.. list-table::
-   :header-rows: 1
+The rest of this page measures ``satellite``, a sample model included with cadmetrics. It is a closed
+STEP model stored in millimeters, about 3.31 m long and 1 m wide.
 
-   * - value
-     - expected result
-   * - Volume
-     - ``2.561 m³``
-   * - Surface area
-     - ``11.680 m²``
-   * - Base area
-     - ``0.785 m²``
-   * - Projected area at alpha ``0°``
-     - ``0.784 m²`` (fast mesh) / ``0.785 m²`` (precise)
-   * - Projected area at alpha ``60°``
-     - ``3.178 m²`` (fast mesh) / ``3.180 m²`` (precise)
-   * - Projected area at alpha ``75°``
-     - ``3.343 m²`` (largest in a ``0:90:15`` sweep)
+Choose one of the GUI, CLI, or Python below. They all give the same results.
 
 GUI
 ---
@@ -65,8 +54,8 @@ GUI
       cadmetrics-gui
 
 2. Choose ``File`` > ``Open Sample…``, open the ``satellite`` folder, and select ``satellite.step``.
-   The model appears in the 3D view, and the upper-left overlay shows volume ``2.561 m³``, surface
-   area ``11.680 m²``, and base area ``0.785 m²``.
+   The model appears in the 3D view, and the upper-left overlay shows volume ``2.56133 m³``,
+   surface area ``11.6803 m²``, and base area ``0.785398 m²``.
 
 3. In ``Setup``, check that ``Input unit`` is ``auto`` and ``Output unit`` is ``m``.
 
@@ -76,7 +65,7 @@ GUI
 5. Click ``Run Sweep``. Seven rows appear in the table.
 
 6. Click a row (for example alpha ``60``) to point the 3D view along that direction and show its
-   projected area (``3.178 m²``) in the overlay.
+   projected area (``3.17777 m²``) in the overlay.
 
 7. Click ``Chart`` above the results to plot projected area against alpha.
 
@@ -136,10 +125,35 @@ This prints:
    alpha=  75°  projected_area=3.343 m²
    alpha=  90°  projected_area=3.283 m²
 
+Check your results
+------------------
+
+With the default output unit (``m``), you should get these values. The default mesh is the fast one;
+the precise mesh is described in :doc:`Accuracy and Mesh Settings <accuracy>`.
+
+.. list-table::
+   :header-rows: 1
+
+   * - value
+     - expected result
+   * - Volume
+     - ``2.561 m³``
+   * - Surface area
+     - ``11.680 m²``
+   * - Base area
+     - ``0.785 m²``
+   * - Projected area at alpha ``0°``
+     - ``0.784 m²`` (fast mesh) / ``0.785 m²`` (precise)
+   * - Projected area at alpha ``60°``
+     - ``3.178 m²`` (fast mesh) / ``3.180 m²`` (precise)
+   * - Projected area at alpha ``75°``
+     - ``3.343 m²`` (largest in a ``0:90:15`` sweep)
+
 Next steps
 ----------
 
-- :doc:`Key Concepts <concepts>`: axes, units, STEP vs STL, and components
+- :doc:`Key Concepts <concepts>`: read this before you measure your own model; axes, units, STEP vs STL,
+  and components
 - :doc:`Common Tasks <common-tasks>`: short recipes for everyday problems
 - :doc:`Using the GUI <gui>`, :doc:`Using the CLI <cli>`, and :doc:`Using Python <api>`: full guides for
   each interface

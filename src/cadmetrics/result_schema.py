@@ -252,7 +252,7 @@ SECTION_FIELD_SPECS = (
     RESULT_FIELD_BY_KEY["output_unit"],
     _spec(
         "mach",
-        "Mach number; 1 cuts planes normal to X, above 1 cuts Mach planes",
+        "Mach number; 1 cuts planes normal to the flow, above 1 cuts Mach planes",
         label="Mach",
     ),
     _spec(

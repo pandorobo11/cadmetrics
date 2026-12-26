@@ -66,7 +66,7 @@ Model size and shape
    * - ``z_min``, ``z_max``
      - Smallest and largest Z coordinate.
    * - ``surface_area``
-     - Outer surface area. In subtract mode, surfaces created by the cut are not included.
+     - Area of all faces, including the walls of closed cavities inside the model. In subtract mode, surfaces created by the cut are not included.
    * - ``newly_exposed_surface_area``
      - Area of the surfaces created by the cut in subtract mode. Empty otherwise.
    * - ``base_area``

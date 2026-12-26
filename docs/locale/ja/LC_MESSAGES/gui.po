@@ -11,23 +11,20 @@ msgstr ""
 msgid "Using the GUI"
 msgstr "GUI の使い方"
 
-msgid "The cadmetrics GUI is a desktop app for opening STL or STEP models, checking them in 3D, running projected-area sweeps, and saving the results as CSV."
-msgstr "cadmetrics GUI は、STL や STEP モデルを開いて 3D で確認し、投影面積のスイープを実行して結果を CSV に保存できるデスクトップアプリです。"
-
-msgid "cadmetrics GUI showing a satellite STEP sweep"
-msgstr "衛星 STEP モデルのスイープを表示する cadmetrics GUI"
+msgid "The cadmetrics GUI is a desktop app for opening STL or STEP models, checking them in 3D, calculating projected area and cross sections, and saving the results as CSV."
+msgstr "cadmetrics GUI は、STL や STEP モデルを開いて 3D で確認し、投影面積や断面を計算して、結果を CSV に保存できるデスクトップアプリです。"
 
 msgid "Start the GUI"
 msgstr "GUI を起動する"
 
-msgid "Install cadmetrics with the GUI, and STEP support if you need it:"
-msgstr "GUI と、必要に応じて STEP 対応を含めて cadmetrics をインストールします。"
-
-msgid "Then start it:"
-msgstr "次のコマンドで起動します。"
+msgid "Install cadmetrics with the GUI, and STEP support if you need it, as described in :ref:`Getting Started <getting-started-install>`. Then start it:"
+msgstr ":ref:`スタートガイド <getting-started-install>` の手順で、GUI と、必要に応じて STEP 対応を含めて cadmetrics をインストールします。その後、次のコマンドで起動します。"
 
 msgid "Window layout"
 msgstr "ウィンドウの構成"
+
+msgid "cadmetrics window with numbers 1 to 5 on its parts"
+msgstr "各部に 1〜5 の番号を付けた cadmetrics のウィンドウ"
 
 msgid "**Left panel**: settings, from top to bottom:"
 msgstr "**左パネル**: 上から順に次の設定項目が並びます。"
@@ -53,8 +50,8 @@ msgstr "``Advanced``: 軸の対応付け（axis map）とメッシュ設定"
 msgid "``Model Details``: a summary of the loaded model"
 msgstr "``Model Details``: 読み込んだモデルの概要"
 
-msgid "**Bottom of the left panel**: the loaded model's name, ``Run Sweep``, and ``Cancel``"
-msgstr "**左パネル下部**: 読み込んだモデル名、``Run Sweep``\\ （計算の実行）、``Cancel``\\ （中止）"
+msgid "**Bottom of the left panel**: the loaded model's name, ``Run Sweep`` or ``Run Sections``, and ``Cancel`` during a calculation"
+msgstr "**左パネル下部**: 読み込んだモデル名、``Run Sweep`` または ``Run Sections``\\ （計算の実行）、計算中に表示される ``Cancel``\\ （中止）"
 
 msgid "**3D view** (right): the model, with ``Controls``, view preset, ``Fit``, ``Auto-align``, and ``Save View…`` buttons above it"
 msgstr "**3D ビュー**\\ （右側）: モデルの表示領域。上部に ``Controls``、視点プリセット、``Fit``、``Auto-align``、``Save View…`` ボタンがあります。"
@@ -81,7 +78,7 @@ msgid "Check ``Input unit`` and ``Output unit``."
 msgstr "``Input unit`` と ``Output unit`` を確認します。"
 
 msgid "Choose the attitude mode and enter the angles."
-msgstr "姿勢のモードを選び、角度を入力します。"
+msgstr "姿勢モードを選び、角度を入力します。"
 
 msgid "Click ``Run Sweep`` (⌘R / Ctrl+R)."
 msgstr "``Run Sweep``\\ （⌘R / Ctrl+R）をクリックします。"
@@ -188,8 +185,14 @@ msgstr "``Run Sweep`` が無効になっているときは、その理由がボ�
 msgid "``Cancel`` (⌘. / Ctrl+.) stops the sweep after the direction currently being calculated. Rows that are already finished stay in the table. Loading a STEP file and merging solids cannot be interrupted; if you close the window during one of these steps, the app waits for it to finish."
 msgstr "``Cancel``\\ （⌘. / Ctrl+.）を押すと、現在計算中の方向が終わった時点でスイープを中止します。すでに計算が終わった行はテーブルに残ります。なお、STEP ファイルの読み込みとソリッドの結合は途中で中断できません。この処理中にウィンドウを閉じると、処理が終わるまでアプリが待機します。"
 
-msgid "If you change a setting after a sweep, the old rows stay visible but are dimmed and marked ``Results are out of date — Run Sweep to update.`` You can still look at them and save them; each row keeps the settings it was calculated with. Opening a different model clears the results. If the model was loaded again with other units, components, or axes for the other calculation (projected area or sections), the old results are not drawn in the 3D view, because they would not match the model shown."
-msgstr "スイープ後に設定を変更すると、以前の結果の行は薄く表示されたまま残り、``Results are out of date — Run Sweep to update.`` と表示されます。この状態でも結果の閲覧や保存はでき、各行にはその計算に使われた設定が保持されています。別のモデルを開くと結果はクリアされます。また、もう一方の計算（投影面積または断面）のために別の単位・コンポーネント・軸でモデルを再読み込みした場合、表示中のモデルと一致しなくなるため、古い結果は 3D ビューに描画されません。"
+msgid "If you change a setting after a sweep, the old rows stay visible but are dimmed and marked ``Results are out of date — Run Sweep to update.`` You can still look at them and save them; each row keeps the settings it was calculated with."
+msgstr "スイープ後に設定を変更すると、以前の結果の行は薄く表示されたまま残り、``Results are out of date — Run Sweep to update.`` と表示されます。この状態でも結果の閲覧や保存はでき、各行にはその計算に使われた設定が保持されています。"
+
+msgid "Opening a different model, ``Apply & Reload``, and ``File`` > ``Reload`` clear both the projected-area and the section results. Save the results you need first."
+msgstr "別のモデルを開いたとき、``Apply & Reload`` をクリックしたとき、``File`` > ``Reload`` を選んだときは、投影面積と断面の結果が両方とも消去されます。必要な結果は先に保存してください。"
+
+msgid "If the model was loaded again with other units, components, or axes for the other calculation (projected area or sections), the old results are not drawn in the 3D view, because they would not match the model shown."
+msgstr "もう一方の計算（投影面積または断面）のために別の単位・コンポーネント・軸でモデルを再読み込みした場合、表示中のモデルと一致しなくなるため、古い結果は 3D ビューに描画されません。"
 
 msgid "Read the results"
 msgstr "結果の見方"
@@ -233,6 +236,12 @@ msgstr "グラフ"
 msgid "Click ``Chart`` above the results to plot projected area against the swept angle. By default, the angle with more values goes on the x axis; choose another angle in ``X axis`` to swap them. Each value of the other angle becomes one line."
 msgstr "結果の上部にある ``Chart`` をクリックすると、スイープした角度に対する投影面積をグラフで表示できます。既定では値の数が多い方の角度が横軸になり、``X axis`` で別の角度を選ぶと軸を入れ替えられます。もう一方の角度の各値がそれぞれの折れ線になります。"
 
+msgid "For example, alpha 0 to 90 step 5 and beta 0 to 40 step 10 give five lines, one for each beta:"
+msgstr "たとえば alpha を 0〜90（刻み 5）、beta を 0〜40（刻み 10）にすると、beta ごとに 1 本、合計 5 本の線になります。"
+
+msgid "Projected area against alpha, with one line for each beta"
+msgstr "alpha に対する投影面積のグラフ。beta ごとに 1 本の線"
+
 msgid "Point at a point to see its values. Click it to select that row, just like in the table."
 msgstr "点にカーソルを合わせると値が表示されます。クリックするとテーブルと同じようにその行が選択されます。"
 
@@ -269,8 +278,14 @@ msgstr "``Sections``\\ （切断面の数）、``Mach``、``Alpha``、``Beta`` �
 msgid "Click ``Run Sections`` (⌘R / Ctrl+R)."
 msgstr "``Run Sections``\\ （⌘R / Ctrl+R）をクリックします。"
 
-msgid "The results appear below the 3D view as a ``Chart`` or ``Table``:"
-msgstr "結果は 3D ビューの下に ``Chart`` または ``Table`` として表示されます。"
+msgid "The results appear below the 3D view as a ``Chart`` or ``Table``. The 3D view shows the cutting plane of the selected section and its outline in red:"
+msgstr "結果は 3D ビューの下に ``Chart``\\ （グラフ）または ``Table``\\ （表）で表示されます。3D ビューには、選択した断面の切断面と、赤い輪郭が表示されます。"
+
+msgid "Cutting plane in the 3D view above the section area chart"
+msgstr "3D ビューの切断面と、その下の断面積グラフ"
+
+msgid "The yellow notice in this image is a warning about the result: the ``satellite`` sample has a blunt nose, so its wave drag is not meaningful. The section areas are not affected."
+msgstr "図の黄色い通知は、結果についての警告です。``satellite`` サンプルは先端が平らなため、造波抵抗の値には意味がありません。断面積には影響しません。"
 
 msgid "Use ``Area`` or ``Slope`` to plot the section area or its slope against x."
 msgstr "``Area`` または ``Slope`` で、x に対する断面積またはその傾きをグラフ表示します。"
@@ -323,8 +338,11 @@ msgstr "``Auto-align``\\ （``Projected area`` モードでは既定でオン）
 msgid "``Save View…`` above the view, or ``File`` > ``Save View Image…`` (⇧⌘S / Ctrl+Shift+S), saves the current view as PNG."
 msgstr "ビュー上部の ``Save View…``、または ``File`` > ``Save View Image…``\\ （⇧⌘S / Ctrl+Shift+S）で、現在の 3D ビューを PNG 画像として保存できます。"
 
-msgid "After a sweep, selecting a result row shows the red projection direction arrow and the yellow projected-area centroid marker (and aligns the camera when ``Auto-align`` is on)."
-msgstr "スイープ後に結果の行を選ぶと、赤い投影方向の矢印と黄色い投影面積の図心マーカーが表示されます（``Auto-align`` がオンならカメラも自動で向きを合わせます）。"
+msgid "After a sweep, selecting a result row shows the red projection direction arrow and the yellow projected-area centroid marker (and aligns the camera when ``Auto-align`` is on). The camera then looks along the arrow. To see the arrow from the side, click a view button such as ``-X-Y+Z``:"
+msgstr "スイープ後に結果の行を選ぶと、赤い投影方向の矢印と黄色い投影面積の図心マーカーが表示されます（``Auto-align`` がオンならカメラも自動で向きを合わせます）。このときカメラは矢印に沿った方向を向きます。矢印を横から見るには、``-X-Y+Z`` などのビューボタンをクリックします。"
+
+msgid "Red projection direction arrow and yellow centroid marker on the model"
+msgstr "モデル上の赤い投影方向の矢印と黄色い図心マーカー"
 
 msgid "The overlay"
 msgstr "オーバーレイ"
@@ -401,8 +419,14 @@ msgstr "``Exclude unchecked (default)``: 計算から除外します。"
 msgid "``Subtract unchecked``: they are cut away from the checked components. Faces created by the cut are shown in orange and reported as ``newly_exposed_surface_area`` instead of ``surface_area``."
 msgstr "``Subtract unchecked``: チェックしたコンポーネントから差し引き（切り取り）ます。切り取りによってできた面はオレンジ色で表示され、``surface_area`` ではなく ``newly_exposed_surface_area`` として報告されます。"
 
-msgid "Changes are not applied immediately. The section title shows ``Components · changes pending``, and the 3D view shows a rough preview: checked parts in the model color, unchecked parts in faint grey (or translucent red when subtracting). The preview does not perform the cut, and the overlay values still describe the applied selection. Click ``Apply & Reload`` to apply the change, or just click ``Run Sweep``, which applies it too."
-msgstr "変更はすぐには反映されません。セクションタイトルに ``Components · changes pending`` と表示され、3D ビューに簡易プレビューが表示されます（チェック済みの部品は通常色、未チェックの部品は薄い灰色、差し引き時は半透明の赤）。このプレビューでは実際の切り取りは行われず、オーバーレイの数値も適用前の選択状態のままです。変更を反映するには ``Apply & Reload`` をクリックするか、そのまま ``Run Sweep`` をクリックしてください（実行時に自動で反映されます）。"
+msgid "Changes are not applied immediately. The section title shows ``Components · changes pending``, and the 3D view shows a rough preview: checked parts in the model color, unchecked parts in faint grey (or translucent red when subtracting). The preview does not perform the cut, and the overlay values still describe the applied selection. Click ``Apply & Reload`` to apply the change, or just click ``Run Sweep`` or ``Run Sections``, which applies it too."
+msgstr "変更はすぐには反映されません。セクションタイトルに ``Components · changes pending`` と表示され、3D ビューに簡易プレビューが表示されます（チェック済みの部品は通常色、未チェックの部品は薄い灰色、差し引き時は半透明の赤）。このプレビューでは実際の切り取りは行われず、オーバーレイの数値も適用前の選択状態のままです。変更を反映するには ``Apply & Reload`` をクリックするか、そのまま ``Run Sweep`` または ``Run Sections`` をクリックしてください（実行時に自動で反映されます）。"
+
+msgid "Component list with one part unchecked, and its previews when excluding and subtracting"
+msgstr "1 つの部品のチェックを外したコンポーネントの一覧と、除外時・差し引き時のプレビュー"
+
+msgid "From left to right: the list with ``2: Component 2`` unchecked, the preview with ``Exclude unchecked (default)``, and the preview with ``Subtract unchecked``."
+msgstr "左から順に、``2: Component 2`` のチェックを外した一覧、``Exclude unchecked (default)`` のプレビュー、``Subtract unchecked`` のプレビューです。"
 
 msgid "The checked components are saved in the ``step_components`` and ``step_component_names`` columns, so you can always tell which parts a result includes. Component selection is available for STEP files only."
 msgstr "チェックしたコンポーネントは結果の ``step_components`` 列と ``step_component_names`` 列に保存されるため、どの部品を含めて計算したかを後から確認できます。コンポーネント選択は STEP ファイルのみ対応しています。"
@@ -410,8 +434,8 @@ msgstr "チェックしたコンポーネントは結果の ``step_components`` 
 msgid "Advanced settings"
 msgstr "詳細設定"
 
-msgid "Open ``Advanced`` when you need to change the axes or the mesh settings. Changes are marked ``Advanced · changes pending`` and are used on the next ``Run Sweep``. Click ``Apply & Reload`` to reload the model with them right away."
-msgstr "軸の向きやメッシュ設定を変更したいときは ``Advanced`` を開きます。変更すると ``Advanced · changes pending`` と表示され、次の ``Run Sweep`` で適用されます。すぐにモデルを再読み込みして反映したい場合は ``Apply & Reload`` をクリックしてください。"
+msgid "Open ``Advanced`` when you need to change the axes or the mesh settings. Changes are marked ``Advanced · changes pending`` and are used on the next ``Run Sweep`` or ``Run Sections``. Click ``Apply & Reload`` to reload the model with them right away."
+msgstr "軸の向きやメッシュ設定を変更したいときは ``Advanced`` を開きます。変更すると ``Advanced · changes pending`` と表示され、次の ``Run Sweep`` または ``Run Sections`` で適用されます。すぐにモデルを再読み込みして反映したい場合は ``Apply & Reload`` をクリックしてください。"
 
 msgid "``Axis map``: choose which of your model's axes becomes cadmetrics X, Y, and Z. Choose a minus sign, such as ``-Z``, for an axis that points the other way. See :ref:`Coordinate system <concepts-coordinate-system>`."
 msgstr "``Axis map``: モデルのどの軸を cadmetrics の X、Y、Z に割り当てるかを選びます。向きが逆の軸には ``-Z`` のようにマイナスを付けます。詳細は\\ :ref:`座標系 <concepts-coordinate-system>`\\ を参照してください。"
@@ -425,14 +449,14 @@ msgstr "``Mesh quality``: ``Fast (default)`` は多くの方向を素早く調�
 msgid "``Mesh deflection``: with ``Auto`` checked (default), follows ``Mesh quality``. Uncheck ``Auto`` to enter the deflection (the largest allowed gap between the true surface and the mesh), in the output unit."
 msgstr "``Mesh deflection``: ``Auto`` がオン（既定）のときは ``Mesh quality`` に従います。``Auto`` を外すと、メッシュ偏差（mesh deflection：元の曲面とメッシュの間で許容する最大のずれ）を出力単位で直接入力できます。"
 
-msgid "``Angular deflection``: with ``Auto`` checked (default), follows ``Mesh quality`` (``0.3``, or ``0.1`` with ``Precise``). Uncheck ``Auto`` to enter the largest angle between neighboring mesh triangles, in radians."
-msgstr "``Angular deflection``: ``Auto`` がオン（既定）のときは ``Mesh quality`` に従います（通常は ``0.3``、``Precise`` では ``0.1``）。``Auto`` を外すと、角度偏差（angular deflection：隣り合うメッシュ三角形間の最大許容角度）をラジアンで入力できます。"
+msgid "``Angular deflection``: with ``Auto`` checked (default), follows ``Mesh quality`` (``0.3``, or ``0.1`` with ``Precise``). It is ``0.3`` if you entered your own ``Mesh deflection``. Uncheck ``Auto`` to enter the largest angle between neighboring mesh triangles, in radians."
+msgstr "``Angular deflection``: ``Auto`` がオン（既定）のときは ``Mesh quality`` に従います（通常は ``0.3``、``Precise`` では ``0.1``）。``Mesh deflection`` を数値で指定した場合は ``0.3`` になります。``Auto`` を外すと、角度偏差（angular deflection：隣り合うメッシュ三角形間の最大許容角度）をラジアンで入力できます。"
 
 msgid "``Base tolerance``: how close to the rear end (largest X) a face must be to count as base area, as a fraction of the model size. Displayed in scientific notation (such as ``1e-6``), and rarely needs changing."
 msgstr "``Base tolerance``: ベース面積として計上する面が後端（X 最大位置）からどれだけ近ければよいかを、モデルサイズに対する比率で指定します。``1e-6`` のような指数表記で表示され、変更が必要になることはほとんどありません。"
 
-msgid "The mesh settings only affect STEP files. They change projected area and the 3D display, but not the default B-Rep volume and surface area. See :doc:`Accuracy and Mesh Settings <accuracy>` for guidance."
-msgstr "メッシュ設定は STEP ファイルにのみ影響します。投影面積と 3D 表示には影響しますが、既定の B-Rep による体積・表面積には影響しません。設定の目安は\\ :doc:`精度とメッシュ設定 <accuracy>`\\ を参照してください。"
+msgid "The mesh settings only affect STEP files. They change projected area, cross sections, and the 3D display, but not the default B-Rep volume and surface area. See :doc:`Accuracy and Mesh Settings <accuracy>` for guidance."
+msgstr "メッシュ設定は STEP ファイルにのみ影響します。投影面積、断面、3D 表示には影響しますが、既定の B-Rep による体積・表面積には影響しません。設定の目安は\\ :doc:`精度とメッシュ設定 <accuracy>`\\ を参照してください。"
 
 msgid "Model Details"
 msgstr "Model Details"

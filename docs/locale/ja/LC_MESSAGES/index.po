@@ -56,21 +56,6 @@ msgstr "インタラクティブな 3D ビューとグラフによるモデル�
 msgid "Saves results as CSV, including the settings and cadmetrics version used"
 msgstr "使用した設定や cadmetrics のバージョンを含めた CSV 形式での結果保存"
 
-msgid "Before you start"
-msgstr "始める前に"
-
-msgid "cadmetrics uses **X aft, Y right, Z up**. If your model uses other axes, set the axis map."
-msgstr "cadmetrics の座標軸は **X が後方、Y が右、Z が上** です。モデルの軸が異なる場合は、軸の対応付け（axis map）を設定してください。"
-
-msgid "STL files have no unit and are read as **meters** by default. Set the input unit to ``mm`` if your STL was exported in millimeters."
-msgstr "STL ファイルには単位情報がないため、既定では **メートル** として読み込まれます。ミリメートルで書き出した STL の場合は、入力単位を ``mm`` に設定してください。"
-
-msgid "Projected area is calculated from a triangle mesh. The default is tuned for speed; use the precise setting for final numbers."
-msgstr "投影面積は三角形メッシュから計算されます。既定設定は速度優先のため、最終的な数値を得る際は高精度設定（``Precise`` / ``auto-precise``）を使ってください。"
-
-msgid ":doc:`Key Concepts <concepts>` explains these in a few minutes."
-msgstr "これらの詳細は\\ :doc:`基本的な考え方 <concepts>`\\ で数分で確認できます。"
-
 msgid "Documentation"
 msgstr "ドキュメント"
 
@@ -78,10 +63,10 @@ msgid "Start Here:"
 msgstr "入門:"
 
 msgid ":doc:`Getting Started <getting-started>`: install and run your first measurement"
-msgstr ":doc:`はじめに <getting-started>`: インストールと最初の計測"
+msgstr ":doc:`スタートガイド <getting-started>`: インストールと最初の計測"
 
-msgid ":doc:`Key Concepts <concepts>`: what cadmetrics measures, axes, units, and components"
-msgstr ":doc:`基本的な考え方 <concepts>`: cadmetrics が計測する値、軸、単位、コンポーネント"
+msgid ":doc:`Key Concepts <concepts>`: read this before you measure your own model; axes, units, and what the values mean"
+msgstr ":doc:`基本的な考え方 <concepts>`: 自分のモデルを計測する前に読むページ。軸、単位、計測値の意味"
 
 msgid "Guides:"
 msgstr "ガイド:"

@@ -14,23 +14,23 @@ results as the GUI and the CLI.
    * - function
      - what it does
      - returns
-   * - ``measure(files, ...)``
+   * - ``measure(path, ...)``
      - volume, surface area, base area, and bounds
      - one ``MeasurementRow``
-   * - ``project(files, ...)``
+   * - ``project(path, ...)``
      - projected area for one direction
      - one ``MeasurementRow``
-   * - ``sweep(files, ...)``
+   * - ``sweep(path, ...)``
      - projected area for a range of angles
      - a list of ``MeasurementRow``
-   * - ``sections(files, ...)``
+   * - ``sections(path, ...)``
      - cross-sectional area distribution along the flow
      - a ``CrossSectionResult``
-   * - ``inspect_model(files, ...)``
+   * - ``inspect_model(path, ...)``
      - load the model and report its details
      - a ``ModelData``
 
-``files`` is one path, or a list of paths that are treated as one model (see
+``path`` is one path, or a list of paths that are treated as one model (see
 :ref:`Several files as one model <concepts-several-files-as-one-model>`).
 
 Measure a model
@@ -126,6 +126,7 @@ Cross sections
 
 ``sections`` cuts the model with planes along the flow and returns a ``CrossSectionResult``.
 ``alpha_deg`` and ``beta_deg`` set the flow direction (default 0, along +X). See
+:ref:`Settings <sections-settings>` for the range and default of each argument, and
 :doc:`Cross Sections and the Area Rule <sections>` for the background.
 
 .. code-block:: python
@@ -163,6 +164,9 @@ Check a model and its components
    print(model.is_watertight)
    print(model.component_names)
    print(model.warnings)
+
+By default it also creates the triangle mesh of a STEP model. If you only need the details above,
+pass ``require_mesh=False`` to skip the mesh, which is faster for large models.
 
 Use the order of ``component_names`` to choose STEP components. Numbers start at 1:
 

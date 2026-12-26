@@ -1,22 +1,14 @@
 Using the GUI
 =============
 
-The cadmetrics GUI is a desktop app for opening STL or STEP models, checking them in 3D, running
-projected-area sweeps, and saving the results as CSV.
-
-.. image:: assets/gui-main.png
-   :alt: cadmetrics GUI showing a satellite STEP sweep
+The cadmetrics GUI is a desktop app for opening STL or STEP models, checking them in 3D, calculating
+projected area and cross sections, and saving the results as CSV.
 
 Start the GUI
 -------------
 
-Install cadmetrics with the GUI, and STEP support if you need it:
-
-.. code-block:: bash
-
-   pip install "cadmetrics[step,gui]"
-
-Then start it:
+Install cadmetrics with the GUI, and STEP support if you need it, as described in
+:ref:`Getting Started <getting-started-install>`. Then start it:
 
 .. code-block:: bash
 
@@ -25,21 +17,25 @@ Then start it:
 Window layout
 -------------
 
-- **Left panel**: settings, from top to bottom:
+.. image:: assets/gui-layout.png
+   :alt: cadmetrics window with numbers 1 to 5 on its parts
 
-  - ``Projected area`` / ``Sections``: which calculation to run
-  - ``Setup``: file and units
-  - ``Attitude``: the directions to calculate (``Sections`` with the ``Sections`` calculation)
-  - ``Components``: which STEP solids to include
-  - ``Shape Display``: what the 3D view shows
-  - ``Advanced``: axis map and mesh settings
-  - ``Model Details``: a summary of the loaded model
+1. **Left panel**: settings, from top to bottom:
 
-- **Bottom of the left panel**: the loaded model's name, ``Run Sweep``, and ``Cancel``
-- **3D view** (right): the model, with ``Controls``, view preset, ``Fit``, ``Auto-align``, and
-  ``Save View…`` buttons above it
-- **Results** (below the 3D view): the result table or chart
-- **Status bar** (bottom): progress and messages
+   - ``Projected area`` / ``Sections``: which calculation to run
+   - ``Setup``: file and units
+   - ``Attitude``: the directions to calculate (``Sections`` with the ``Sections`` calculation)
+   - ``Components``: which STEP solids to include
+   - ``Shape Display``: what the 3D view shows
+   - ``Advanced``: axis map and mesh settings
+   - ``Model Details``: a summary of the loaded model
+
+2. **Bottom of the left panel**: the loaded model's name, ``Run Sweep`` or ``Run Sections``, and
+   ``Cancel`` during a calculation
+3. **3D view** (right): the model, with ``Controls``, view preset, ``Fit``, ``Auto-align``, and
+   ``Save View…`` buttons above it
+4. **Results** (below the 3D view): the result table or chart
+5. **Status bar** (bottom): progress and messages
 
 ``Components``, ``Shape Display``, ``Advanced``, and ``Model Details`` are collapsed until you need them.
 Click a section title to open or close it. To give the 3D view and results the full window width,
@@ -138,7 +134,11 @@ interrupted; if you close the window during one of these steps, the app waits fo
 
 If you change a setting after a sweep, the old rows stay visible but are dimmed and marked
 ``Results are out of date — Run Sweep to update.`` You can still look at them and save them; each
-row keeps the settings it was calculated with. Opening a different model clears the results.
+row keeps the settings it was calculated with.
+
+Opening a different model, ``Apply & Reload``, and ``File`` > ``Reload`` clear both the projected-area and
+the section results. Save the results you need first.
+
 If the model was loaded again with other units, components, or axes for the other calculation
 (projected area or sections), the old results are not drawn in the 3D view, because they would
 not match the model shown.
@@ -177,6 +177,11 @@ Click ``Chart`` above the results to plot projected area against the swept angle
 angle with more values goes on the x axis; choose another angle in ``X axis`` to swap them. Each
 value of the other angle becomes one line.
 
+For example, alpha 0 to 90 step 5 and beta 0 to 40 step 10 give five lines, one for each beta:
+
+.. image:: assets/gui-chart-lines.png
+   :alt: Projected area against alpha, with one line for each beta
+
 - Point at a point to see its values. Click it to select that row, just like in the table.
 - After clicking the chart, use the ``Left`` / ``Right`` arrow keys to step along the selected line,
   or drag from a point along a curve to scrub smoothly through points.
@@ -207,7 +212,14 @@ area:
    ``Roll angles`` and check ``Mirror-symmetric about XZ`` if the left and right halves match.
 3. Click ``Run Sections`` (⌘R / Ctrl+R).
 
-The results appear below the 3D view as a ``Chart`` or ``Table``:
+The results appear below the 3D view as a ``Chart`` or ``Table``. The 3D view shows the cutting plane of
+the selected section and its outline in red:
+
+.. image:: assets/gui-sections.png
+   :alt: Cutting plane in the 3D view above the section area chart
+
+The yellow notice in this image is a warning about the result: the ``satellite`` sample has a blunt
+nose, so its wave drag is not meaningful. The section areas are not affected.
 
 - Use ``Area`` or ``Slope`` to plot the section area or its slope against x.
 - Use ``Terms`` to plot the wave drag by sine term.
@@ -244,7 +256,11 @@ the camera looks from. The chosen view is kept when you open another model.
   current view as PNG.
 
 After a sweep, selecting a result row shows the red projection direction arrow and the yellow
-projected-area centroid marker (and aligns the camera when ``Auto-align`` is on).
+projected-area centroid marker (and aligns the camera when ``Auto-align`` is on). The camera then looks
+along the arrow. To see the arrow from the side, click a view button such as ``-X-Y+Z``:
+
+.. image:: assets/gui-direction.png
+   :alt: Red projection direction arrow and yellow centroid marker on the model
 
 The overlay
 ~~~~~~~~~~~
@@ -299,7 +315,13 @@ Changes are not applied immediately. The section title shows ``Components · cha
 the 3D view shows a rough preview: checked parts in the model color, unchecked parts in faint grey
 (or translucent red when subtracting). The preview does not perform the cut, and the overlay
 values still describe the applied selection. Click ``Apply & Reload`` to apply the change, or just
-click ``Run Sweep``, which applies it too.
+click ``Run Sweep`` or ``Run Sections``, which applies it too.
+
+.. image:: assets/gui-components.png
+   :alt: Component list with one part unchecked, and its previews when excluding and subtracting
+
+From left to right: the list with ``2: Component 2`` unchecked, the preview with
+``Exclude unchecked (default)``, and the preview with ``Subtract unchecked``.
 
 The checked components are saved in the ``step_components`` and ``step_component_names`` columns, so
 you can always tell which parts a result includes. Component selection is available for STEP
@@ -309,7 +331,7 @@ Advanced settings
 -----------------
 
 Open ``Advanced`` when you need to change the axes or the mesh settings. Changes are marked
-``Advanced · changes pending`` and are used on the next ``Run Sweep``. Click ``Apply & Reload`` to
+``Advanced · changes pending`` and are used on the next ``Run Sweep`` or ``Run Sections``. Click ``Apply & Reload`` to
 reload the model with them right away.
 
 - ``Axis map``: choose which of your model's axes becomes cadmetrics X, Y, and Z. Choose a minus
@@ -324,13 +346,13 @@ reload the model with them right away.
   the deflection (the largest allowed gap between the true surface and the mesh), in the output
   unit.
 - ``Angular deflection``: with ``Auto`` checked (default), follows ``Mesh quality`` (``0.3``, or ``0.1`` with
-  ``Precise``). Uncheck ``Auto`` to enter the largest angle between neighboring mesh triangles, in
+  ``Precise``). It is ``0.3`` if you entered your own ``Mesh deflection``. Uncheck ``Auto`` to enter the largest angle between neighboring mesh triangles, in
   radians.
 - ``Base tolerance``: how close to the rear end (largest X) a face must be to count as base area,
   as a fraction of the model size. Displayed in scientific notation (such as ``1e-6``), and rarely
   needs changing.
 
-The mesh settings only affect STEP files. They change projected area and the 3D display, but not
+The mesh settings only affect STEP files. They change projected area, cross sections, and the 3D display, but not
 the default B-Rep volume and surface area. See :doc:`Accuracy and Mesh Settings <accuracy>` for
 guidance.
 

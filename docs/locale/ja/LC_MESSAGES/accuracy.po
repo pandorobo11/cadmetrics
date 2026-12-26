@@ -20,8 +20,8 @@ msgstr "要点"
 msgid "For STEP files, **volume, surface area, and base area** are calculated from the exact CAD geometry. Mesh settings do not change them."
 msgstr "STEP ファイルでは、**体積、表面積、ベース面積**\\ （後端の平らな面の面積）は CAD の正確な形状データから計算されます。メッシュ設定を変えてもこれらの値は変わりません。"
 
-msgid "**Projected area** is always calculated from a triangle mesh, so it carries a small error that depends on how fine the mesh is."
-msgstr "**投影面積**\\ は常に三角形メッシュから計算されるため、メッシュの細かさに応じた小さな誤差が生じます。"
+msgid "**Projected area** and **cross sections** are always calculated from a triangle mesh, so they carry a small error that depends on how fine the mesh is."
+msgstr "**投影面積**\\ と\\ **断面**\\ は常に三角形メッシュから計算されるため、メッシュの細かさに応じた小さな誤差が生じます。"
 
 msgid "The default mesh setting (``auto``, GUI ``Fast``) is meant for quickly exploring many directions. Its projected-area error is usually a few tenths of a percent or less."
 msgstr "既定のメッシュ設定（``auto``、GUI では ``Fast``）は、多くの方向を素早く探索するための設定です。投影面積の誤差は通常 0.数% 以下です。"
@@ -40,6 +40,12 @@ msgstr "シルエット（輪郭）を計算するとき、cadmetrics は曲面�
 
 msgid "The error can go either way. For a convex shape such as a sphere, the mesh sits slightly inside the true outline, so projected area comes out a little low. Around a round hole the mesh cuts into the hole, so the area comes out a little high. A coarse mesh is therefore not a safe upper or lower limit."
 msgstr "誤差は大きめに出ることも小さめに出ることもあります。球のような凸形状ではメッシュが本来の輪郭のわずかに内側を通るため、投影面積はやや小さくなります。一方、円形の穴の周囲ではメッシュが穴の内側に入り込むため、面積はやや大きくなります。したがって、粗いメッシュの結果を安全な上限値や下限値とみなすことはできません。"
+
+msgid "Coarse and fine meshes of a disk and of a round hole, with the area error in orange"
+msgstr "円板と丸穴を粗いメッシュと細かいメッシュで表した図。面積の誤差をオレンジ色で示す"
+
+msgid "Left: a coarse and a fine mesh of a round outline. Right: the same for a round hole in a plate. Orange is the error in the area: missing on the left (−), extra on the right (+)."
+msgstr "左: 円形の輪郭を粗いメッシュと細かいメッシュで表したもの。右: 板にあけた丸穴を同じように表したもの。オレンジ色の部分が面積の誤差で、左では不足し（−）、右では余分に数えられます（+）。"
 
 msgid "Flat-faced shapes, such as boxes, have no mesh error."
 msgstr "直方体のように平面だけで構成された形状では、メッシュによる誤差は生じません。"
@@ -158,6 +164,9 @@ msgstr "投影面積と図心（シルエットの中心）"
 msgid "yes"
 msgstr "受ける"
 
+msgid "Section areas and wave drag"
+msgstr "断面積と造波抵抗"
+
 msgid "3D view in the GUI"
 msgstr "GUI の 3D ビュー"
 
@@ -202,6 +211,9 @@ msgstr "ベース面積"
 
 msgid "Base area is the area of the flat faces at the very rear of the model (the largest X). A shape that only touches its rearmost point with a curve, such as a sphere, has no base face, so its base area is ``0`` with a warning."
 msgstr "ベース面積は、モデルの最後端（X が最大の位置）にある平らな面の面積です。球のように曲面だけで最後端に接する形状にはベース面がないため、ベース面積は ``0`` になり警告が出ます。"
+
+msgid "Only the rearmost faces count. If the rear end is stepped, flat rear-facing faces farther forward are not included, so add their area yourself if your base-drag estimate needs it."
+msgstr "対象になるのは最後端の面だけです。後端が段になっている場合、それより前方にある後ろ向きの平らな面は含まれません。ベース抵抗の推定に必要なら、その面積を別に加えてください。"
 
 msgid "``Base tolerance`` (``--base-tolerance``) decides how close to the rear end a face must be to count. The default rarely needs changing. Increase it a little for slightly uneven meshes exported from other tools; decrease it if nearby faces that are not really at the rear end are being counted."
 msgstr "``Base tolerance``\\ （``--base-tolerance``）は、ベース面積として数える面が後端からどれだけ近い位置にあるべきかを決めます。既定値を変える必要はほとんどありません。別ツールから出力されたわずかに凹凸のあるメッシュでは少し大きくし、後端ではない近くの面まで数えられてしまう場合は小さくしてください。"
