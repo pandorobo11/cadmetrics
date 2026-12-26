@@ -101,17 +101,11 @@ msgstr "詳しくは\\ :ref:`Python での使い方 <api-cross-sections>`\\ を�
 msgid "Settings"
 msgstr "設定"
 
-msgid "setting"
-msgstr "設定"
-
 msgid "default"
 msgstr "既定値"
 
 msgid "meaning"
 msgstr "意味"
-
-msgid "Sections"
-msgstr "断面数"
 
 msgid "``Sections``"
 msgstr "``Sections``"
@@ -128,9 +122,6 @@ msgstr "101"
 msgid "Number of cutting planes, 5 to 2001."
 msgstr "切断面の数（5 〜 2001）。"
 
-msgid "Mach"
-msgstr "マッハ数"
-
 msgid "``Mach``"
 msgstr "``Mach``"
 
@@ -145,9 +136,6 @@ msgstr "1"
 
 msgid "Mach number, 1 to 10."
 msgstr "マッハ数（1 〜 10）。"
-
-msgid "Alpha"
-msgstr "迎角（alpha）"
 
 msgid "``Alpha``"
 msgstr "``Alpha``"
@@ -164,9 +152,6 @@ msgstr "0"
 msgid "Angle of attack of the flow in degrees."
 msgstr "流れの迎角（度）。"
 
-msgid "Beta"
-msgstr "横滑り角（beta）"
-
 msgid "``Beta``"
 msgstr "``Beta``"
 
@@ -178,9 +163,6 @@ msgstr "``beta_deg``"
 
 msgid "Sideslip angle of the flow in degrees."
 msgstr "流れの横滑り角（度）。"
-
-msgid "Roll angles"
-msgstr "ロール角の本数"
 
 msgid "``Roll angles``"
 msgstr "``Roll angles``"
@@ -196,9 +178,6 @@ msgstr "16"
 
 msgid "Number of equally spaced roll angles, 1 to 72. Used above Mach 1 only."
 msgstr "等間隔に配置するロール角の本数。1 〜 72。マッハ 1 超でのみ使用。"
-
-msgid "Symmetric"
-msgstr "対称指定"
 
 msgid "``Mirror-symmetric about XZ``"
 msgstr "``Mirror-symmetric about XZ``"

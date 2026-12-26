@@ -113,45 +113,39 @@ Settings
 
 .. list-table::
    :header-rows: 1
+   :widths: 20 15 17 10 38
 
-   * - setting
-     - GUI
+   * - GUI
      - CLI
      - Python
      - default
      - meaning
-   * - Sections
-     - ``Sections``
+   * - ``Sections``
      - ``--sections``
      - ``section_count``
      - 101
      - Number of cutting planes, 5 to 2001.
-   * - Mach
-     - ``Mach``
+   * - ``Mach``
      - ``--mach``
      - ``mach``
      - 1
      - Mach number, 1 to 10.
-   * - Alpha
-     - ``Alpha``
+   * - ``Alpha``
      - ``--alpha``
      - ``alpha_deg``
      - 0
      - Angle of attack of the flow in degrees.
-   * - Beta
-     - ``Beta``
+   * - ``Beta``
      - ``--beta``
      - ``beta_deg``
      - 0
      - Sideslip angle of the flow in degrees.
-   * - Roll angles
-     - ``Roll angles``
+   * - ``Roll angles``
      - ``--thetas``
      - ``theta_count``
      - 16
      - Number of equally spaced roll angles, 1 to 72. Used above Mach 1 only.
-   * - Symmetric
-     - ``Mirror-symmetric about XZ``
+   * - ``Mirror-symmetric about XZ``
      - ``--symmetric``
      - ``symmetric``
      - off
