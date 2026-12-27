@@ -219,7 +219,7 @@ msgid "How many roll angles"
 msgstr "ロール角の本数"
 
 msgid "The roll angles are spaced evenly around the full circle, which makes their average very accurate. **16** is enough for most aircraft. Slender bodies such as rockets need fewer (8). Wide spans, high Mach numbers, or nacelles and fins far from the axis may need 24 to 36. To check, run again with twice as many roll angles: if the mean wave drag hardly changes, you have enough."
-msgstr "ロール角は全周にわたって等間隔に配置されるため、平均値は非常に高い精度になります。ほとんどの航空機では **16** 本で十分です。ロケットのような細長い形状ならさらに少なく（8 本）て足ります。翼幅が大きい機体、高マッハ数、あるいは軸から遠く離れたナセルやフィンがある場合は、24 〜 36 本必要になることがあります。十分かどうかを確認するには、本数を 2 倍にして再計算し、平均の造波抵抗がほとんど変わらなければ十分です。"
+msgstr "ロール角は全周にわたって等間隔に配置されるため、平均値は非常に高い精度になります。ほとんどの航空機では **16** 本で十分です。ロケットのような細長い形状ならさらに少ない本数（8 本）で足ります。翼幅が大きい機体、高マッハ数、あるいは軸から遠く離れたナセルやフィンがある場合は、24 〜 36 本必要になることがあります。十分かどうかを確認するには、本数を 2 倍にして再計算し、平均の造波抵抗がほとんど変わらなければ十分です。"
 
 msgid "With ``Mirror-symmetric about XZ``, 16 roll angles take 9 calculations instead of 16."
 msgstr "``Mirror-symmetric about XZ`` を使うと、16 本のロール角を 16 回ではなく 9 回の計算で求められます。"
