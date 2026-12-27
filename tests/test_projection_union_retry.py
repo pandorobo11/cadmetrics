@@ -186,11 +186,14 @@ def test_projected_metrics_reports_unrecoverable_union(
     def always_fail(*args: object, **kwargs: object) -> object:
         raise shapely.errors.GEOSException("AssertionFailedException: synthetic failure")
 
+    node = Mock(side_effect=always_fail)
+    monkeypatch.setattr(shapely, "node", node)
     monkeypatch.setattr(shapely, "union_all", always_fail)
 
     with pytest.raises(ProjectionUnionError) as error:
         projected_metrics(sliver_model, direction=np.asarray(SLIVER_DIRECTION))
 
+    assert node.call_count == 2
     message = str(error.value)
     assert "3 projected triangles" in message
     assert "even with snap-rounding retries" in message
@@ -228,6 +231,7 @@ def test_projected_metrics_reports_outline_collapsed_by_retry(
         assert outline.is_empty
         return outline
 
+    monkeypatch.setattr(shapely, "node", lambda lines: shapely.MultiLineString())
     monkeypatch.setattr(shapely, "union_all", fail_first)
     with pytest.raises(ProjectionUnionError, match="2 projected triangles") as error:
         projected_metrics(model, direction=direction)
@@ -276,6 +280,7 @@ def test_snap_rounding_retry_is_independent_of_distance_from_origin(
             raise shapely.errors.GEOSException("synthetic first-attempt failure")
         return original_union(polygons, grid_size=grid_size)
 
+    monkeypatch.setattr(shapely, "node", lambda lines: shapely.MultiLineString())
     monkeypatch.setattr(shapely, "union_all", fail_first)
     metrics = projected_metrics(model, direction=direction)
 

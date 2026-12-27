@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 from collections.abc import Sequence
 from concurrent.futures import Future, ThreadPoolExecutor, wait
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from pathlib import Path
 from time import perf_counter
 from typing import Callable
@@ -33,7 +33,13 @@ from cadmetrics.orientation import (
     projection_direction_for_orientation,
     roll_pitch_from_direction,
 )
-from cadmetrics.projection import ProjectionMetrics, projected_metrics
+from cadmetrics.projection import (
+    ProjectionMetrics,
+    _prepare_projection,
+    _project_prepared,
+    projected_metrics,
+    projection_basis,
+)
 from cadmetrics.sections import (
     DEFAULT_SECTION_COUNT,
     DEFAULT_THETA_COUNT,
@@ -41,7 +47,6 @@ from cadmetrics.sections import (
     calculate_sections,
     validate_section_options,
 )
-from cadmetrics.projection import projection_basis
 from cadmetrics.sweep import iter_orientations, orientation_count
 from cadmetrics.types import FloatArray, MeasurementRow, ModelData
 
@@ -501,14 +506,6 @@ def _sweep_model_with_attitude(
     )
 
 
-@dataclass(frozen=True)
-class _SweepDirection:
-    """A distinct projection direction shared by one or more sweep rows."""
-
-    orientation: Orientation
-    direction: FloatArray
-
-
 def _sweep_orientations(
     model: ModelData,
     orientations: list[Orientation],
@@ -524,7 +521,7 @@ def _sweep_orientations(
     # so their outlines are mirror images with equal area and the same 3D centroid.
     row_directions: list[FloatArray] = []
     row_keys: list[int] = []
-    distinct: list[_SweepDirection] = []
+    distinct: list[FloatArray] = []
     key_index: dict[tuple[float, float, float], int] = {}
     for orientation in orientations:
         direction = projection_direction_for_orientation(orientation)
@@ -534,15 +531,17 @@ def _sweep_orientations(
             index = key_index.get(direction_key)
             if index is None:
                 index = key_index[direction_key] = len(distinct)
-                distinct.append(_SweepDirection(orientation, direction))
+                distinct.append(direction)
         else:
             index = len(distinct)
-            distinct.append(_SweepDirection(orientation, direction))
+            distinct.append(direction)
         row_keys.append(index)
 
-    def compute(item: _SweepDirection) -> tuple[ProjectionMetrics, float]:
+    prepared = _prepare_projection(model)
+
+    def compute(direction: FloatArray) -> tuple[ProjectionMetrics, float]:
         start = perf_counter()
-        metrics = projected_metrics(model, orientation=item.orientation)
+        metrics = _project_prepared(prepared, direction)
         return metrics, perf_counter() - start
 
     workers = _sweep_worker_count(len(distinct), max_workers)
@@ -578,7 +577,7 @@ def _sweep_orientations(
                     metrics, compute_elapsed = future.result()
                 results[key] = metrics
                 row_start = perf_counter()
-            row_metrics = _metrics_for_direction(metrics, distinct[key].direction, direction)
+            row_metrics = _metrics_for_direction(metrics, distinct[key], direction)
             row = _projected_row(
                 model,
                 projection_direction=direction,

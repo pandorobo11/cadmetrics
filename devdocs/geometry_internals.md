@@ -110,6 +110,59 @@ nonzero vector components are not snapped to an axis; their positive projected a
 This does not remove floating-point precision limits or change STL import's vertex merging,
 which can collapse very small features before projection.
 
+### Contours and winding
+
+`_prepare_projection` welds vertices by exact coordinates, removes triangles with repeated
+corners and indexes each triangle's three edges. Each edge has a canonical direction from
+the lower vertex index to the higher one. A sweep shares the read-only arrays across its
+workers. A standalone call prepares its own mesh. For small models far from the origin,
+projection uses local 3D coordinates and adds the projected offset back to the centroid.
+
+For each direction, orient every non-degenerate projected triangle counterclockwise.
+`bincount` sums signed uses of each edge. Opposite traversals cancel. The remaining
+segments carry integer multiplicities, including when separate layers overlap. This
+works for open meshes and flipped faces because the winding of each projected triangle
+is one inside it and zero outside. Their sum counts the layers at any off-edge point.
+
+`shapely.node` splits the segments at intersections and `polygonize` builds cells.
+Sample one interior point per cell and count signed ray crossings. Sum the areas and
+first moments of cells with positive winding once each. For large arrangements, sort
+the rays by height and consider only rays in each segment's half-open height interval.
+Switch to vertical rays if that reduces a large candidate count. Process at most
+131,072 pairs per batch.
+
+Above 128 segments, combine coincident projections before noding. A grid of long
+crossing bars can produce quadratically many cells. Estimate that cost by multiplying
+the total absolute spans along each axis, each divided by the corresponding view
+extent. Above three times the triangle count, go directly to the checked triangle
+union. This empirical cutoff avoids building large arrangements on regular grids.
+Clustering or parallel edges can make the estimate inaccurate.
+
+### Contour checks
+
+- A representative must lie strictly inside its cell and farther from the boundary
+  than eight machine epsilons times the largest absolute contour coordinate. Points in
+  one-ulp strips can round onto an edge and give compensating winding errors. Omit
+  uncertain cells only if their combined area is at most `1e-12` of the resulting
+  silhouette area. The remaining cells must be valid and their windings nonnegative.
+- Weight each cell by its winding. Its contribution now includes every layer, so the
+  summed area and first moments must agree with those of the original projected
+  triangles. The area allowance is `1e-11` times their total unsigned area. For moments
+  multiply that allowance by the coordinate scale, since a moment can be nearly zero
+  by cancellation. This leaves room for rounded intersections, summation and the
+  retry grid while remaining two orders below the `1e-9` comparison target.
+
+On failure or a GEOS exception, centre the contour and round endpoints to a grid of
+`2**-44` times its largest half-extent. Repeat the checks against the original triangle
+integrals. These checks cannot prove correctness. Errors can cancel, and heavily
+overlapping layers can make the total triangle area much larger than the silhouette.
+If neither attempt passes, use the checked triangle union.
+
+### Checked triangle union
+
+For this fallback alone, if the original directed edges balance, triangles of either
+projected winding cover the silhouette. Use the smaller side when available.
+
 Nearly coincident edges can make GEOS return an invalid MultiPolygon with nested shells.
 The shells cover the right points but count their overlap twice. After each
 `shapely.union_all`, `_union_polygons` checks validity first. Even a valid outline can lose
@@ -174,7 +227,7 @@ in front of a flat base.
 ### Building a section without tracing loops
 
 Vertices are welded by exact coordinates first (OCC's per-face triangulations share identical
-boundary coordinates, as the projection's closed-surface check already relies on). Each crossing
+boundary coordinates, as the projection edge table also relies on). Each crossing
 point is computed from its edge with the edge's vertices in a fixed order, so both neighbouring
 triangles produce bit-identical points.
 
@@ -243,7 +296,7 @@ With `--angular-deflection auto`, the angle follows the selected preset, and is 
 
 ### Speed and accuracy benchmark
 
-Projected-area run time is roughly proportional to the triangle count. In the reference benchmark
+Projection time depends on both triangle count and contour complexity. In the reference benchmark
 below, the angular limit, not the linear one, set the triangle count: changing only the linear
 factor from `1e-4` to `1e-3` did not change it. This is an observation for that model, not a rule
 for every curved surface, but it is why the default preset mainly relaxes the angle.
@@ -252,11 +305,11 @@ Reference measurements on a synthetic 64-part curved assembly, per projection di
 a fine reference mesh. They describe that model and those conditions only; they are not a general
 error bound:
 
-| angular deflection | triangles | time per direction | projected-area error |
-|---:|---:|---:|---:|
-| `0.1` (`auto-precise`) | about 800k | about 21 s | about 0.04% |
-| `0.3` (`auto`) | 100k to 160k | about 2.4 to 4 s | 0.2% to 0.4% |
-| `0.5` | about 40k | about 1 s | about 1% |
+| angular deflection | triangles | projected-area error |
+|---:|---:|---:|
+| `0.1` (`auto-precise`) | about 800k | about 0.04% |
+| `0.3` (`auto`) | 100k to 160k | 0.2% to 0.4% |
+| `0.5` | about 40k | about 1% |
 
 The error comes from approximating curved surfaces and edges with chords, and its sign depends on
 the shape and attitude. In the benchmark above, and for a convex solid such as a sphere, the chords
@@ -305,6 +358,33 @@ on curved parts). They are never used for measurements and their time is not inc
 `load_elapsed_sec`.
 
 ## Benchmarks
+
+### Contour projection compared with checked triangle union
+
+Wall time in milliseconds on macOS arm64, Python 3.12.12, Shapely 2.1.2 and GEOS
+3.13.1, compared with `872a9d0`. Both columns include projection setup, excluding model
+loading. A single `projected_metrics` call used alpha 13°, beta 7°. The `sweep_model`
+columns cover all eight directions together with eight workers, alpha 13° through 62°
+in 7° steps and beta 7°. Times are medians of 15 runs for the cube and three for the
+satellite and sphere. Other rows are single runs. These timings are machine-specific.
+
+| Model | Triangles | Single, union | Single, contour | Sweep, union | Sweep, contour |
+|---|---:|---:|---:|---:|---:|
+| Unit cube STL | 12 | 0.157 | 0.146 | 2.80 | 2.41 |
+| Satellite STEP | 358 | 1.11 | 0.394 | 7.80 | 3.49 |
+| Sphere STEP, precise | 29,086 | 134 | 8.03 | 285 | 14.1 |
+| Torus STEP, precise | 46,872 | 270 | 16.5 | 490 | 30.9 |
+| 16-part STEP assembly | 27,141 | 172 | 12.1 | 331 | 34.0 |
+| 64-part STEP assembly, precise | 810,825 | 14,945 | 313 | 25,886 | 555 |
+| Open plate, 1,600 square holes | 9,922 | 136 | 26.0 | 249 | 95.6 |
+| 50 × 100 separate unit cubes | 60,000 | 531 | 91.5 | 1,063 | 365 |
+
+The plate uses an 81 × 81 grid of unit squares in YZ, omitting squares with two odd
+indices. The boxes have centre spacing 3 in Y and Z. For the 64-part assembly,
+process peak RSS including STEP loading was 1,929 MiB with union and 1,304 MiB with
+contours after one direction, then 6,887 MiB and 2,022 MiB after the sweep.
+
+### Benchmark scripts
 
 Projection performance can be measured reproducibly from a checkout with:
 

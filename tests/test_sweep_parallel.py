@@ -13,8 +13,8 @@ import trimesh
 import cadmetrics.api as api
 from cadmetrics.api import inspect_model, project_model, sweep_model
 from cadmetrics.attitude import resolve_sweep_attitude
-from cadmetrics.orientation import Orientation, projection_direction_for_orientation
-from cadmetrics.projection import projected_metrics
+from cadmetrics.orientation import Orientation
+from cadmetrics.projection import _project_prepared, projected_metrics
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -108,19 +108,22 @@ def _orientations(attitude):
 
 def test_reuse_computes_each_distinct_direction_once(monkeypatch) -> None:
     model = _offset_model(ROOT / "tests/data/unit_cube.stl")
-    calls: list[Orientation] = []
+    calls = []
+    meshes = []
 
-    def counting(model, *, orientation=None, direction=None):
-        calls.append(orientation)
-        return projected_metrics(model, orientation=orientation, direction=direction)
+    def counting(prepared, direction):
+        calls.append(direction)
+        meshes.append(prepared)
+        return _project_prepared(prepared, direction)
 
-    monkeypatch.setattr(api, "projected_metrics", counting)
+    monkeypatch.setattr(api, "_project_prepared", counting)
     rows = _sweep(model, SWEEP, max_workers=4, reuse_directions=True)
 
     assert len(rows) == 45
     # 8 alpha steps x 3 non-polar betas, halved by d/-d, plus one shared pole axis.
     assert len(calls) == 13
-    computed = {api._direction_key(projection_direction_for_orientation(o)) for o in calls}
+    assert all(mesh is meshes[0] for mesh in meshes)
+    computed = {api._direction_key(direction) for direction in calls}
     assert len(computed) == len(calls)
 
 
@@ -220,17 +223,17 @@ def test_cancel_from_progress_stops_scheduling_new_directions(monkeypatch) -> No
     calls = 0
     lock = threading.Lock()
 
-    def counting(model, *, orientation=None, direction=None):
+    def counting(prepared, direction):
         nonlocal calls
         with lock:
             calls += 1
-        return projected_metrics(model, orientation=orientation, direction=direction)
+        return _project_prepared(prepared, direction)
 
     def on_progress(index, total, row):
         if index == 3:
             raise _Cancelled
 
-    monkeypatch.setattr(api, "projected_metrics", counting)
+    monkeypatch.setattr(api, "_project_prepared", counting)
     progress_rows = []
     with pytest.raises(_Cancelled):
         _sweep(
@@ -257,16 +260,16 @@ def test_cancel_while_waiting_returns_without_finishing_running_direction(monkey
     release = threading.Event()
     cancelled = threading.Event()
 
-    def blocking(model, *, orientation=None, direction=None):
+    def blocking(prepared, direction):
         started.set()
         release.wait(timeout=10.0)
-        return projected_metrics(model, orientation=orientation, direction=direction)
+        return _project_prepared(prepared, direction)
 
     def cancel_callback():
         if cancelled.is_set():
             raise _Cancelled
 
-    monkeypatch.setattr(api, "projected_metrics", blocking)
+    monkeypatch.setattr(api, "_project_prepared", blocking)
     threading.Timer(0.2, cancelled.set).start()
     begin = time.perf_counter()
     try:
