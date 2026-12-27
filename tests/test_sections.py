@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import importlib
 import math
 from dataclasses import replace
 from pathlib import Path
@@ -95,6 +96,10 @@ def test_box_sections_are_flat_with_an_empty_first_plane() -> None:
     assert series.area[1:] == pytest.approx(np.full(10, 6.0))
     assert series.x[0] == pytest.approx(result.model.x_min)
     assert series.x[-1] == pytest.approx(result.model.x_max)
+    # At the flat base several mesh edges cross at the same vertex.
+    (ring,) = section_outline(result.model, mach=1, theta_deg=None, x0=result.model.x_max)
+    assert len(ring) == 5
+    assert np.all(np.any(np.diff(ring, axis=0) != 0, axis=1))
     assert "blunt" in "; ".join(result.warnings)
 
 
@@ -180,6 +185,23 @@ def test_section_retries_missing_faces_on_a_centred_grid(monkeypatch: pytest.Mon
     assert failed.fallback and failed.area == 8
 
 
+def test_section_rejects_cancelling_winding_errors(monkeypatch: pytest.MonkeyPatch) -> None:
+    mesh = replace(
+        prepare_section_mesh(inspect_model(DATA_DIR / "unit_cube.stl")), shared_edges=True
+    )
+    square = np.array([[0, 0], [1, 0], [1, 1], [0, 1]], dtype=float)
+    segments = _ring_segments(square, square + [2, 0])
+    # Both squares should have winding one. The wrong counts preserve
+    # the signed area but move the first moment to one side.
+    monkeypatch.setattr(
+        importlib.import_module("cadmetrics.sections"),
+        "_winding_numbers",
+        lambda *args: np.array([0, 2]),
+    )
+    result = section_region(mesh, segments)
+    assert result.fallback and result.area == 2
+
+
 def test_open_section_retry_keeps_parity_and_loose_ends(monkeypatch: pytest.MonkeyPatch) -> None:
     mesh = replace(
         prepare_section_mesh(inspect_model(DATA_DIR / "unit_cube.stl")), closed_oriented=False
@@ -250,11 +272,18 @@ def _boxes(tmp_path: Path, *specs: tuple[tuple[float, ...], tuple[float, ...], b
     return _write_mesh(path, trimesh.util.concatenate(meshes))
 
 
-def test_oblique_sections_of_overlapping_boxes_match_one_solid(tmp_path: Path) -> None:
-    # A representative point can land on a coincident boundary and lose a layer.
+@pytest.mark.parametrize(
+    "options",
+    [
+        dict(mach=1.5, theta_count=4, alpha_deg=7, beta_deg=7),
+        # With the default 101 stations and 16 angles, the two equal-area
+        # faces at theta=90, station 50 can have cancelling winding errors.
+        dict(mach=1.2, alpha_deg=3, beta_deg=3),
+    ],
+)
+def test_oblique_sections_of_overlapping_boxes_match_one_solid(tmp_path: Path, options) -> None:
     pair = SAMPLES / "two_boxes_intersecting" / "two_boxes_intersecting_binary.stl"
     solid = _boxes(tmp_path, ((1.5, 1.0, 1.0), (0.25, 0.0, 0.0), False))
-    options = dict(mach=1.5, theta_count=4, alpha_deg=7, beta_deg=7)
     expected = sections(solid, **options)
     actual = sections(pair, **options)
     assert actual.warnings == expected.warnings

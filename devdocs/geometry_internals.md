@@ -327,30 +327,42 @@ meet at the same point on the plane. Build a polygon per ring without holes. If 
 resulting polygon or multipolygon is valid, the rings are simple and their interiors
 are disjoint. In that case sum only the areas of rings running counter-clockwise after
 the orientation correction. This is exactly the region with winding at least one.
+When returning the outline, remove consecutive duplicate points at mesh vertices.
 Rings that share a border, cross or nest fail the validity test. Very thin rings also
 take the general path to keep the original summation order when cancellation matters.
 
 For the general path, node the traced rings with `shapely.union_all` and split the linework
 into faces with `polygonize_full`. Use the original segments if tracing was unavailable
 or if coordinate rounding times boundary length exceeds 1e-12 of the signed area.
+If the rounding margin at the first point exceeds 1e-12 of the section's span relative
+to that point, centre the closed section before the first overlay as well.
 
 - On closed, oriented meshes, count signed ray crossings at an interior point of each
-  face. Only edges straddling the ray need a side test. Fill faces with winding at
-  least one after correcting for orientation. Overlapping bodies count once and
-  cavity walls subtract the enclosed region.
+  face. Batch the rays to test about 131,072 ray and edge pairs at a time, with a
+  minimum of one ray. Fill faces with winding at least one after correcting for
+  orientation. Overlapping bodies count once and cavity walls subtract the enclosed
+  region.
 - Otherwise, use the even-odd crossing count against the closed linework, with GEOS's
   dangles and cut edges removed. Sections with loose ends are flagged `open_section`
   and counted in a warning. If parity excludes any polygonized region, it may be an
   overlap or a cavity. The result warns about omitted overlaps once, including in the
   open-section warning when applicable.
 
-For closed meshes, the sum of each face area times its winding must match the signed
-shoelace sum of the original segments before the inside test. Allow 1e-11 of the larger
-of the absolute signed area and the sum of the absolute weighted areas, plus the area
-swept by moving the boundary by eight times machine epsilon times the largest absolute
-coordinate. Use the sum of the absolute coordinate differences as an upper bound on
-boundary length. A point near a vertex can round onto the boundary, so on disagreement
-try centroids where they lie strictly inside their faces.
+Use a face centroid for winding only if it lies strictly inside the face and farther
+from its boundary than the rounding margin. That margin is eight times machine epsilon
+times the largest absolute coordinate, or one grid step if larger. If the centroid
+fails, test `point_on_surface` the same way. For concave faces, exchanging the axes
+lets GEOS search along a vertical line if the horizontal search found a narrow neck.
+Skip faces without a reliable probe only if their combined area is at most 1e-12 of
+the total face area, plus one grid step times the boundary length on retry.
+
+For closed meshes, check the sum of each face area times its winding against the signed
+shoelace sum of the segments. Allow 1e-11 of the larger of the absolute signed area and
+the sum of the absolute weighted areas, plus the rounding margin times the sum of the
+absolute coordinate differences along the boundary. Equal areas can hide opposite
+winding errors. Also compare the first moments of the weighted faces and the signed
+triangles formed by joining each segment to the first point. Measure both moments from
+that point and multiply the area tolerance by the largest coordinate displacement.
 
 If the check still fails or GEOS cannot node the lines, centre the section and retry
 with the original segments on a binary grid of 256 ulps of the half-extent. Snap only
