@@ -36,11 +36,8 @@ MAX_MACH = 10.0
 # Above this alpha or beta the slender-body assumptions behind the area rule break down.
 FLOW_ANGLE_WARNING = 15.0
 
-# Snap-rounding grid for a section whose noded outline GEOS cannot build, relative to the
-# section's half-extent; see projection._UNION_RETRY_RELATIVE_GRIDS.
-_NODING_RETRY_RELATIVE_GRID = 2.0**-40
-# Winding numbers are evaluated for this many arrangement faces at a time.
-_WINDING_CHUNK = 256
+# Maximum number of faces per batch for the even-odd rule.
+_PARITY_CHUNK = 256
 
 
 @dataclass(frozen=True)
@@ -413,18 +410,6 @@ def prepare_section_mesh(
     starts = faces.reshape(-1)
     ends = faces[:, [1, 2, 0]].reshape(-1)
 
-    # Closed and consistently oriented: every directed edge is matched by its reverse.
-    forward = np.sort(starts * vertex_count + ends)
-    backward = np.sort(ends * vertex_count + starts)
-    closed_oriented = bool(forward.size > 0 and np.array_equal(forward, backward))
-    orientation = 1.0
-    unresolved_shells = False
-    if closed_oriented:
-        faces, orientation, unresolved_shells = _orient_shells(welded_vertices, faces)
-        closed_oriented = not unresolved_shells
-        starts = faces.reshape(-1)
-        ends = faces[:, [1, 2, 0]].reshape(-1)
-
     low = np.minimum(starts, ends)
     high = np.maximum(starts, ends)
     keys = low * vertex_count + high
@@ -432,6 +417,20 @@ def prepare_section_mesh(
     edges = np.column_stack((unique_keys // vertex_count, unique_keys % vertex_count))
     face_edges = edge_index.reshape(-1, 3).astype(np.int64)
     shared_edges = bool((np.bincount(edge_index) > 2).any())
+
+    # Count each direction on the indexed edges instead of sorting twice more.
+    balance = np.bincount(edge_index, weights=np.where(starts < ends, 1.0, -1.0))
+    closed_oriented = bool(balance.size and not balance.any())
+    orientation = 1.0
+    unresolved_shells = False
+    if closed_oriented:
+        oriented, orientation, unresolved_shells = _orient_shells(welded_vertices, faces)
+        closed_oriented = not unresolved_shells
+        # Reversing (a,b,c) to (c,b,a) swaps the first two undirected edges.
+        if oriented is not faces:
+            flipped = oriented[:, 0] != faces[:, 0]
+            face_edges[flipped] = face_edges[flipped][:, [1, 0, 2]]
+            faces = oriented
     return SectionMesh(
         vertices=welded_vertices,
         faces=faces,
@@ -622,6 +621,32 @@ class SectionRegion:
     parity_excluded_area: bool = False
 
 
+def _section_rings(shapely: Any, segments: _StationSegments) -> np.ndarray | None:
+    """Join cuts by mesh edge ID, keeping distinct crossings at the same coordinates."""
+    starts = segments.start_nodes.tolist()
+    ends = segments.end_nodes.tolist()
+    outgoing = dict(zip(starts, range(len(starts)), strict=True))
+    order: list[int] = []
+    lengths = []
+    for first in starts:
+        if first not in outgoing:
+            continue
+        begin = len(order)
+        node = first
+        while (i := outgoing.pop(node, None)) is not None:
+            order.append(i)
+            node = ends[i]
+        if node != first or len(order) - begin < 3:
+            return None
+        lengths.append(len(order) - begin)
+    if len(order) != len(starts):
+        return None
+    coords = segments.start[order]
+    if len(lengths) == 1:
+        return shapely.linearrings(coords[None, :, :])
+    return shapely.linearrings(coords, indices=np.repeat(np.arange(len(lengths)), lengths))
+
+
 def section_region(
     mesh: SectionMesh, segments: _StationSegments, *, with_geometry: bool = False
 ) -> SectionRegion:
@@ -635,80 +660,209 @@ def section_region(
 
     import shapely
 
-    count = segments.start.shape[0]
-    if count == 0:
+    if not len(segments.start):
         return SectionRegion(0.0, None, False, False)
-    nodes = np.concatenate((segments.start_nodes, segments.end_nodes))
-    _, node_counts = np.unique(nodes, return_counts=True)
-    is_open = not mesh.closed_oriented and bool(np.any(node_counts == 1))
+    lines = None
+    is_open = False
+    if mesh.closed_oriented and not mesh.shared_edges:
+        lines = _section_rings(shapely, segments)
+        if lines is not None:
+            polygons = shapely.polygons(lines)
+            # With no holes, a valid MultiPolygon guarantees simple rings and
+            # disjoint interiors. Nested rings also fail this test.
+            shape = polygons[0] if len(lines) == 1 else shapely.multipolygons(polygons)
+            # Preserve the original summation order on very thin rings,
+            # where cancellation can amplify a change of starting vertex.
+            if shape.is_valid and np.all(
+                shapely.area(polygons) * 1e-12 >= np.finfo(float).eps * shapely.length(lines) ** 2
+            ):
+                inside = shapely.is_ccw(lines) == (mesh.orientation > 0)
+                area = float(shapely.area(polygons[inside]).sum())
+                geometry = None
+                if with_geometry and inside.any():
+                    geometry = shape if inside.all() else shapely.multipolygons(polygons[inside])
+                return SectionRegion(area, geometry, False, False)
+    elif not mesh.closed_oriented:
+        nodes = np.concatenate((segments.start_nodes, segments.end_nodes))
+        _, node_counts = np.unique(nodes, return_counts=True)
+        is_open = bool(np.any(node_counts == 1))
 
-    lines = shapely.linestrings(np.stack((segments.start, segments.end), axis=1))
-    try:
-        noded = _node_lines(shapely, lines)
-    except shapely.errors.GEOSException:
-        signed = 0.5 * float(
-            np.sum(
-                segments.start[:, 0] * segments.end[:, 1]
-                - segments.end[:, 0] * segments.start[:, 1]
-            )
-        )
-        return SectionRegion(abs(signed), None, is_open, True)
+    for snap in (False, True):
+        start, end = segments.start, segments.end
+        grid = None
+        center = None
+        # Far from the origin, intersection rounding can hide a winding
+        # error even on the unsnapped pass. Keep the margin local.
+        if snap or (
+            mesh.closed_oriented
+            and 8 * np.finfo(float).eps * np.abs(start[0]).max()
+            > 1e-12 * np.abs(start - start[0]).max()
+        ):
+            low = np.minimum(start.min(axis=0), end.min(axis=0))
+            high = np.maximum(start.max(axis=0), end.max(axis=0))
+            center = (low + high) * 0.5
+            start, end = start - center, end - center
+            lines = None
+            if snap:
+                # About 2**-44 of the half-extent, rounded down to a binary
+                # grid so coordinates already on a coarser grid stay exact.
+                radius = float((high - low).max()) * 0.5
+                grid = 256 * math.ulp(radius or 1.0)
+        try:
+            result = _node_lines(shapely, mesh, start, end, lines, grid)
+            if result is None:
+                continue
+            filled, excluded = result
+            area = float(shapely.area(filled).sum())
+            geometry = None
+            if with_geometry and len(filled):
+                geometry = shapely.union_all(filled)
+                if center is not None:
+                    geometry = shapely.transform(geometry, lambda xy: xy + center)
+            return SectionRegion(area, geometry, is_open, False, excluded)
+        except shapely.errors.GEOSException:
+            continue
 
+    signed = _signed_areas(segments.start, segments.end, mesh.closed_oriented)
+    return SectionRegion(abs(float(signed.sum())), None, is_open, True)
+
+
+def _signed_areas(start: FloatArray, end: FloatArray, closed: bool) -> FloatArray:
+    # Only a closed chain's sum is translation invariant. Cross the
+    # translated point with the edge vector so a tiny edge contributes
+    # a tiny product even when another loop is far away.
+    if closed:
+        start, end = start - start[0], end - start
+    return 0.5 * (start[:, 0] * end[:, 1] - end[:, 0] * start[:, 1])
+
+
+def _node_lines(
+    shapely: Any,
+    mesh: SectionMesh,
+    start: FloatArray,
+    end: FloatArray,
+    lines: np.ndarray | None,
+    grid: float | None,
+) -> tuple[np.ndarray, bool] | None:
+    """Return filled faces and the parity flag, or None if winding is uncertain."""
+    if mesh.closed_oriented:
+        triangles = _signed_areas(start, end, True)
+        signed = float(triangles.sum())
+        # Rounding an intersection sweeps out a strip along the boundary.
+        # Keep the original segment order when this can affect the area.
+        length = np.abs(end - start).sum()
+        rounding = 8 * np.finfo(float).eps * np.abs(start).max()
+        if rounding * length > 1e-12 * abs(signed):
+            lines = None
+    if lines is None:
+        lines = shapely.linestrings(np.stack((start, end), axis=1))
+    noded = shapely.union_all(lines, grid_size=grid)
     polygons, cuts, dangles, _invalid = shapely.polygonize_full(shapely.get_parts(noded))
     faces = shapely.get_parts(polygons)
-    if faces.size == 0:
-        return SectionRegion(0.0, None, is_open, False)
-    points = shapely.get_coordinates(shapely.point_on_surface(faces))
     if mesh.closed_oriented:
-        winding = _winding_numbers(points, segments.start, segments.end) * mesh.orientation
-        inside = winding >= 1
-    else:
-        boundary = noded
-        loose = shapely.union_all(
-            np.concatenate((shapely.get_parts(cuts), shapely.get_parts(dangles)))
-        )
-        if not loose.is_empty:
-            boundary = shapely.difference(noded, loose)
-        coords, line_index = shapely.get_coordinates(shapely.get_parts(boundary), return_index=True)
-        # Consecutive coordinates of the same line form one boundary segment.
-        same_line = line_index[:-1] == line_index[1:]
-        crossings = _crossing_counts(points, coords[:-1][same_line], coords[1:][same_line])
-        inside = crossings % 2 == 1
-    area = float(np.sum(shapely.area(faces[inside])))
-    geometry = shapely.union_all(faces[inside]) if with_geometry and np.any(inside) else None
+        margin = max(rounding, grid or 0.0)
+        areas = shapely.area(faces)
+        centroids = shapely.centroid(faces)
+        # Slivers between nearly coincident parts have no usable probe. Leave
+        # out a negligible area. On the centred retry, a strip no wider than
+        # one grid step can disappear entirely, so allow for that too.
+        limit = 1e-9 * areas.sum() + (grid or 0.0) * length
+        points, safe = _section_probes(shapely, faces, centroids, areas, margin, limit)
+        dropped = float(areas[~safe].sum())
+        if dropped > limit:
+            return None
+
+        winding = _winding_numbers(shapely.get_coordinates(points[safe]), start, end)
+        # Equal-area cells can have opposite winding errors. Check both
+        # the integral of winding and its first moments about a nearby point.
+        weighted = winding * areas[safe]
+        tolerance = 1e-11 * max(abs(signed), float(np.abs(weighted).sum())) + margin * length
+        # A sliver can be covered by one layer more than any other face.
+        tolerance += dropped * (np.abs(winding).max(initial=0) + 1)
+        if abs(float(weighted.sum()) - signed) > tolerance:
+            return None
+        a, b = start - start[0], end - start[0]
+        moment = triangles @ (a + b) / 3
+        actual = weighted @ (shapely.get_coordinates(centroids[safe]) - start[0])
+        if np.abs(actual - moment).max() > tolerance * np.abs(a).max():
+            return None
+        return faces[safe][winding * mesh.orientation >= 1], False
+
+    points = shapely.get_coordinates(shapely.point_on_surface(faces))
+    if not len(faces):
+        return faces, False
+    boundary = noded
+    loose = shapely.union_all(np.concatenate((shapely.get_parts(cuts), shapely.get_parts(dangles))))
+    if not loose.is_empty:
+        boundary = shapely.difference(noded, loose)
+    coords, line_index = shapely.get_coordinates(shapely.get_parts(boundary), return_index=True)
+    # Consecutive coordinates of the same line form one boundary segment.
+    same_line = line_index[:-1] == line_index[1:]
+    crossings = _crossing_counts(points, coords[:-1][same_line], coords[1:][same_line])
+    inside = crossings % 2 == 1
     # Parity cannot distinguish a cavity from the overlap of two solids.
-    parity_excluded_area = not mesh.closed_oriented and not bool(inside.all())
-    return SectionRegion(area, geometry, is_open, False, parity_excluded_area)
+    return faces[inside], not bool(inside.all())
 
 
-def _node_lines(shapely: Any, lines: np.ndarray) -> Any:
-    try:
-        return shapely.union_all(lines)
-    except shapely.errors.GEOSException:
-        bounds = shapely.total_bounds(lines)
-        scale = float(np.max(np.abs(bounds))) or 1.0
-        return shapely.union_all(lines, grid_size=scale * _NODING_RETRY_RELATIVE_GRID)
+def _section_probes(
+    shapely: Any,
+    faces: np.ndarray,
+    centroids: np.ndarray,
+    areas: np.ndarray,
+    margin: float,
+    limit: float,
+) -> tuple[np.ndarray, np.ndarray]:
+    points = centroids.copy()
+    safe = _interior(shapely, faces, points, margin)
+    if not safe.all():
+        points[~safe] = shapely.point_on_surface(faces[~safe])
+        safe[~safe] = _interior(shapely, faces[~safe], points[~safe], margin)
+    if areas[~safe].sum() > limit:
+        # GEOS searches along one horizontal line. If it crosses a narrow neck,
+        # even a large face may leave no clearance. Triangulate the vertices
+        # and take the triangle centre farthest from the boundary.
+        left = np.flatnonzero(~safe)
+        triangles, index = shapely.get_parts(
+            shapely.delaunay_triangles(faces[left]), return_index=True
+        )
+        centres = shapely.centroid(triangles)
+        index = left[index]
+        clearance = shapely.distance(centres, shapely.boundary(faces[index]))
+        clearance[~shapely.contains(faces[index], centres)] = 0.0
+        order = np.argsort(clearance)
+        # The last assignment to each face has the largest clearance.
+        points[index[order]] = centres[order]
+        safe[left] = _interior(shapely, faces[left], points[left], margin)
+    return points, safe
+
+
+def _interior(shapely: Any, faces: np.ndarray, points: np.ndarray, margin: float) -> np.ndarray:
+    # The centroid of a concave face may be outside it. Even point_on_surface
+    # can round onto the boundary of a narrow strip.
+    clearance = shapely.distance(points, shapely.boundary(faces))
+    return shapely.contains(faces, points) & (clearance > margin)
 
 
 def _winding_numbers(points: FloatArray, start: FloatArray, end: FloatArray) -> IntArray:
-    result = np.zeros(points.shape[0], dtype=np.int64)
-    for offset in range(0, points.shape[0], _WINDING_CHUNK):
-        chunk = points[offset : offset + _WINDING_CHUNK]
-        pu = chunk[:, 0:1]
-        pv = chunk[:, 1:2]
-        au, av = start[None, :, 0], start[None, :, 1]
-        bu, bv = end[None, :, 0], end[None, :, 1]
-        side = (bu - au) * (pv - av) - (pu - au) * (bv - av)
-        upward = (av <= pv) & (bv > pv) & (side > 0.0)
-        downward = (bv <= pv) & (av > pv) & (side < 0.0)
-        result[offset : offset + chunk.shape[0]] = upward.sum(axis=1) - downward.sum(axis=1)
+    # Bound the work array even when every edge straddles every ray.
+    result = np.zeros(len(points), dtype=np.int64)
+    batch = max(1, 131_072 // max(1, len(start)))
+    au, av = start.T
+    bu, bv = end.T
+    for offset in range(0, len(points), batch):
+        chunk = points[offset : offset + batch]
+        x, y = chunk.T[:, :, None]
+        side = (bu - au) * (y - av) - (bv - av) * (x - au)
+        up = (av <= y) & (y < bv) & (side > 0)
+        down = (bv <= y) & (y < av) & (side < 0)
+        result[offset : offset + len(chunk)] = up.sum(axis=1) - down.sum(axis=1)
     return result
 
 
 def _crossing_counts(points: FloatArray, start: FloatArray, end: FloatArray) -> IntArray:
     result = np.zeros(points.shape[0], dtype=np.int64)
-    for offset in range(0, points.shape[0], _WINDING_CHUNK):
-        chunk = points[offset : offset + _WINDING_CHUNK]
+    for offset in range(0, points.shape[0], _PARITY_CHUNK):
+        chunk = points[offset : offset + _PARITY_CHUNK]
         pu = chunk[:, 0:1]
         pv = chunk[:, 1:2]
         au, av = start[None, :, 0], start[None, :, 1]
@@ -748,6 +902,8 @@ def section_outline(
         rings = [polygon.exterior, *polygon.interiors]
         for ring in rings:
             yz = np.asarray(ring.coords, dtype=float)
+            # Distinct mesh edges can meet the plane at the same vertex.
+            yz = yz[np.r_[True, np.any(yz[1:] != yz[:-1], axis=1)]]
             x = x0 - direction[1] * yz[:, 0] - direction[2] * yz[:, 1]
             loops.append(np.column_stack((x, yz)) @ mesh.axes)
     return loops
