@@ -9,8 +9,6 @@ from typing import Any
 import numpy as np
 
 from cadmetrics.coordinates import parse_axis_map
-from cadmetrics.projection import _is_closed_oriented_surface
-from cadmetrics.sections import _vertex_components
 from cadmetrics.types import ModelData
 from cadmetrics.units import area_scale, length_scale, normalize_unit, volume_scale
 
@@ -122,7 +120,7 @@ def _load_stl_assembly(
 ) -> ModelData:
     # Keep the weld tolerance in the file's coordinates, even for parts
     # that form a closed mesh only after concatenation.
-    native_unit = "m" if input_unit == "auto" else input_unit
+    native_unit = "m" if input_unit.strip().lower() == "auto" else input_unit
     scale = length_scale(native_unit, output_unit)
     models = [
         _load_stl(
@@ -137,8 +135,11 @@ def _load_stl_assembly(
     vertices, faces = _combine_meshes([(model.vertices, model.faces) for model in models])
     # Welding across already closed parts can turn a shared edge into a
     # non-manifold edge. Do not let that invalidate their individual volumes.
-    watertight = (
-        all(model.is_watertight for model in models) or _mesh_metrics(vertices, faces).is_watertight
+    # Open parts can close each other, but a completely collapsed part
+    # would simply disappear from the combined topology check.
+    watertight = all(model.is_watertight for model in models) or (
+        all(_distinct_corners(model.faces).any() for model in models)
+        and _mesh_metrics(vertices, faces).is_watertight
     )
     volumes = [model.volume for model in models if model.volume is not None]
     volume = (
@@ -206,12 +207,18 @@ def _mesh_metrics(vertices: np.ndarray, faces: np.ndarray) -> _MeshMetrics:
     return _trimesh_metrics(mesh)
 
 
+def _distinct_corners(faces: np.ndarray) -> np.ndarray:
+    a, b, c = faces.reshape(-1, 3).T
+    return (a != b) & (b != c) & (c != a)
+
+
 def _trimesh_metrics(mesh: Any) -> _MeshMetrics:
     surface_area = float(mesh.area)
     # Welding can collapse an edge at a STEP pole. Drop these zero-area
     # triangles for topology checks without changing the model's face indices.
-    a, b, c = np.asarray(mesh.faces).T
-    distinct = (a != b) & (b != c) & (c != a)
+    distinct = _distinct_corners(np.asarray(mesh.faces))
+    if not distinct.any():
+        return _MeshMetrics(None, surface_area, False, _NOT_WATERTIGHT_WARNING)
     if not distinct.all():
         mesh = mesh.copy()
         mesh.update_faces(distinct)
@@ -224,7 +231,7 @@ def _trimesh_metrics(mesh: Any) -> _MeshMetrics:
     vertices = np.asarray(mesh.vertices, dtype=float)
     faces = np.asarray(mesh.faces, dtype=np.int64)
     face_adjacency = np.asarray(mesh.face_adjacency, dtype=np.int64)
-    shells = _mesh_shells(vertices, faces, face_adjacency)
+    shells, _ = _mesh_shells(vertices, faces, face_adjacency)
     if not shells or any(not _valid_signed_volume(shell.signed_volume) for shell in shells):
         return _MeshMetrics(None, surface_area, True, _INVALID_SHELL_VOLUME_WARNING)
 
@@ -246,7 +253,8 @@ def _mesh_shells(
     vertices: np.ndarray,
     faces: np.ndarray,
     face_adjacency: np.ndarray,
-) -> tuple[_MeshShell, ...]:
+) -> tuple[tuple[_MeshShell, ...], tuple[list[int], ...]]:
+    """Group faces by shared edges and keep the indices for per-shell orientation."""
     parents = list(range(int(faces.shape[0])))
 
     def find(face_index: int) -> int:
@@ -288,7 +296,7 @@ def _mesh_shells(
                 signed_volume=signed_six_volume / 6.0,
             )
         )
-    return tuple(shells)
+    return tuple(shells), tuple(shell_faces.values())
 
 
 def _nested_shell_volume(shells: tuple[_MeshShell, ...]) -> float | None:
@@ -430,6 +438,35 @@ def _mesh_xmax_base_area(
     return native_area * scale * scale, native_area > 0.0
 
 
+def _outward_face_signs(vertices: np.ndarray, faces: np.ndarray) -> np.ndarray | None:
+    """Return winding corrections for solid and cavity walls, if resolvable."""
+    import trimesh
+
+    points, welded = np.unique(vertices, axis=0, return_inverse=True)
+    corners = welded.reshape(-1)[faces]
+    keep = _distinct_corners(corners)
+    if not keep.any():
+        return None
+    corners = corners[keep]
+    mesh = trimesh.Trimesh(vertices=points, faces=corners, process=False)
+    if not mesh.is_watertight or not mesh.is_winding_consistent:
+        return None
+
+    shells, groups = _mesh_shells(points, corners, mesh.face_adjacency)
+    if any(not _valid_signed_volume(shell.signed_volume) for shell in shells):
+        return None
+    depths = _shell_depths(shells)
+    if depths is None:
+        return None
+    signs = np.empty(len(corners))
+    for shell, indices, depth in zip(shells, groups, depths, strict=True):
+        # The outward normal of the material points into an enclosed cavity.
+        signs[indices] = np.sign(shell.signed_volume) * (-1 if depth % 2 else 1)
+    result = np.zeros(len(faces))
+    result[keep] = signs
+    return result
+
+
 def _mesh_xmax_face_mask(
     vertices: np.ndarray,
     faces: np.ndarray,
@@ -445,31 +482,20 @@ def _mesh_xmax_face_mask(
     coordinates = sign * vertices[:, axis]
     distance = np.max(coordinates) - np.min(coordinates[faces], axis=1)
     mask = distance <= tolerance
+
+    # A face exactly on the supporting plane of a solid can only face
+    # outward towards Xmax. Inside the band even a cavity wall may qualify.
+    if np.any(distance[mask] > 0):
+        outward = _outward_face_signs(vertices, faces)
+        if outward is not None:
+            triangles = vertices[faces[mask]]
+            normals = np.cross(triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0])
+            axial = sign * normals[:, axis]
+            mask[mask] = axial * outward[mask] > 0
+
     for index in excluded_face_indices:
         if 0 <= index < mask.size:
             mask[index] = False
-
-    # A thin solid can put both caps and its side walls inside the band.
-    # Use the cap closest to Xmax to determine the winding of each part.
-    # Separate parts can be inside out independently of one another.
-    triangles = vertices[faces[mask]]
-    normals = np.cross(triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0])
-    axial = normals[:, axis]
-    if np.any(axial > 0) and np.any(axial < 0) and _is_closed_oriented_surface(vertices, faces):
-        points, welded = np.unique(vertices, axis=0, return_inverse=True)
-        corners = welded.reshape(-1)[faces]
-        labels = _vertex_components(len(points), corners)[corners[mask, 0]]
-        gaps = distance[mask]
-
-        def closest(side: np.ndarray) -> np.ndarray:
-            nearest = np.full(len(points), np.inf)
-            np.minimum.at(nearest, labels[side], gaps[side])
-            return nearest[labels]
-
-        positive = closest(axial > 0)
-        negative = closest(axial < 0)
-        # Keep all steps of the chosen sign. An exact tie is ambiguous.
-        mask[mask] = (positive == negative) | np.where(positive < negative, axial > 0, axial < 0)
     return mask
 
 

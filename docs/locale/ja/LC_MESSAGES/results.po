@@ -129,7 +129,7 @@ msgid "``volume``"
 msgstr "``volume``"
 
 msgid "Volume. Empty when the shape is not closed. For several STL files, the volumes are added only if every file has a volume, even when the parts form a closed shape together."
-msgstr "体積。閉じた形状でない場合は空になります。複数の STL ファイルを読み込んだ場合は、組み合わせると閉じた形状になる場合でも、すべてのファイルで体積を計算できたときだけ合計を表示します。"
+msgstr "体積。形状が閉じていないときは空になります。複数の STL ファイルでは、組み合わせると閉じた形状になっても、すべてのファイルで個別に体積を計算できた場合に限り、合計を表示します。"
 
 msgid "``surface_area``"
 msgstr "``surface_area``"

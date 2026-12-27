@@ -997,12 +997,21 @@ def test_step_assembly_preserves_loose_face_from_file_that_also_has_solid(
     assert projected.projected_area == pytest.approx(2.0)
 
 
-def test_step_plate_thinner_than_base_tolerance_counts_one_side(tmp_path: Path) -> None:
+def test_step_thin_plate_counts_only_the_retained_rear_face(tmp_path: Path) -> None:
+    from cadmetrics.gui.viewer_geometry import base_face_mask
+
     path = tmp_path / "plate.step"
-    _write_step_with_unit(path, BRepPrimAPI_MakeBox(0.001, 1000, 1000).Shape(), "MM")
-    model = inspect_model(path, require_mesh=False)
+    plate = BRepPrimAPI_MakeBox(0.001, 1000, 1000).Shape()
+    cutter = BRepPrimAPI_MakeBox(gp_Pnt(0.0005, -10, -10), 10, 1020, 1020).Shape()
+    _write_step_compound(path, [plate, cutter])
+    model = inspect_model(path, step_components=(1,), require_mesh=False)
     assert model.base_area == pytest.approx(1.0, rel=1e-12)
     assert model.face_count == 0
+
+    cut = inspect_model(path, step_components=(1,), step_component_mode="subtract")
+    assert cut.base_area == 0.0
+    assert "No retained Xmax base face" in " ".join(cut.warnings)
+    assert not base_face_mask(cut.vertices, cut.faces, 1e-6, cut.newly_exposed_face_indices).any()
 
 
 def test_step_base_area_uses_the_xmax_end(tmp_path: Path) -> None:

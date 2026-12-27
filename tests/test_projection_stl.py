@@ -192,6 +192,16 @@ def test_tiny_positive_vector_component_keeps_projected_area(tmp_path: Path) -> 
     assert row.centroid_v == pytest.approx(1.0 / 3.0)
 
 
+def test_collapsed_stl_is_not_watertight_even_next_to_a_closed_part(tmp_path: Path) -> None:
+    path = tmp_path / "collapsed.stl"
+    trimesh.creation.box((1e-12, 1e-12, 1e-12)).export(path)
+    for target in (path, [DATA_DIR / "unit_cube.stl", path]):
+        model = inspect_model(target)
+        assert model.is_watertight is False
+        assert model.volume is None
+        assert "not watertight" in " ".join(model.warnings)
+
+
 def test_watertight_stl_with_one_reversed_face_leaves_volume_unset(
     tmp_path: Path,
 ) -> None:
@@ -225,6 +235,7 @@ def test_stl_with_nested_cavity_uses_shell_nesting(
 ) -> None:
     outer = trimesh.creation.box(extents=(2.0, 2.0, 2.0))
     inner = trimesh.creation.box(extents=(1.0, 1.0, 1.0))
+    inner.apply_translation((0.5 - 1e-6, 0, 0))  # Cavity wall inside the base tolerance.
     inner.faces = inner.faces[:, ::-1]
     combined = trimesh.util.concatenate((outer, inner))
     if reverse_all:
@@ -236,6 +247,7 @@ def test_stl_with_nested_cavity_uses_shell_nesting(
 
     assert row.volume == pytest.approx(7.0)
     assert row.surface_area == pytest.approx(30.0)
+    assert row.base_area == pytest.approx(4.0)
     assert row.is_watertight is True
 
 
@@ -422,9 +434,10 @@ def test_thin_plate_base_and_highlight_preserve_unoriented_faces(tmp_path: Path,
     if kind == "inward":
         plate.invert()
     elif kind == "mixed":
-        other = plate.copy()
+        # Share exactly one corner at the rear, but no edge.
+        other = trimesh.creation.box((1000, 0.0005, 1000))
         other.invert()
-        other.apply_translation((1100, 0, 0))
+        other.apply_translation((1000, -0.00025, 1000))
         plate = trimesh.util.concatenate((plate, other))
     elif kind == "open":
         plate.update_faces(np.abs(plate.face_normals[:, 1]) > 0.5)

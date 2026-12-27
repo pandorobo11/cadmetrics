@@ -37,7 +37,8 @@ Multi-file STEP input loads every file's solids into one compound before the sam
 The metric mesh is welded in input coordinates (kernel millimetres for STEP). Welding can
 collapse an edge at a sphere pole. Triangles with repeated vertex indices contribute zero
 area and are omitted from the topology and volume checks. The model mesh keeps its original
-indices for display, projection and sectioning.
+indices for display, projection and sectioning. A mesh with no remaining triangles is
+not watertight, even when loaded alongside a closed part.
 
 STL assemblies sum the individual files' surface areas and, when all volumes are available,
 their volumes. Closed parts remain closed even if welding across files would create
@@ -53,12 +54,17 @@ report `0` with a warning. STL input approximates the same definition by summing
 the `Xmax` plane. If the exact B-Rep base-area calculation fails, a tessellated mesh fallback is
 used with a warning.
 
-When the tolerance band includes both sides of a thin solid, count the rear-facing faces
-and omit the opposite faces and side walls. For valid STEP solids, OpenCascade supplies the
-oriented face normal at the centre of the face's parameter bounds. On a closed, consistently
-wound mesh, the side closest to Xmax determines the normal sign for each connected part,
-so a fully reversed part works too. The viewer uses the same triangle mask. Open or
-inconsistently wound meshes and exact ties keep the position-only test.
+On closed solids only faces whose outward normal has a positive X component count.
+This excludes the front of a thin plate and the risers of nearby steps. For valid STEP
+solids, OpenCascade supplies the oriented face normal at the centre of the face's parameter
+bounds. This single normal may be unrepresentative if an unusually wide tolerance includes
+an entire curved face, such as a cylinder wrapping through 360 degrees.
+
+The viewer and mesh measurements share a triangle mask. When any candidate lies off the
+Xmax plane, exact vertex welding and shared edges identify the shells. Each shell's signed
+volume and nesting depth give the outward direction, including reversed solids and cavities.
+Shells touching at just a vertex remain separate. Open or inconsistently wound meshes and
+meshes with unresolved shell orientation keep the position-only test.
 
 In STEP `subtract` mode, surfaces newly exposed by subtraction are excluded from `base_area`. The
 Xmax position still comes from the final subtracted shape; if all faces at that position are newly

@@ -195,8 +195,6 @@ def _ocp_xmax_base_area(
         face_method = getattr(ocp.TopoDS, "Face_s", None) or getattr(ocp.TopoDS, "Face")
         excluded_face_set = _OcpShapeSet(excluded_faces)
         native_area = 0.0
-        rear_area = 0.0
-        has_front = False
 
         while explorer.More():
             face = face_method(explorer.Current())
@@ -210,22 +208,18 @@ def _ocp_xmax_base_area(
                 area = _ocp_shape_metric(face, ocp.GProp_GProps, ocp.BRepGProp, "SurfaceProperties")
                 if area is None:
                     return 0.0, False, True
+                if watertight:
+                    # BRepGProp_Face.Normal includes the face orientation.
+                    surface = ocp.BRepGProp_Face(face)
+                    u0, u1, v0, v1 = surface.Bounds()
+                    normal = ocp.gp_Vec()
+                    surface.Normal((u0 + u1) / 2, (v0 + v1) / 2, ocp.gp_Pnt(), normal)
+                    if sign * normal.Coord()[source_axis] <= 0:
+                        explorer.Next()
+                        continue
                 if area > 0.0:
                     native_area += area
-                    if watertight:
-                        # BRepGProp_Face.Normal includes the face orientation.
-                        surface = ocp.BRepGProp_Face(face)
-                        u0, u1, v0, v1 = surface.Bounds()
-                        normal = ocp.gp_Vec()
-                        surface.Normal((u0 + u1) / 2, (v0 + v1) / 2, ocp.gp_Pnt(), normal)
-                        axial = sign * normal.Coord()[source_axis]
-                        if axial > 0:
-                            rear_area += area
-                        elif axial < 0:
-                            has_front = True
             explorer.Next()
-        if has_front and rear_area > 0:
-            native_area = rear_area
         return native_area * scale * scale, native_area > 0, False
     except Exception:
         return 0.0, False, True
