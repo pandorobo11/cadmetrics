@@ -2,21 +2,25 @@ from __future__ import annotations
 
 import csv
 import math
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import pytest
 from typer.testing import CliRunner
 
-pytest.importorskip("shapely")
+shapely = pytest.importorskip("shapely")
 trimesh = pytest.importorskip("trimesh")
 
 from cadmetrics.api import inspect_model, sections  # noqa: E402
 from cadmetrics.cli import app  # noqa: E402
 from cadmetrics.sections import (  # noqa: E402
+    _StationSegments,
     calculate_sections,
     fitted_area_slope,
+    prepare_section_mesh,
     section_outline,
+    section_region,
     sears_haack_area,
     sears_haack_area_slope,
     sears_haack_drag_area,
@@ -111,6 +115,101 @@ def test_frame_hole_splits_the_section() -> None:
     assert area[1] == pytest.approx(0.3)
 
 
+def _ring_segments(*loops: np.ndarray) -> _StationSegments:
+    vertices = np.concatenate(loops)
+    starts = np.arange(len(vertices)).reshape(len(loops), -1)
+    ends = np.roll(starts, -1, axis=1).T.ravel()
+    # Interleave the rings so consecutive segments need not be neighbours.
+    starts = starts.T.ravel()
+    return _StationSegments(vertices[starts], vertices[ends], starts, ends)
+
+
+def test_traced_rings_match_segment_winding(monkeypatch: pytest.MonkeyPatch) -> None:
+    mesh = prepare_section_mesh(inspect_model(DATA_DIR / "unit_cube.stl"))
+    general = replace(mesh, shared_edges=True)
+    outer = np.array([[0, 0], [4, 0], [4, 4], [0, 4]], dtype=float)
+    inner = outer / 2 + 1
+    for other, area in (
+        (inner, 16),  # nested solid
+        (inner[::-1], 12),  # cavity
+        (outer + [2, 0], 24),  # overlap
+        (outer + [4, 0], 32),  # shared border must disappear
+        (outer + [5, 0], 32),
+        (outer[::-1] + [5, 0], 16),  # winding -1 outside the first ring
+        (outer[[0, 2, 1, 3]] + [5, 0], 20),  # only one lobe has positive winding
+    ):
+        segments = _ring_segments(outer, other)
+        expected = section_region(general, segments, with_geometry=True)
+        actual = section_region(mesh, segments, with_geometry=True)
+        assert not actual.fallback
+        assert actual.area == expected.area == area
+        assert actual.geometry.equals(expected.geometry)
+        assert actual.geometry.length == expected.geometry.length
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("Disjoint rings do not need noding")
+
+    monkeypatch.setattr(shapely, "union_all", unexpected)
+    assert section_region(mesh, _ring_segments(outer, inner + 5)).area == 20
+
+
+def test_section_retries_missing_faces_on_a_centred_grid(monkeypatch: pytest.MonkeyPatch) -> None:
+    mesh = prepare_section_mesh(inspect_model(DATA_DIR / "unit_cube.stl"))
+    square = np.array([[0, 0], [2, 0], [2, 2], [0, 2]], dtype=float) + 1e6
+    segments = _ring_segments(square, square + [1, 0])
+    union = shapely.union_all
+    grids = []
+
+    def lose_faces(lines, *, grid_size=None):
+        if grid_size is not None:
+            assert np.max(np.abs(shapely.get_coordinates(lines))) == 1.5
+            grids.append(grid_size)
+        elif len(grids) == 0:
+            return shapely.GeometryCollection()
+        return union(lines, grid_size=grid_size)
+
+    monkeypatch.setattr(shapely, "union_all", lose_faces)
+    region = section_region(mesh, segments, with_geometry=True)
+    assert len(grids) == 1 and 0 < grids[0] < 1e-12
+    assert not region.fallback
+    assert region.area == 6
+    assert region.geometry.bounds == (1e6, 1e6, 1e6 + 3, 1e6 + 2)
+
+    monkeypatch.setattr(shapely, "union_all", lambda *a, **kw: shapely.GeometryCollection())
+    failed = section_region(mesh, segments)
+    assert failed.fallback and failed.area == 8
+
+
+def test_open_section_retry_keeps_parity_and_loose_ends(monkeypatch: pytest.MonkeyPatch) -> None:
+    mesh = replace(
+        prepare_section_mesh(inspect_model(DATA_DIR / "unit_cube.stl")), closed_oriented=False
+    )
+    outer = np.array([[0, 0], [4, 0], [4, 4], [0, 4]], dtype=float)
+    rings = _ring_segments(outer + 1e6, outer / 2 + 1 + 1e6)
+    segments = _StationSegments(
+        np.vstack((rings.start, [1e6, 1e6])),
+        np.vstack((rings.end, [1e6 - 1, 1e6])),
+        np.append(rings.start_nodes, 0),
+        np.append(rings.end_nodes, 8),
+    )
+    expected = section_region(mesh, segments, with_geometry=True)
+    union = shapely.union_all
+    calls = 0
+
+    def fail_once(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise shapely.errors.GEOSException("noding failed")
+        return union(*args, **kwargs)
+
+    monkeypatch.setattr(shapely, "union_all", fail_once)
+    actual = section_region(mesh, segments, with_geometry=True)
+    assert actual.open and actual.parity_excluded_area and not actual.fallback
+    assert actual.area == expected.area == 12
+    assert actual.geometry.equals(expected.geometry)
+
+
 def test_overlapping_bodies_are_counted_once() -> None:
     intersecting = sections(
         SAMPLES / "two_boxes_intersecting" / "two_boxes_intersecting_binary.stl"
@@ -149,6 +248,18 @@ def _boxes(tmp_path: Path, *specs: tuple[tuple[float, ...], tuple[float, ...], b
         meshes.append(box)
     path = tmp_path / f"boxes{len(list(tmp_path.glob('boxes*.stl')))}.stl"
     return _write_mesh(path, trimesh.util.concatenate(meshes))
+
+
+def test_oblique_sections_of_overlapping_boxes_match_one_solid(tmp_path: Path) -> None:
+    # A representative point can land on a coincident boundary and lose a layer.
+    pair = SAMPLES / "two_boxes_intersecting" / "two_boxes_intersecting_binary.stl"
+    solid = _boxes(tmp_path, ((1.5, 1.0, 1.0), (0.25, 0.0, 0.0), False))
+    options = dict(mach=1.5, theta_count=4, alpha_deg=7, beta_deg=7)
+    expected = sections(solid, **options)
+    actual = sections(pair, **options)
+    assert actual.warnings == expected.warnings
+    for a, b in zip(actual.series, expected.series, strict=True):
+        np.testing.assert_allclose(a.area, b.area, rtol=0, atol=1e-12)
 
 
 def test_flipped_triangle_warns_when_section_overlap_is_omitted(tmp_path: Path) -> None:

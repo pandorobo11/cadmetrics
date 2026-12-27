@@ -292,12 +292,13 @@ smaller `x0`. Every crossed triangle then has exactly one lone vertex and cuts e
 coplanar faces are never cut, the first plane is empty, and the last plane gives the section just
 in front of a flat base.
 
-### Building a section without tracing loops
+### Building a section
 
 Vertices are welded by exact coordinates first (OCC's per-face triangulations share identical
 boundary coordinates, as the projection edge table also relies on). Each crossing
 point is computed from its edge with the edge's vertices in a fixed order, so both neighbouring
-triangles produce bit-identical points.
+triangles produce bit-identical points. Count forward and backward uses of each indexed edge
+to check that every directed edge has a matching reverse.
 
 For all planes of one roll angle at once, the code finds each triangle's range of crossed planes
 with `searchsorted` on the per-face minimum and maximum, and expands them into (face, plane)
@@ -320,23 +321,42 @@ inside-out part among them cannot be turned around. Telling such parts apart wou
 source shells before welding, so instead any edge used by more than two faces sets
 `shared_edges` and a warning.
 
-Per plane, the segments are noded with `shapely.union_all` and split into faces with
-`polygonize_full`. A face is inside the section when:
+For a closed, oriented mesh without shared edges, each crossed edge has one incoming
+and one outgoing segment. Follow the edge IDs to trace rings, even when several edges
+meet at the same point on the plane. Build a polygon per ring without holes. If the
+resulting polygon or multipolygon is valid, the rings are simple and their interiors
+are disjoint. In that case sum only the areas of rings running counter-clockwise after
+the orientation correction. This is exactly the region with winding at least one.
+Rings that share a border, cross or nest fail the validity test. Very thin rings also
+take the general path to keep the original summation order when cancellation matters.
 
-- the mesh is closed and consistently oriented: the winding number of an interior point of the
-  face, from the oriented segments, is at least 1 (with the sign flipped for an inside-out mesh).
-  Overlapping or duplicated bodies then count once, which is what multi-file STL assemblies and
-  a STEP model whose union failed need;
-- otherwise: the even-odd crossing count against the closed linework, with GEOS's dangles and cut
-  edges removed. Sections with loose ends are flagged `open_section` and counted in a warning.
-  If parity excludes any polygonized region, it may be an overlap or a cavity. The result
-  warns about omitted overlaps once, including in the open-section warning when applicable.
+For the general path, node the traced rings with `shapely.union_all` and split the linework
+into faces with `polygonize_full`. Use the original segments if tracing was unavailable
+or if coordinate rounding times boundary length exceeds 1e-12 of the signed area.
 
-If GEOS cannot node a section even with a snap-rounding retry, the area falls back to the signed
-shoelace sum of the segments and a warning says overlaps were not removed.
+- On closed, oriented meshes, count signed ray crossings at an interior point of each
+  face. Only edges straddling the ray need a side test. Fill faces with winding at
+  least one after correcting for orientation. Overlapping bodies count once and
+  cavity walls subtract the enclosed region.
+- Otherwise, use the even-odd crossing count against the closed linework, with GEOS's
+  dangles and cut edges removed. Sections with loose ends are flagged `open_section`
+  and counted in a warning. If parity excludes any polygonized region, it may be an
+  overlap or a cavity. The result warns about omitted overlaps once, including in the
+  open-section warning when applicable.
 
-Reference timing on an M-series Mac: a 500k-triangle sphere takes about 0.5 s for 101 planes at
-Mach 1 and about 4.5 s for 16 roll angles at Mach 1.5.
+For closed meshes, the sum of each face area times its winding must match the signed
+shoelace sum of the original segments before the inside test. Allow 1e-11 of the larger
+of the absolute signed area and the sum of the absolute weighted areas, plus the area
+swept by moving the boundary by eight times machine epsilon times the largest absolute
+coordinate. Use the sum of the absolute coordinate differences as an upper bound on
+boundary length. A point near a vertex can round onto the boundary, so on disagreement
+try centroids where they lie strictly inside their faces.
+
+If the check still fails or GEOS cannot node the lines, centre the section and retry
+with the original segments on a binary grid of 256 ulps of the half-extent. Snap only
+the overlay, allow one grid step of boundary movement, and translate any requested
+outline back. If the retry fails, return the absolute signed area and warn that
+overlaps were not removed.
 
 ### Wave drag
 
