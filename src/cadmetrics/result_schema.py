@@ -79,6 +79,11 @@ RESULT_FIELD_SPECS = (
     _spec("input_unit", "unit used when reading the model", label="Input unit"),
     _spec("output_unit", "unit used for output values", label="Output unit"),
     _spec(
+        "axis_map",
+        "model axes used as X, Y, and Z, in the form of the `axis_map` option; `x,y,z` when unchanged",
+        label="Axis map",
+    ),
+    _spec(
         "attitude",
         "attitude input mode (`alpha-beta`, `roll-pitch`, or `vector`); empty without a projection",
         label="Attitude",
@@ -250,6 +255,7 @@ SECTION_FIELD_SPECS = (
     RESULT_FIELD_BY_KEY["step_component_names"],
     RESULT_FIELD_BY_KEY["input_unit"],
     RESULT_FIELD_BY_KEY["output_unit"],
+    RESULT_FIELD_BY_KEY["axis_map"],
     _spec(
         "mach",
         "Mach number; 1 cuts planes normal to the flow, above 1 cuts Mach planes",

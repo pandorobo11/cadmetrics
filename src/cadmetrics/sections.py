@@ -167,6 +167,7 @@ class SectionRow:
     cadmetrics_version: str = field(default_factory=cadmetrics_version)
     cadmetrics_hash: str = field(default_factory=cadmetrics_hash)
     warnings: tuple[str, ...] = field(default_factory=tuple)
+    axis_map: str | None = None
 
     def to_csv_row(self) -> dict[str, CsvValue]:
         return serialize_section_row(self)
@@ -265,6 +266,7 @@ class CrossSectionResult:
                         cadmetrics_version=model.cadmetrics_version,
                         cadmetrics_hash=model.cadmetrics_hash,
                         warnings=warnings,
+                        axis_map=model.axis_map,
                     )
                 )
         return rows

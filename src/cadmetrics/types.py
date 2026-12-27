@@ -47,6 +47,8 @@ class ModelData:
     # requested; never used for metrics.
     component_meshes: tuple[tuple[FloatArray, IntArray], ...] = field(default_factory=tuple)
     component_mesh_elapsed_sec: float = 0.0
+    # Which model axes became X, Y, and Z, in the normalized form of the axis_map option.
+    axis_map: str = "x,y,z"
 
     @property
     def vertex_count(self) -> int:
@@ -135,6 +137,7 @@ class MeasurementRow:
     cadmetrics_hash: str = field(default_factory=cadmetrics_hash)
     warnings: tuple[str, ...] = field(default_factory=tuple)
     attitude: str | None = None
+    axis_map: str | None = None
 
     def to_csv_row(self) -> dict[str, CsvValue]:
         return serialize_result_row(self)

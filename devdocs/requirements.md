@@ -87,6 +87,8 @@ from STL and STEP files.
 - Projected-area output reports the projected 2D centroid and a corresponding 3D marker
   position on the projection plane through the model center.
 - Output rows report model XYZ coordinate bounds in the selected output unit.
+- Output rows report the axis map in the normalized form of the `axis_map` option, including the
+  default `x,y,z`, so it can be passed back to reproduce a result.
 - Output rows report the cadmetrics package version and git hash used for calculation.
 - With normalized projection direction `d = (d_x, d_y, d_z)`, recovered output angles are
   `alpha = atan2(d_z, d_x)`, `beta = asin(-d_y)`,
@@ -134,6 +136,7 @@ Advanced settings for single STEP files and same-format multi-file STEP assembli
 - `step_component_names`
 - `input_unit`
 - `output_unit`
+- `axis_map`
 - `attitude`
 - `roll_deg`
 - `pitch_deg`
