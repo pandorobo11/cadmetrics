@@ -77,6 +77,7 @@ RESULT_FIELD_SPECS = (
         label="Component names",
         serializer=_semicolon_separated,
     ),
+    _spec("step_component_mode", "`filter` or `subtract` for STEP input"),
     _spec("input_unit", "unit used when reading the model", label="Input unit"),
     _spec("output_unit", "unit used for output values", label="Output unit"),
     _spec(
@@ -88,20 +89,6 @@ RESULT_FIELD_SPECS = (
         "attitude",
         "attitude input mode (`alpha-beta`, `roll-pitch`, or `vector`); empty without a projection",
         label="Attitude",
-    ),
-    _spec(
-        "roll_deg",
-        "roll angle; as requested in `roll-pitch` mode, otherwise recovered from the "
-        "projection direction",
-        label="Roll (°)",
-        priority=3,
-    ),
-    _spec(
-        "pitch_deg",
-        "pitch angle; as requested in `roll-pitch` mode, otherwise recovered from the "
-        "projection direction",
-        label="Pitch (°)",
-        priority=4,
     ),
     _spec(
         "alpha_deg",
@@ -116,6 +103,20 @@ RESULT_FIELD_SPECS = (
         "projection direction",
         label="Beta (°)",
         priority=2,
+    ),
+    _spec(
+        "roll_deg",
+        "roll angle; as requested in `roll-pitch` mode, otherwise recovered from the "
+        "projection direction",
+        label="Roll (°)",
+        priority=3,
+    ),
+    _spec(
+        "pitch_deg",
+        "pitch angle; as requested in `roll-pitch` mode, otherwise recovered from the "
+        "projection direction",
+        label="Pitch (°)",
+        priority=4,
     ),
     _spec(
         "direction_x",
@@ -134,37 +135,6 @@ RESULT_FIELD_SPECS = (
         "normalized projection-direction Z component",
         label="Direction Z",
         priority=16,
-    ),
-    _spec("x_min", "minimum model X coordinate in `output_unit`", label="X min"),
-    _spec("x_max", "maximum model X coordinate in `output_unit`", label="X max"),
-    _spec("y_min", "minimum model Y coordinate in `output_unit`", label="Y min"),
-    _spec("y_max", "maximum model Y coordinate in `output_unit`", label="Y max"),
-    _spec("z_min", "minimum model Z coordinate in `output_unit`", label="Z min"),
-    _spec("z_max", "maximum model Z coordinate in `output_unit`", label="Z max"),
-    _spec(
-        "surface_area",
-        "surface area in `output_unit^2`",
-        label="Surface area",
-        priority=12,
-    ),
-    _spec(
-        "newly_exposed_surface_area",
-        "surface area newly exposed and excluded in subtraction mode",
-        label="Newly exposed area",
-    ),
-    _spec(
-        "base_area",
-        "exterior face area at cadmetrics-coordinate `Xmax` in `output_unit^2`; `0` with a "
-        "warning when no face is found",
-        label="Base area",
-        priority=13,
-    ),
-    _spec(
-        "volume",
-        "volume in `output_unit^3`; empty for non-watertight STL and open, invalid, or "
-        "surface-only STEP shapes",
-        label="Volume",
-        priority=11,
     ),
     _spec(
         "projected_area",
@@ -202,11 +172,41 @@ RESULT_FIELD_SPECS = (
         label="Centroid Z",
         priority=10,
     ),
+    _spec(
+        "volume",
+        "volume in `output_unit^3`; empty for non-watertight STL and open, invalid, or "
+        "surface-only STEP shapes",
+        label="Volume",
+        priority=11,
+    ),
+    _spec(
+        "surface_area",
+        "surface area in `output_unit^2`",
+        label="Surface area",
+        priority=12,
+    ),
+    _spec(
+        "newly_exposed_surface_area",
+        "surface area newly exposed and excluded in subtraction mode",
+        label="Newly exposed area",
+    ),
+    _spec(
+        "base_area",
+        "exterior face area at cadmetrics-coordinate `Xmax` in `output_unit^2`; `0` with a "
+        "warning when no face is found",
+        label="Base area",
+        priority=13,
+    ),
     _spec("is_watertight", "mesh or STEP topology watertightness when known", label="Watertight"),
+    _spec("x_min", "minimum model X coordinate in `output_unit`", label="X min"),
+    _spec("x_max", "maximum model X coordinate in `output_unit`", label="X max"),
+    _spec("y_min", "minimum model Y coordinate in `output_unit`", label="Y min"),
+    _spec("y_max", "maximum model Y coordinate in `output_unit`", label="Y max"),
+    _spec("z_min", "minimum model Z coordinate in `output_unit`", label="Z min"),
+    _spec("z_max", "maximum model Z coordinate in `output_unit`", label="Z max"),
     _spec("mesh_deflection", "effective STEP tessellation deflection, if applicable"),
     _spec("angular_deflection", "effective STEP angular deflection, if applicable"),
     _spec("base_tolerance", "relative tolerance used to identify Xmax base faces"),
-    _spec("step_component_mode", "`filter` or `subtract` for STEP input"),
     _spec("method", "calculation backend summary"),
     _spec(
         "load_elapsed_sec",
@@ -257,6 +257,7 @@ SECTION_FIELD_SPECS = (
     RESULT_FIELD_BY_KEY["file"],
     RESULT_FIELD_BY_KEY["step_components"],
     RESULT_FIELD_BY_KEY["step_component_names"],
+    RESULT_FIELD_BY_KEY["step_component_mode"],
     RESULT_FIELD_BY_KEY["input_unit"],
     RESULT_FIELD_BY_KEY["output_unit"],
     RESULT_FIELD_BY_KEY["axis_map"],
@@ -348,7 +349,6 @@ SECTION_FIELD_SPECS = (
     ),
     RESULT_FIELD_BY_KEY["mesh_deflection"],
     RESULT_FIELD_BY_KEY["angular_deflection"],
-    RESULT_FIELD_BY_KEY["step_component_mode"],
     RESULT_FIELD_BY_KEY["method"],
     RESULT_FIELD_BY_KEY["cadmetrics_version"],
     RESULT_FIELD_BY_KEY["cadmetrics_hash"],
