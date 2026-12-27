@@ -155,19 +155,9 @@ def load_ocp_bindings() -> OcpBindings:
 
 
 def _ocp_bounding_box_diagonal(
-    shape: Any,
-    *,
-    Bnd_Box: Any,
-    BRepBndLib: Any,
+    bounds: tuple[float, float, float, float, float, float],
 ) -> float:
-    try:
-        xmin, ymin, zmin, xmax, ymax, zmax = _ocp_bounds(
-            shape,
-            Bnd_Box=Bnd_Box,
-            BRepBndLib=BRepBndLib,
-        )
-    except Exception:
-        return 1.0
+    xmin, ymin, zmin, xmax, ymax, zmax = bounds
     diagonal = float(np.linalg.norm([xmax - xmin, ymax - ymin, zmax - zmin]))
     return diagonal if isfinite(diagonal) and diagonal >= 0.0 else 1.0
 
@@ -175,6 +165,7 @@ def _ocp_bounding_box_diagonal(
 def _ocp_xmax_base_area(
     shape: Any,
     *,
+    shape_bounds: tuple[float, float, float, float, float, float],
     base_axis_map: str,
     scale: float,
     native_diagonal: float,
@@ -192,7 +183,6 @@ def _ocp_xmax_base_area(
             scale=scale,
             relative_tolerance=relative_tolerance,
         )
-        shape_bounds = _ocp_bounds(shape, Bnd_Box=ocp.Bnd_Box, BRepBndLib=ocp.BRepBndLib)
         target = shape_bounds[source_axis + 3] if sign > 0.0 else shape_bounds[source_axis]
         explorer = ocp.TopExp_Explorer(shape, ocp.TopAbs_FACE)
         face_method = getattr(ocp.TopoDS, "Face_s", None) or getattr(ocp.TopoDS, "Face")
@@ -201,7 +191,9 @@ def _ocp_xmax_base_area(
 
         while explorer.More():
             face = face_method(explorer.Current())
-            if face in excluded_face_set:
+            if face in excluded_face_set or _outside_base_band(
+                face, source_axis, sign, target, tolerance, ocp
+            ):
                 explorer.Next()
                 continue
             face_bounds = _ocp_bounds(face, Bnd_Box=ocp.Bnd_Box, BRepBndLib=ocp.BRepBndLib)
@@ -226,6 +218,26 @@ def _ocp_xmax_base_area(
         return native_area * scale * scale, native_area > 0, False
     except Exception:
         return 0.0, False, True
+
+
+def _loose_ocp_box(shape: Any, ocp: OcpBindings) -> Any:
+    box = ocp.Bnd_Box()
+    add = getattr(ocp.BRepBndLib, "Add_s", None) or getattr(ocp.BRepBndLib, "Add")
+    add(shape, box, False)
+    return box
+
+
+def _outside_base_band(
+    face: Any, axis: int, sign: float, target: float, tolerance: float, ocp: OcpBindings
+) -> bool:
+    # Add encloses the face, including its modelling tolerance. A loose box
+    # can only rule out a face, never establish that it belongs to the base.
+    try:
+        box = _loose_ocp_box(face, ocp)
+        corner = box.CornerMax() if sign > 0 else box.CornerMin()
+        return sign * (target - float(corner.Coord()[axis])) > tolerance
+    except Exception:
+        return False
 
 
 def _ocp_bounds(
@@ -512,6 +524,7 @@ def _ocp_points_inside_solid(
 def _ocp_shape_is_watertight(
     shape: Any,
     *,
+    already_valid: bool,
     BRepCheck_Analyzer: Any,
     BRep_Tool: Any,
     TopAbs_FACE: Any,
@@ -519,10 +532,7 @@ def _ocp_shape_is_watertight(
     TopAbs_SOLID: Any,
     TopExp_Explorer: Any,
 ) -> bool:
-    try:
-        if not BRepCheck_Analyzer(shape).IsValid():
-            return False
-    except Exception:
+    if not already_valid and not _ocp_shape_is_valid(shape, BRepCheck_Analyzer):
         return False
 
     solids = _explore_ocp_subshapes(shape, TopAbs_SOLID, TopExp_Explorer)
@@ -530,12 +540,9 @@ def _ocp_shape_is_watertight(
         return False
 
     solid_faces = _OcpShapeSet()
+    # BRepCheck_Analyzer.IsValid() covers the shape and all its subshapes.
+    # Still require closed shells and account for loose faces separately.
     for solid in solids:
-        try:
-            if not BRepCheck_Analyzer(solid).IsValid():
-                return False
-        except Exception:
-            return False
         shells = _explore_ocp_subshapes(solid, TopAbs_SHELL, TopExp_Explorer)
         if not shells:
             return False

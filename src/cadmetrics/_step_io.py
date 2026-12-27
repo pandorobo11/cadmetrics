@@ -17,6 +17,7 @@ from cadmetrics._ocp import (
     _build_step_component_shape,
     _extract_ocp_non_solid_faces,
     _extract_ocp_solids,
+    _loose_ocp_box,
     _ocp_bounding_box_diagonal,
     _ocp_bounds,
     _ocp_shape_has_subshape,
@@ -97,7 +98,7 @@ class SelectedStepShape:
 @dataclass(frozen=True)
 class StepGeometry:
     scale: float
-    bounds: tuple[float, float, float, float, float, float] | None
+    native_bounds: tuple[float, float, float, float, float, float] | None
     native_diagonal: float
     mesh_deflection: float
     native_mesh_deflection: float
@@ -592,10 +593,8 @@ def _tessellate_step_components_for_display(
 
 def _loose_ocp_diagonal(shape: Any, *, ocp: OcpBindings) -> float:
     """Fast bounding-box diagonal from control points; enough to size a preview mesh."""
-    box = ocp.Bnd_Box()
-    add = getattr(ocp.BRepBndLib, "Add_s", None) or getattr(ocp.BRepBndLib, "Add")
     try:
-        add(shape, box, False)
+        box = _loose_ocp_box(shape, ocp)
         minimum, maximum = box.CornerMin(), box.CornerMax()
     except Exception:
         return 1.0
@@ -633,8 +632,14 @@ def _select_step_shape(
         TopoDS=ocp.TopoDS,
         TopoDS_Compound=ocp.TopoDS_Compound,
     )
+    subtraction_active = (
+        options.step_component_mode == "subtract" and len(selected_components) < solid_count
+    )
+    # Only the unchanged result of a successful union has passed BRepCheck.
+    already_valid = unioned is True and not subtraction_active
     if prepared.additional_shapes:
         if len(selected_components) == solid_count:
+            already_valid = False
             builder = ocp.BRep_Builder()
             combined_shape = ocp.TopoDS_Compound()
             builder.MakeCompound(combined_shape)
@@ -659,6 +664,7 @@ def _select_step_shape(
         if empty_result
         else _ocp_shape_is_watertight(
             shape,
+            already_valid=already_valid,
             BRepCheck_Analyzer=ocp.BRepCheck_Analyzer,
             BRep_Tool=ocp.BRep_Tool,
             TopAbs_FACE=ocp.TopAbs_FACE,
@@ -666,9 +672,6 @@ def _select_step_shape(
             TopAbs_SOLID=ocp.TopAbs_SOLID,
             TopExp_Explorer=ocp.TopExp_Explorer,
         )
-    )
-    subtraction_active = (
-        options.step_component_mode == "subtract" and len(selected_components) < solid_count
     )
     retained_faces_tuple = None if retained_faces is None else tuple(retained_faces)
     cut_faces_tuple = None if cut_faces is None else tuple(cut_faces)
@@ -703,16 +706,7 @@ def _describe_step_geometry(
             BRepBndLib=ocp.BRepBndLib,
         )
     )
-    bounds = None if native_bounds is None else _scaled_output_bounds(native_bounds, scale)
-    native_diagonal = (
-        1.0
-        if empty_result
-        else _ocp_bounding_box_diagonal(
-            selected.shape,
-            Bnd_Box=ocp.Bnd_Box,
-            BRepBndLib=ocp.BRepBndLib,
-        )
-    )
+    native_diagonal = 1.0 if native_bounds is None else _ocp_bounding_box_diagonal(native_bounds)
     mesh_deflection_value = _resolve_mesh_deflection(
         options.mesh_deflection,
         native_diagonal=native_diagonal,
@@ -723,7 +717,7 @@ def _describe_step_geometry(
     )
     return StepGeometry(
         scale=scale,
-        bounds=bounds,
+        native_bounds=native_bounds,
         native_diagonal=native_diagonal,
         mesh_deflection=mesh_deflection_value,
         native_mesh_deflection=native_mesh_deflection,
@@ -739,13 +733,14 @@ def _calculate_exact_step_metrics(
 ) -> ExactStepMetrics:
     warnings: list[str] = []
     budget = AreaBudget()
-    if selected.empty_result:
+    if geometry.native_bounds is None:
         exact_base_area, exact_base_found, exact_base_failed = 0.0, False, False
     elif selected.face_classification_failed:
         exact_base_area, exact_base_found, exact_base_failed = None, False, False
     else:
         exact_base_area, exact_base_found, exact_base_failed = _ocp_xmax_base_area(
             selected.shape,
+            shape_bounds=geometry.native_bounds,
             base_axis_map=options.axis_map,
             scale=geometry.scale,
             native_diagonal=geometry.native_diagonal,
@@ -1046,7 +1041,11 @@ def _build_step_model_data(
         is_assembly=prepared.is_assembly,
         component_names=prepared.component_names,
         selected_components=selected.selected_components,
-        bounds=geometry.bounds,
+        bounds=(
+            None
+            if geometry.native_bounds is None
+            else _scaled_output_bounds(geometry.native_bounds, geometry.scale)
+        ),
         warnings=warnings,
         component_meshes=component_meshes,
         component_mesh_elapsed_sec=component_mesh_elapsed_sec,
