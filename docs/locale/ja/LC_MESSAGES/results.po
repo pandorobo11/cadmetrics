@@ -56,6 +56,12 @@ msgstr "``output_unit``"
 msgid "Unit of the results."
 msgstr "結果の出力単位。"
 
+msgid "``axis_map``"
+msgstr "``axis_map``"
+
+msgid "Model axes used as cadmetrics X, Y, and Z, in the form accepted by ``--axis-map`` and ``axis_map=`` (for example ``x,-z,y``; ``x,y,z`` when unchanged)."
+msgstr "軸の対応付け（axis map）。cadmetrics の X、Y、Z に割り当てたモデルの軸で、``--axis-map`` や ``axis_map=`` にそのまま渡せる形式（例: ``x,-z,y``。変更していない場合は ``x,y,z``）。"
+
 msgid "Direction"
 msgstr "方向"
 

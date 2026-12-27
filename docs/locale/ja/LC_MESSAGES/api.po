@@ -107,8 +107,119 @@ msgstr "断面"
 msgid "``sections`` cuts the model with planes along the flow and returns a ``CrossSectionResult``. ``alpha_deg`` and ``beta_deg`` set the flow direction (default 0, along +X). See :ref:`Settings <sections-settings>` for the range and default of each argument, and :doc:`Cross Sections and the Area Rule <sections>` for the background."
 msgstr "``sections`` は流れに沿った切断面でモデルを切断し、``CrossSectionResult`` を返します。流れの方向は ``alpha_deg`` と ``beta_deg`` で指定します（既定は 0、+X 方向）。各引数の範囲と既定値は\\ :ref:`設定 <sections-settings>`\\ を、背景や考え方は\\ :doc:`断面とエリアルール <sections>`\\ を参照してください。"
 
-msgid "Each ``SectionSeries`` also has ``length``, ``volume`` (the area integrated along x), ``area_slope``, ``fitted_area_slope``, ``wave_drag_area``, ``wave_drag_spectrum``, ``sears_haack_area``, ``sears_haack_area_slope``, and ``sears_haack_drag_area``. ``wave_drag_spectrum`` is the D/q of each sine term from n = 1; ``result.wave_drag_spectrum`` averages it over the roll angles. ``result.rows()`` returns one ``SectionRow`` per cutting plane, and ``SectionRow.to_csv_row()`` gives the same columns as the CLI and GUI. To follow progress, pass ``progress_callback(done, total)`` with two arguments: the number of finished sections and the total (unlike ``sweep``, which passes three arguments)."
-msgstr "各 ``SectionSeries`` には、``length``、``volume``\\ （x に沿って断面積を積分した値）、``area_slope``、``fitted_area_slope``、``wave_drag_area``、``wave_drag_spectrum``、``sears_haack_area``、``sears_haack_area_slope``、``sears_haack_drag_area`` の属性もあります。``wave_drag_spectrum`` は n = 1 から始まる正弦級数の各項の D/q であり、``result.wave_drag_spectrum`` はそれをロール角全体で平均した値です。``result.rows()`` は切断面ごとに 1 件の ``SectionRow`` を返し、``SectionRow.to_csv_row()`` は CLI や GUI と同じ列構成の辞書を返します。進捗を確認する場合は、完了した断面数と総断面数の 2 引数を受け取る ``progress_callback(done, total)`` を渡します（3 引数を受け取る ``sweep`` とは異なります）。"
+msgid "Each ``SectionSeries`` has the attributes below (lengths and slopes are in the output unit, areas and D/q are in its square, and ``volume`` is in its cube; see :ref:`Reading the results <sections-reading-the-results>` and :ref:`Result columns <sections-result-columns>` for details):"
+msgstr "各 ``SectionSeries`` は次の属性を持ちます（長さと傾きは出力単位、面積と D/q はその 2 乗、``volume`` はその 3 乗で表されます。詳細は\\ :ref:`結果の見方 <sections-reading-the-results>`\\ および\\ :ref:`結果の列 <sections-result-columns>`\\ を参照してください）。"
+
+msgid "attribute"
+msgstr "属性"
+
+msgid "meaning"
+msgstr "意味"
+
+msgid "``theta_deg``"
+msgstr "``theta_deg``"
+
+msgid "Roll angle of the Mach planes in degrees; ``None`` at Mach 1."
+msgstr "マッハ面のロール角 θ（度）。マッハ 1 では ``None``。"
+
+msgid "``weight``"
+msgstr "``weight``"
+
+msgid "Weight of this roll angle in the mean wave drag (weights sum to 1)."
+msgstr "平均造波抵抗に対するこのロール角の重み（全ロール角の合計は 1）。"
+
+msgid "``x``"
+msgstr "``x``"
+
+msgid "Cutting-plane positions along the flow axis through the origin (NumPy array)."
+msgstr "切断面が原点を通る流れの軸と交わる位置（NumPy 配列）。"
+
+msgid "``area``"
+msgstr "``area``"
+
+msgid "Section area at each ``x``, projected onto the plane normal to the flow (NumPy array)."
+msgstr "各 ``x`` において流れに垂直な面へ投影した断面積（NumPy 配列）。"
+
+msgid "``length``"
+msgstr "``length``"
+
+msgid "Axial span ``x[-1] - x[0]``."
+msgstr "軸方向の長さ ``x[-1] - x[0]``。"
+
+msgid "``volume``"
+msgstr "``volume``"
+
+msgid "Area integrated along ``x`` (∫S dx); equals the model volume for a closed model."
+msgstr "``x`` に沿って断面積を積分した値（∫S dx）。閉じたモデルでは体積と一致する。"
+
+msgid "``max_area``"
+msgstr "``max_area``"
+
+msgid "Largest section area."
+msgstr "最大断面積。"
+
+msgid "``max_area_x``"
+msgstr "``max_area_x``"
+
+msgid "Position ``x`` where ``max_area`` occurs."
+msgstr "``max_area`` を取る位置 ``x``。"
+
+msgid "``area_slope``"
+msgstr "``area_slope``"
+
+msgid "Finite-difference dArea/dX at each ``x`` (NumPy array)."
+msgstr "各 ``x`` における差分の傾き dArea/dX（NumPy 配列）。"
+
+msgid "``fitted_area_slope``"
+msgstr "``fitted_area_slope``"
+
+msgid "dArea/dX of the fitted sine series at each ``x`` (NumPy array)."
+msgstr "各 ``x`` における近似正弦級数の dArea/dX（NumPy 配列）。"
+
+msgid "``wave_drag_area``"
+msgstr "``wave_drag_area``"
+
+msgid "Wave drag D/q of this roll angle, or ``None`` if it cannot be fitted."
+msgstr "このロール角の造波抵抗 D/q。近似できない場合は ``None``。"
+
+msgid "``wave_drag_spectrum``"
+msgstr "``wave_drag_spectrum``"
+
+msgid "D/q of each sine term from n = 1 (NumPy array, sums to ``wave_drag_area``), or ``None``."
+msgstr "n = 1 から始まる正弦級数の各項の D/q（NumPy 配列、合計が ``wave_drag_area`` になる）。近似できない場合は ``None``。"
+
+msgid "``sears_haack_area``"
+msgstr "``sears_haack_area``"
+
+msgid "Area of the matching Sears-Haack body at each ``x`` (NumPy array)."
+msgstr "各 ``x`` における対応する Sears-Haack 体の断面積（NumPy 配列）。"
+
+msgid "``sears_haack_area_slope``"
+msgstr "``sears_haack_area_slope``"
+
+msgid "dArea/dX of the matching Sears-Haack body at each ``x`` (NumPy array)."
+msgstr "各 ``x`` における対応する Sears-Haack 体の dArea/dX（NumPy 配列）。"
+
+msgid "``sears_haack_drag_area``"
+msgstr "``sears_haack_drag_area``"
+
+msgid "D/q of the matching Sears-Haack body, or ``None`` if ``length`` or ``volume`` is not positive."
+msgstr "対応する Sears-Haack 体の D/q。``length`` または ``volume`` が正でない場合は ``None``。"
+
+msgid "``open_flags``"
+msgstr "``open_flags``"
+
+msgid "Boolean NumPy array, ``True`` where a plane crosses a hole in the mesh (``open_sections`` gives the count)."
+msgstr "切断面がメッシュの穴を横切った箇所が ``True`` になるブール型の NumPy 配列（該当数は ``open_sections`` で取得できる）。"
+
+msgid "``elapsed_sec``"
+msgstr "``elapsed_sec``"
+
+msgid "Seconds spent calculating this roll angle."
+msgstr "このロール角の計算にかかった時間（秒）。"
+
+msgid "``result.wave_drag_spectrum`` averages ``wave_drag_spectrum`` over the roll angles (or ``None`` if any roll angle cannot be fitted). ``result.rows()`` returns one ``SectionRow`` per cutting plane, and ``SectionRow.to_csv_row()`` gives the same columns as the CLI and GUI. To follow progress, pass ``progress_callback(done, total)`` with two arguments: the number of finished sections and the total (unlike ``sweep``, which passes three arguments)."
+msgstr "``result.wave_drag_spectrum`` は ``wave_drag_spectrum`` をロール角全体で平均した値です（近似できないロール角がある場合は ``None``）。``result.rows()`` は切断面ごとに 1 件の ``SectionRow`` を返し、``SectionRow.to_csv_row()`` は CLI や GUI と同じ列構成の辞書を返します。進捗を確認する場合は、完了した断面数と総断面数の 2 引数を受け取る ``progress_callback(done, total)`` を渡します（3 引数を受け取る ``sweep`` とは異なります）。"
 
 msgid "Check a model and its components"
 msgstr "モデルとコンポーネントを確認する"
@@ -136,9 +247,6 @@ msgstr "引数"
 
 msgid "default"
 msgstr "既定値"
-
-msgid "meaning"
-msgstr "意味"
 
 msgid "``input_unit``"
 msgstr "``input_unit``"

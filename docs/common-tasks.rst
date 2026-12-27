@@ -243,17 +243,22 @@ See :doc:`Cross Sections and the Area Rule <sections>` for what ``D/q`` includes
 Trace a saved CSV back to its settings and version
 --------------------------------------------------
 
-Every CSV row records most of the settings and the software version that produced it. Check
-these columns when auditing or reproducing an older result:
+Every CSV row records the inputs, calculation settings, and software version that produced it.
+Check these columns when auditing or reproducing an older result:
 
-- **Inputs**: ``file``, ``step_components``, ``step_component_names``, ``step_component_mode``,
-  ``input_unit``, ``output_unit``
-- **Calculation settings**: ``mesh_deflection``, ``angular_deflection``, ``base_tolerance`` (not in section results),
-  ``method``
-- **Software version**: ``cadmetrics_version``, ``cadmetrics_hash`` (``-dirty`` means the source tree
-  had uncommitted local edits)
-- **Diagnostics**: ``warnings``
+.. list-table::
+   :header-rows: 1
+   :widths: 25 75
 
-The axis map is not recorded. If you changed it, note it down with the CSV file.
+   * - kind
+     - CSV columns
+   * - Inputs
+     - ``file``, ``step_components``, ``step_component_names``, ``step_component_mode``, ``input_unit``, ``output_unit``, ``axis_map``
+   * - Calculation settings
+     - ``mesh_deflection``, ``angular_deflection``, ``base_tolerance`` (not in section results), ``method``
+   * - Software version
+     - ``cadmetrics_version``, ``cadmetrics_hash`` (``-dirty`` means the source tree had uncommitted local edits)
+   * - Diagnostics
+     - ``warnings``
 
 See :doc:`Result Columns <results>` for the full list of columns.

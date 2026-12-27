@@ -149,23 +149,38 @@ msgstr "``D/q`` に含まれる内容や適用条件については\\ :doc:`断�
 msgid "Trace a saved CSV back to its settings and version"
 msgstr "保存済み CSV の設定とバージョンを追跡する"
 
-msgid "Every CSV row records most of the settings and the software version that produced it. Check these columns when auditing or reproducing an older result:"
-msgstr "CSV の各行には、計算に使った設定の大部分と、ソフトウェアのバージョンが記録されています。過去の結果を確認・再現するときは、次の列を参照してください。"
+msgid "Every CSV row records the inputs, calculation settings, and software version that produced it. Check these columns when auditing or reproducing an older result:"
+msgstr "CSV の各行には、計算に使った入力、計算設定、ソフトウェアのバージョンが記録されています。過去の結果を確認・再現するときは、次の列を参照してください。"
 
-msgid "**Inputs**: ``file``, ``step_components``, ``step_component_names``, ``step_component_mode``, ``input_unit``, ``output_unit``"
-msgstr "**入力**: ``file``、``step_components``、``step_component_names``、``step_component_mode``、``input_unit``、``output_unit``"
+msgid "kind"
+msgstr "分類"
 
-msgid "**Calculation settings**: ``mesh_deflection``, ``angular_deflection``, ``base_tolerance`` (not in section results), ``method``"
-msgstr "**計算設定**: ``mesh_deflection``、``angular_deflection``、``base_tolerance``\\ （断面の結果にはありません）、``method``"
+msgid "CSV columns"
+msgstr "CSV の列"
 
-msgid "**Software version**: ``cadmetrics_version``, ``cadmetrics_hash`` (``-dirty`` means the source tree had uncommitted local edits)"
-msgstr "**ソフトウェアバージョン**: ``cadmetrics_version``、``cadmetrics_hash``\\ （``-dirty`` が付いている場合は、ソースツリーに未コミットのローカル変更があったことを示します）"
+msgid "Inputs"
+msgstr "入力"
 
-msgid "**Diagnostics**: ``warnings``"
-msgstr "**診断情報**: ``warnings``"
+msgid "``file``, ``step_components``, ``step_component_names``, ``step_component_mode``, ``input_unit``, ``output_unit``, ``axis_map``"
+msgstr "``file``、``step_components``、``step_component_names``、``step_component_mode``、``input_unit``、``output_unit``、``axis_map``"
 
-msgid "The axis map is not recorded. If you changed it, note it down with the CSV file."
-msgstr "軸の対応付け（axis map）は記録されません。変更した場合は、CSV ファイルと一緒に控えておいてください。"
+msgid "Calculation settings"
+msgstr "計算設定"
+
+msgid "``mesh_deflection``, ``angular_deflection``, ``base_tolerance`` (not in section results), ``method``"
+msgstr "``mesh_deflection``、``angular_deflection``、``base_tolerance``\\ （断面の結果にはありません）、``method``"
+
+msgid "Software version"
+msgstr "ソフトウェアバージョン"
+
+msgid "``cadmetrics_version``, ``cadmetrics_hash`` (``-dirty`` means the source tree had uncommitted local edits)"
+msgstr "``cadmetrics_version``、``cadmetrics_hash``\\ （``-dirty`` が付いている場合は、ソースツリーに未コミットのローカル変更があったことを示します）"
+
+msgid "Diagnostics"
+msgstr "診断情報"
+
+msgid "``warnings``"
+msgstr "``warnings``"
 
 msgid "See :doc:`Result Columns <results>` for the full list of columns."
 msgstr "すべての列の一覧は\\ :doc:`結果の列 <results>`\\ を参照してください。"

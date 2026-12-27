@@ -124,17 +124,17 @@ Settings
      - ``--sections``
      - ``section_count``
      - 101
-     - Number of cutting planes, 5 to 2001.
+     - Number of cutting planes from the front to the rear, 5 to 2001.
    * - ``Mach``
      - ``--mach``
      - ``mach``
      - 1
-     - Mach number, 1 to 10.
+     - Mach number, 1 to 10. 1 cuts planes normal to the flow; above 1 cuts Mach planes.
    * - ``Alpha``
      - ``--alpha``
      - ``alpha_deg``
      - 0
-     - Angle of attack of the flow in degrees.
+     - Angle of attack of the flow in degrees (when Alpha and Beta are both 0, the flow runs along +X).
    * - ``Beta``
      - ``--beta``
      - ``beta_deg``
@@ -144,12 +144,12 @@ Settings
      - ``--thetas``
      - ``theta_count``
      - 16
-     - Number of equally spaced roll angles, 1 to 72. Used above Mach 1 only.
+     - Number of equally spaced roll angles for Mach planes, 1 to 72. Used above Mach 1 only.
    * - ``Mirror-symmetric about XZ``
      - ``--symmetric``
      - ``symmetric``
      - off
-     - Cut only one of each left-right pair of roll angles and count it twice. Used above Mach 1 only. Needs an even number of roll angles and Beta 0.
+     - For a model mirror-symmetric about the XZ plane: cut only one of each left-right pair of roll angles and count it twice. Used above Mach 1 only; needs an even number of roll angles and Beta 0.
 
 .. _sections-flow-direction:
 
@@ -254,15 +254,28 @@ bumps in the area curve matter more than a smooth difference from the dashed Sea
 
 What to look for:
 
-- A **step** in the slope is a kink in the area curve, for example where a wing root starts.
-- A **sharp swing** up and down is a narrow bump, for example a canopy or a wing over a short
-  stretch of the body. Spreading it out along x lowers the drag.
-- A **spike** in the differences is a jump in the area, such as a flat front face. It is the
-  most expensive shape there is.
-- Where the fitted line ripples around a step or spike, the series cannot follow a shape that
-  sharp. The wave drag of such a model depends on the number of sections, so compare runs with
-  the same ``Sections``.
-- Where the fitted line follows the dashed one closely, there is little to gain.
+.. list-table::
+   :header-rows: 1
+   :widths: 26 42 32
+
+   * - what you see
+     - what it means
+     - what to do
+   * - A **step** in the slope
+     - A kink in the area curve, for example where a wing root starts.
+     - Marks a sharp change in slope, which adds wave drag.
+   * - A **sharp swing** up and down
+     - A narrow bump, for example a canopy or a wing over a short stretch of the body.
+     - Spread the bump out along x to lower the drag.
+   * - A **spike** in the differences
+     - A jump in the area, such as a flat front face.
+     - The most expensive shape for wave drag.
+   * - Fitted line ripples around a step or spike
+     - The sine series cannot follow a shape that sharp, so the wave drag depends on the number of sections.
+     - Compare runs with the same ``Sections``.
+   * - Fitted line follows the dashed one closely
+     - The slope already matches the Sears-Haack reference there.
+     - Little to gain in that region.
 
 .. _sections-wave-drag-by-term:
 
@@ -356,7 +369,7 @@ Section results have their own CSV columns, one row per cutting plane:
    * - ``open_section``
      - ``True`` when the plane crosses a hole in the mesh, so the area may be too small.
 
-The file, unit, component, mesh, method, version, and warning columns mean the same as in
+The file, unit, axis map, component, mesh, method, version, and warning columns mean the same as in
 :doc:`Result Columns <results>`.
 
 Tips

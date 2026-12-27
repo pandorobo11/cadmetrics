@@ -141,14 +141,57 @@ Cross sections
        print(series.theta_deg, series.weight, series.max_area, series.max_area_x)
        print(series.x, series.area)  # NumPy arrays of the cutting planes
 
-Each ``SectionSeries`` also has ``length``, ``volume`` (the area integrated along x),
-``area_slope``, ``fitted_area_slope``, ``wave_drag_area``, ``wave_drag_spectrum``, ``sears_haack_area``,
-``sears_haack_area_slope``, and ``sears_haack_drag_area``. ``wave_drag_spectrum`` is the D/q of each
-sine term from n = 1; ``result.wave_drag_spectrum`` averages it over the roll angles.
-``result.rows()`` returns one ``SectionRow`` per cutting plane, and ``SectionRow.to_csv_row()`` gives
-the same columns as the CLI and GUI. To follow progress, pass ``progress_callback(done, total)``
-with two arguments: the number of finished sections and the total (unlike ``sweep``, which passes
-three arguments).
+Each ``SectionSeries`` has the attributes below (lengths and slopes are in the output unit, areas
+and D/q are in its square, and ``volume`` is in its cube; see
+:ref:`Reading the results <sections-reading-the-results>` and
+:ref:`Result columns <sections-result-columns>` for details):
+
+.. list-table::
+   :header-rows: 1
+   :widths: 32 68
+
+   * - attribute
+     - meaning
+   * - ``theta_deg``
+     - Roll angle of the Mach planes in degrees; ``None`` at Mach 1.
+   * - ``weight``
+     - Weight of this roll angle in the mean wave drag (weights sum to 1).
+   * - ``x``
+     - Cutting-plane positions along the flow axis through the origin (NumPy array).
+   * - ``area``
+     - Section area at each ``x``, projected onto the plane normal to the flow (NumPy array).
+   * - ``length``
+     - Axial span ``x[-1] - x[0]``.
+   * - ``volume``
+     - Area integrated along ``x`` (∫S dx); equals the model volume for a closed model.
+   * - ``max_area``
+     - Largest section area.
+   * - ``max_area_x``
+     - Position ``x`` where ``max_area`` occurs.
+   * - ``area_slope``
+     - Finite-difference dArea/dX at each ``x`` (NumPy array).
+   * - ``fitted_area_slope``
+     - dArea/dX of the fitted sine series at each ``x`` (NumPy array).
+   * - ``wave_drag_area``
+     - Wave drag D/q of this roll angle, or ``None`` if it cannot be fitted.
+   * - ``wave_drag_spectrum``
+     - D/q of each sine term from n = 1 (NumPy array, sums to ``wave_drag_area``), or ``None``.
+   * - ``sears_haack_area``
+     - Area of the matching Sears-Haack body at each ``x`` (NumPy array).
+   * - ``sears_haack_area_slope``
+     - dArea/dX of the matching Sears-Haack body at each ``x`` (NumPy array).
+   * - ``sears_haack_drag_area``
+     - D/q of the matching Sears-Haack body, or ``None`` if ``length`` or ``volume`` is not positive.
+   * - ``open_flags``
+     - Boolean NumPy array, ``True`` where a plane crosses a hole in the mesh (``open_sections`` gives the count).
+   * - ``elapsed_sec``
+     - Seconds spent calculating this roll angle.
+
+``result.wave_drag_spectrum`` averages ``wave_drag_spectrum`` over the roll angles (or ``None`` if
+any roll angle cannot be fitted). ``result.rows()`` returns one ``SectionRow`` per cutting plane,
+and ``SectionRow.to_csv_row()`` gives the same columns as the CLI and GUI. To follow progress, pass
+``progress_callback(done, total)`` with two arguments: the number of finished sections and the
+total (unlike ``sweep``, which passes three arguments).
 
 Check a model and its components
 --------------------------------

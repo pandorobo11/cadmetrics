@@ -276,20 +276,53 @@ Open ``Shape Display`` to change what the view shows.
 
 Rendering:
 
-- ``Transparent``: draw the model see-through
-- ``Mesh edges``: draw the triangle edges
-- ``Feature edges``: draw sharp edges (on by default)
+.. list-table::
+   :header-rows: 1
+   :widths: 28 58 14
+
+   * - option
+     - what it shows
+     - default
+   * - ``Transparent``
+     - Draw the model see-through.
+     - off
+   * - ``Mesh edges``
+     - Draw the triangle edges.
+     - off
+   * - ``Feature edges``
+     - Draw sharp edges.
+     - on
 
 Annotations:
 
-- ``Overlay``: the value panel in the upper-left (on by default)
-- ``Detailed overlay``: add bounds and calculation details to the overlay
-- ``Grid``: coordinate grid with axis labels (on by default; also used in saved images)
-- ``Projection arrow``: the red direction arrow (on by default)
-- ``Centroid``: the yellow centroid marker (on by default)
-- ``Base face``: highlight the base face in yellow (available when one is found)
-- ``Newly exposed surface``: highlight surfaces created by subtraction in orange (available in
-  ``Subtract unchecked`` mode when there are any)
+.. list-table::
+   :header-rows: 1
+   :widths: 28 58 14
+
+   * - option
+     - what it shows
+     - default
+   * - ``Overlay``
+     - The value panel in the upper-left corner.
+     - on
+   * - ``Detailed overlay``
+     - Add bounds and calculation details to the overlay (shown when ``Overlay`` is on).
+     - off
+   * - ``Grid``
+     - Coordinate grid with axis labels (also included in saved images).
+     - on
+   * - ``Projection arrow``
+     - The red direction arrow (available in ``Projected area`` mode only).
+     - on
+   * - ``Centroid``
+     - The yellow centroid marker for the selected result (available in ``Projected area`` mode only).
+     - on
+   * - ``Base face``
+     - Highlight the base face in yellow (available when a base face is found).
+     - off
+   * - ``Newly exposed surface``
+     - Highlight surfaces created by subtraction in orange (available in ``Subtract unchecked`` mode when any exist).
+     - on
 
 Choose STEP components
 ----------------------

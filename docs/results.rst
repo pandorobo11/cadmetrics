@@ -27,6 +27,8 @@ Input and settings
      - Unit used to read the model.
    * - ``output_unit``
      - Unit of the results.
+   * - ``axis_map``
+     - Model axes used as cadmetrics X, Y, and Z, in the form accepted by ``--axis-map`` and ``axis_map=`` (for example ``x,-z,y``; ``x,y,z`` when unchanged).
 
 Direction
 ---------

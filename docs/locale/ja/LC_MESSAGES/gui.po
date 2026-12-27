@@ -359,38 +359,83 @@ msgstr "``Shape Display`` を開くと、3D ビューの表示方法を変更で
 msgid "Rendering:"
 msgstr "描画:"
 
-msgid "``Transparent``: draw the model see-through"
-msgstr "``Transparent``: モデルを半透明で表示する"
+msgid "option"
+msgstr "オプション"
 
-msgid "``Mesh edges``: draw the triangle edges"
-msgstr "``Mesh edges``: 三角形の辺を描画する"
+msgid "what it shows"
+msgstr "表示内容"
 
-msgid "``Feature edges``: draw sharp edges (on by default)"
-msgstr "``Feature edges``: 鋭角な稜線を描画する（既定でオン）"
+msgid "default"
+msgstr "既定"
+
+msgid "``Transparent``"
+msgstr "``Transparent``"
+
+msgid "Draw the model see-through."
+msgstr "モデルを半透明で表示する。"
+
+msgid "off"
+msgstr "オフ"
+
+msgid "``Mesh edges``"
+msgstr "``Mesh edges``"
+
+msgid "Draw the triangle edges."
+msgstr "三角形メッシュの辺を描画する。"
+
+msgid "``Feature edges``"
+msgstr "``Feature edges``"
+
+msgid "Draw sharp edges."
+msgstr "鋭角な稜線を描画する。"
+
+msgid "on"
+msgstr "オン"
 
 msgid "Annotations:"
 msgstr "注釈:"
 
-msgid "``Overlay``: the value panel in the upper-left (on by default)"
-msgstr "``Overlay``: 左上の数値パネル（既定でオン）"
+msgid "``Overlay``"
+msgstr "``Overlay``"
 
-msgid "``Detailed overlay``: add bounds and calculation details to the overlay"
-msgstr "``Detailed overlay``: 範囲（バウンディングボックス）や計算の詳細をオーバーレイに追加する"
+msgid "The value panel in the upper-left corner."
+msgstr "左上の数値パネル。"
 
-msgid "``Grid``: coordinate grid with axis labels (on by default; also used in saved images)"
-msgstr "``Grid``: 軸ラベル付きの座標グリッド（既定でオン、保存画像にも含まれます）"
+msgid "``Detailed overlay``"
+msgstr "``Detailed overlay``"
 
-msgid "``Projection arrow``: the red direction arrow (on by default)"
-msgstr "``Projection arrow``: 赤い投影方向の矢印（既定でオン）"
+msgid "Add bounds and calculation details to the overlay (shown when ``Overlay`` is on)."
+msgstr "範囲（バウンディングボックス）や計算の詳細をオーバーレイに追加する（``Overlay`` がオンのときに表示）。"
 
-msgid "``Centroid``: the yellow centroid marker (on by default)"
-msgstr "``Centroid``: 黄色い図心マーカー（既定でオン）"
+msgid "``Grid``"
+msgstr "``Grid``"
 
-msgid "``Base face``: highlight the base face in yellow (available when one is found)"
-msgstr "``Base face``: ベース面を黄色で強調表示する（ベース面が見つかった場合のみ有効）"
+msgid "Coordinate grid with axis labels (also included in saved images)."
+msgstr "軸ラベル付きの座標グリッド（保存画像にも含まれる）。"
 
-msgid "``Newly exposed surface``: highlight surfaces created by subtraction in orange (available in ``Subtract unchecked`` mode when there are any)"
-msgstr "``Newly exposed surface``: 差し引きで新しく露出した面をオレンジ色で強調表示する（``Subtract unchecked`` モードで該当する面がある場合のみ有効）"
+msgid "``Projection arrow``"
+msgstr "``Projection arrow``"
+
+msgid "The red direction arrow (available in ``Projected area`` mode only)."
+msgstr "赤い投影方向の矢印（``Projected area`` モードでのみ有効）。"
+
+msgid "``Centroid``"
+msgstr "``Centroid``"
+
+msgid "The yellow centroid marker for the selected result (available in ``Projected area`` mode only)."
+msgstr "選択中の結果に対する黄色い図心マーカー（``Projected area`` モードでのみ有効）。"
+
+msgid "``Base face``"
+msgstr "``Base face``"
+
+msgid "Highlight the base face in yellow (available when a base face is found)."
+msgstr "ベース面を黄色で強調表示する（ベース面が見つかった場合のみ有効）。"
+
+msgid "``Newly exposed surface``"
+msgstr "``Newly exposed surface``"
+
+msgid "Highlight surfaces created by subtraction in orange (available in ``Subtract unchecked`` mode when any exist)."
+msgstr "差し引きで新しく露出した面をオレンジ色で強調表示する（``Subtract unchecked`` モードで該当する面がある場合のみ有効）。"
 
 msgid "Choose STEP components"
 msgstr "STEP コンポーネントの選択"
