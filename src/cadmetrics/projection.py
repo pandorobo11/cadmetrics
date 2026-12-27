@@ -150,7 +150,14 @@ def _try_contours(
 ) -> tuple[float, FloatArray] | None:
     # Orient every triangle counterclockwise in projection. Interior edges
     # cancel exactly, while overlapping contours retain their multiplicity.
+    # Nearly edge-on facets can form thousands of spurious contour crossings
+    # (e.g. a tube's end rings seen from the side). Omit roundoff-sized
+    # contributions only from the contour, charging their combined area to
+    # the same budget as cells without a reliable interior point.
+    tiny = np.abs(signed) <= 4 * np.finfo(float).eps * total
+    omitted = float(np.abs(signed[tiny]).sum() * 0.5)
     weights = mesh.signs * np.sign(signed)[:, None]
+    weights[tiny] = 0
     counts = np.bincount(mesh.face_edges.ravel(), weights=weights.ravel())
     active = counts != 0
     segments = projected[mesh.edges[active]]
@@ -158,13 +165,16 @@ def _try_contours(
     if not len(segments):
         return None
     center = np.zeros(2)
+    grid = None
     for snap in (False, True):
         if snap:
             low = segments.min(axis=(0, 1))
             high = segments.max(axis=(0, 1))
             center = (low + high) * 0.5
             grid = (high - low).max() * 0.5 * _UNION_RETRY_RELATIVE_GRIDS[0]
-            segments = np.rint((segments - center) / grid) * grid
+            # Snap the overlay only. Rounding the winding edges themselves
+            # can reverse the orientation of thin triangles.
+            segments = segments - center
         if len(segments) > 128:
             segments, multiplicity = _combine_segments(segments, multiplicity)
             if not len(segments):
@@ -174,11 +184,11 @@ def _try_contours(
             # and switch before GEOS has to build that arrangement.
             spans = np.abs(segments[:, 1] - segments[:, 0]).sum(axis=0)
             extent = np.ptp(segments, axis=(0, 1))
-            if spans.prod() > 3 * len(signed) * extent.prod():
+            if spans.prod() > 1.5 * max(len(signed), len(segments)) * extent.prod():
                 return None
         try:
             result = _contour_metrics(
-                shapely, segments, multiplicity, total, moment - center * total
+                shapely, segments, multiplicity, total, moment - center * total, grid, omitted
             )
         except shapely.errors.GEOSException:
             continue
@@ -250,9 +260,17 @@ def _winding(points: FloatArray, segments: FloatArray, counts: FloatArray) -> Fl
 
 
 def _contour_metrics(
-    shapely: Any, segments: FloatArray, counts: FloatArray, total: float, moment: FloatArray
+    shapely: Any,
+    segments: FloatArray,
+    counts: FloatArray,
+    total: float,
+    moment: FloatArray,
+    grid: float | None,
+    omitted: float,
 ) -> tuple[float, FloatArray] | None:
-    lines = shapely.node(shapely.multilinestrings(segments))
+    # GEOSNode can keep splitting nearly coincident edges for minutes on
+    # an edge-on tube. Use OverlayNG, including for snap-rounded intersections.
+    lines = shapely.union_all(shapely.linestrings(segments), grid_size=grid)
     cells = shapely.get_parts(shapely.polygonize(shapely.get_parts(lines)))
     if not len(cells):
         return None
@@ -263,8 +281,9 @@ def _contour_metrics(
     with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
         points = shapely.point_on_surface(cells)
         clearance = shapely.distance(points, shapely.boundary(cells))
-    safe = shapely.contains(cells, points) & (clearance > 8 * np.finfo(float).eps * scale)
-    dropped = areas[~safe].sum()
+    margin = max(grid or 0.0, 8 * np.finfo(float).eps * scale)
+    safe = shapely.contains(cells, points) & (clearance > margin)
+    dropped = omitted + areas[~safe].sum()
     cells, areas = cells[safe], areas[safe]
     if not len(cells) or not shapely.is_valid(cells).all():
         return None

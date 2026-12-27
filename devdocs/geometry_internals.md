@@ -124,7 +124,12 @@ segments carry integer multiplicities, including when separate layers overlap. T
 works for open meshes and flipped faces because the winding of each projected triangle
 is one inside it and zero outside. Their sum counts the layers at any off-edge point.
 
-`shapely.node` splits the segments at intersections and `polygonize` builds cells.
+Use `shapely.union_all` on the lines to split them at intersections with OverlayNG,
+then `polygonize` to build cells. Avoid `shapely.node` here. GEOS's iterative noder
+can spend minutes and gigabytes repeatedly splitting almost coincident edges, such
+as the end rings of a tilted tube seen edge-on. A check after noding cannot stop it.
+OverlayNG can still return incorrect linework, so check both attempts below.
+
 Sample one interior point per cell and count signed ray crossings. Sum the areas and
 first moments of cells with positive winding once each. For large arrangements, sort
 the rays by height and consider only rays in each segment's half-open height interval.
@@ -134,17 +139,23 @@ Switch to vertical rays if that reduces a large candidate count. Process at most
 Above 128 segments, combine coincident projections before noding. A grid of long
 crossing bars can produce quadratically many cells. Estimate that cost by multiplying
 the total absolute spans along each axis, each divided by the corresponding view
-extent. Above three times the triangle count, go directly to the checked triangle
-union. This empirical cutoff avoids building large arrangements on regular grids.
+extent. Above 1.5 times the larger of the triangle and segment counts, go directly
+to the checked triangle union. This empirical cutoff avoids building large
+arrangements on regular grids and nearly edge-on perforated sheets.
 Clustering or parallel edges can make the estimate inaccurate.
 
 ### Contour checks
 
+- An edge-on face can project to a sliver with a noisy winding sign. To avoid
+  generating thousands of spurious intersections, omit triangles with area at most
+  twice machine epsilon times the summed unsigned triangle area from the contour
+  only. Keep all triangles in the reference integrals and available for fallback.
 - A representative must lie strictly inside its cell and farther from the boundary
-  than eight machine epsilons times the largest absolute contour coordinate. Points in
-  one-ulp strips can round onto an edge and give compensating winding errors. Omit
-  uncertain cells only if their combined area is at most `1e-12` of the resulting
-  silhouette area. The remaining cells must be valid and their windings nonnegative.
+  than eight machine epsilons times the largest absolute contour coordinate, or one
+  grid cell on retry, whichever is larger. Points in one-ulp strips can round onto
+  an edge and give compensating winding errors. The combined area of omitted
+  triangles and uncertain cells must be at most `1e-12` of the resulting silhouette
+  area. The remaining cells must be valid and their windings nonnegative.
 - Weight each cell by its winding. Its contribution now includes every layer, so the
   summed area and first moments must agree with those of the original projected
   triangles. The area allowance is `1e-11` times their total unsigned area. For moments
@@ -152,8 +163,10 @@ Clustering or parallel edges can make the estimate inaccurate.
   by cancellation. This leaves room for rounded intersections, summation and the
   retry grid while remaining two orders below the `1e-9` comparison target.
 
-On failure or a GEOS exception, centre the contour and round endpoints to a grid of
-`2**-44` times its largest half-extent. Repeat the checks against the original triangle
+On failure or a GEOS exception, centre the contour and retry the line union with
+`grid_size` set to `2**-44` times its largest half-extent. This snaps intersections
+as well as endpoints. Cast rays against the original centred edges because rounding
+them can reverse a thin triangle. Repeat the checks against the original triangle
 integrals. These checks cannot prove correctness. Errors can cancel, and heavily
 overlapping layers can make the total triangle area much larger than the silhouette.
 If neither attempt passes, use the checked triangle union.
@@ -370,19 +383,22 @@ satellite and sphere. Other rows are single runs. These timings are machine-spec
 
 | Model | Triangles | Single, union | Single, contour | Sweep, union | Sweep, contour |
 |---|---:|---:|---:|---:|---:|
-| Unit cube STL | 12 | 0.157 | 0.146 | 2.80 | 2.41 |
-| Satellite STEP | 358 | 1.11 | 0.394 | 7.80 | 3.49 |
-| Sphere STEP, precise | 29,086 | 134 | 8.03 | 285 | 14.1 |
-| Torus STEP, precise | 46,872 | 270 | 16.5 | 490 | 30.9 |
-| 16-part STEP assembly | 27,141 | 172 | 12.1 | 331 | 34.0 |
-| 64-part STEP assembly, precise | 810,825 | 14,945 | 313 | 25,886 | 555 |
-| Open plate, 1,600 square holes | 9,922 | 136 | 26.0 | 249 | 95.6 |
-| 50 × 100 separate unit cubes | 60,000 | 531 | 91.5 | 1,063 | 365 |
+| Unit cube STL | 12 | 0.157 | 0.150 | 2.80 | 2.48 |
+| Satellite STEP | 358 | 1.11 | 0.429 | 7.80 | 3.74 |
+| Sphere STEP, precise | 29,086 | 134 | 8.17 | 285 | 14.6 |
+| Torus STEP, precise | 46,872 | 270 | 17.3 | 490 | 31.4 |
+| 16-part STEP assembly | 27,141 | 172 | 12.7 | 331 | 35.0 |
+| 64-part STEP assembly, precise | 810,825 | 14,945 | 345 | 25,886 | 623 |
+| Open plate, 1,600 square holes | 9,922 | 136 | 29.3 | 249 | 101 |
+| 50 × 100 separate unit cubes | 60,000 | 531 | 105 | 1,063 | 405 |
 
 The plate uses an 81 × 81 grid of unit squares in YZ, omitting squares with two odd
 indices. The boxes have centre spacing 3 in Y and Z. For the 64-part assembly,
-process peak RSS including STEP loading was 1,929 MiB with union and 1,304 MiB with
-contours after one direction, then 6,887 MiB and 2,022 MiB after the sweep.
+process peak RSS including STEP loading was 1,929 MiB with union and 1,280 MiB with
+contours after one direction, then 6,887 MiB and 2,032 MiB after the sweep.
+For many separate contours, line overlay can use more memory. Peak RSS during the
+eight-worker sweep rose from 489 to 632 MiB on the boxes and from 158 to 198 MiB
+on the perforated plate.
 
 ### Benchmark scripts
 

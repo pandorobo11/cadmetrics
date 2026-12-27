@@ -86,8 +86,23 @@ def test_crossing_bars_avoid_building_a_quadratic_arrangement(monkeypatch) -> No
         bars.append(trimesh.creation.box((1, 24, 0.5)).apply_translation((0, 0, offset)))
         bars.append(trimesh.creation.box((1, 0.5, 24)).apply_translation((2, offset, 0)))
     model = _model(trimesh.util.concatenate(bars))
-    monkeypatch.setattr(shapely, "node", Mock(side_effect=AssertionError))
+    monkeypatch.setattr(projection, "_contour_metrics", Mock(side_effect=AssertionError))
     assert projected_metrics(model).area == pytest.approx(24**2 * 0.75)
+
+
+def test_edge_on_rotated_tube_avoids_iterated_noding(monkeypatch) -> None:
+    # This view of the end rings can spend minutes inside GEOSNode.
+    rng = np.random.default_rng(7)
+    tube = trimesh.creation.annulus(0.8, 1, 2, sections=200)
+    rotation = trimesh.transformations.random_rotation_matrix(rng.random(3))
+    tube.apply_transform(rotation)
+    # Preserve the failing direction independently of trimesh's face ordering.
+    direction = np.array([0.20783351217055215, -0.1558182744227482, -0.9979586569658903])
+    width_axis = np.cross(rotation[:3, 2], direction)
+    width = np.ptp(tube.vertices @ (width_axis / np.linalg.norm(width_axis)))
+    monkeypatch.setattr(shapely, "node", Mock(side_effect=AssertionError))
+    result = projected_metrics(_model(tube), direction=direction)
+    assert result.area == pytest.approx(2 * width, rel=1e-12)
 
 
 def test_empty_or_fully_collapsed_mesh_has_no_centroid() -> None:
@@ -120,7 +135,14 @@ def test_wrong_winding_retries_and_checks_the_triangle_fallback(monkeypatch) -> 
     model = _model(trimesh.creation.box())
     wrong = Mock(return_value=np.array([1.0]))  # Both sides project onto the same square.
     monkeypatch.setattr(projection, "_winding", wrong)
-    monkeypatch.setattr(shapely, "union_all", lambda *a, **kw: shapely.box(-1, -1, 1, 1))
+    union = shapely.union_all
+
+    def wrong_outline(geometries, **kwargs):
+        if geometries[0].geom_type == "Polygon":
+            return shapely.box(-1, -1, 1, 1)
+        return union(geometries, **kwargs)
+
+    monkeypatch.setattr(shapely, "union_all", wrong_outline)
     with pytest.raises(projection.ProjectionUnionError, match="coverage check"):
         projected_metrics(model)
     assert wrong.call_count == 2
