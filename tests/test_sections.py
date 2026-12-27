@@ -151,6 +151,19 @@ def _boxes(tmp_path: Path, *specs: tuple[tuple[float, ...], tuple[float, ...], b
     return _write_mesh(path, trimesh.util.concatenate(meshes))
 
 
+def test_flipped_triangle_warns_when_section_overlap_is_omitted(tmp_path: Path) -> None:
+    first = trimesh.creation.box()
+    second = first.copy()
+    second.apply_translation((0, 0.25, 0.25))
+    first.faces[3] = first.faces[3, ::-1]
+    path = _write_mesh(tmp_path / "flipped.stl", trimesh.util.concatenate([first, second]))
+    result = sections(path, section_count=11)
+
+    # Even-odd filling excludes the overlap instead of counting it once.
+    assert result.series[0].area[5] == pytest.approx(0.875)
+    assert any("overlap may be left out" in warning for warning in result.warnings)
+
+
 def test_inside_out_parts_count_like_the_others(tmp_path: Path) -> None:
     cube = (1.0, 1.0, 1.0)
     normal = _boxes(tmp_path, (cube, (0.5, -1.0, 0.0), False))

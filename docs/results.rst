@@ -83,7 +83,7 @@ Model size and shape
    * - column
      - meaning
    * - ``volume``
-     - Volume. Empty when the shape is not closed.
+     - Volume. Empty when the shape is not closed. For several STL files, the volumes are added only if every file has a volume, even when the parts form a closed shape together.
    * - ``surface_area``
      - Area of all faces, including the walls of closed cavities inside the model. In subtract mode, surfaces created by the cut are not included.
    * - ``newly_exposed_surface_area``
@@ -91,7 +91,7 @@ Model size and shape
    * - ``base_area``
      - Area of the flat faces at the rear end (largest X). ``0`` with a warning when there is no such face.
    * - ``is_watertight``
-     - ``True`` when the shape is closed (has no holes or gaps), so its volume can be calculated.
+     - ``True`` when the shape is closed (has no holes or gaps). For several STL files, this is true if each part is closed or the parts form a closed shape together.
    * - ``x_min``, ``x_max``
      - Smallest and largest X coordinate of the model.
    * - ``y_min``, ``y_max``

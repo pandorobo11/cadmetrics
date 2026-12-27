@@ -44,8 +44,8 @@ msgstr "すべての断面積は、流れの方向から見た切り口の面積
 msgid "The first plane touches the front of the model and has zero area. The last plane gives the section just in front of the rear end, so a flat base shows up as its full area."
 msgstr "最初の切断面はモデルの前端に接しており、面積はゼロです。最後の切断面は後端のすぐ手前の断面になるため、平らなベース面がある場合はその全面積が現れます。"
 
-msgid "Parts that overlap, such as a wing passing through a fuselage, are counted once."
-msgstr "胴体を貫通する主翼のように部品同士が重なっている部分も、1 回だけ数えられます。"
+msgid "On a closed mesh with consistent face directions, overlapping parts such as a wing passing through a fuselage count once. If the mesh has gaps or some faces point the wrong way, cadmetrics may treat an overlap as a hole and leave it out of the section area."
+msgstr "面の向きがそろった閉じたメッシュでは、胴体を貫通する主翼のように部品同士が重なる部分も 1 回だけ数えます。メッシュに隙間がある場合や一部の面の向きが逆の場合は、重なりを穴とみなして断面積から除いてしまうことがあります。"
 
 msgid "Run it"
 msgstr "実行方法"

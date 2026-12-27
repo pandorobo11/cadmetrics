@@ -43,7 +43,9 @@ the axis does.
 The first plane touches the front of the model and has zero area. The last plane gives the
 section just in front of the rear end, so a flat base shows up as its full area.
 
-Parts that overlap, such as a wing passing through a fuselage, are counted once.
+On a closed mesh with consistent face directions, overlapping parts such as a wing passing
+through a fuselage count once. If the mesh has gaps or some faces point the wrong way,
+cadmetrics may treat an overlap as a hole and leave it out of the section area.
 
 Run it
 ------

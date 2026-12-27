@@ -163,6 +163,9 @@ area is ``0`` with a warning.
 Only the rearmost faces count. If the rear end is stepped, flat rear-facing faces farther forward are
 not included, so add their area yourself if your base-drag estimate needs it.
 
+For a thin plate, the base area counts only the rear side when the model is closed and the
+faces point consistently. On an open mesh or one with flipped triangles, both sides may count.
+
 ``Base tolerance`` (``--base-tolerance``) decides how close to the rear end a face must be to count.
 The default rarely needs changing. Increase it a little for slightly uneven meshes exported from
 other tools; decrease it if nearby faces that are not really at the rear end are being counted.

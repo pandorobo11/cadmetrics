@@ -50,12 +50,28 @@ def test_stl_assembly_projects_combined_silhouette_once() -> None:
     row = project([path, path])
 
     assert row.projected_area == pytest.approx(1.0)
-    assert row.volume is None
+    assert row.volume == pytest.approx(2.0)
     assert row.surface_area == pytest.approx(12.0)
     assert row.base_area == pytest.approx(2.0)
     assert row.method == "stl-mesh-assembly-projection"
-    assert row.is_watertight is False
+    assert row.is_watertight is True
     assert "without boolean union" in "; ".join(row.warnings)
+
+
+@pytest.mark.parametrize("gap", [0.0, 4.0e-9])
+def test_stl_assembly_keeps_closed_parts_in_both_output_units(tmp_path: Path, gap: float) -> None:
+    paths = [tmp_path / "left.stl", tmp_path / "right.stl"]
+    left, right = _box_mesh(), _box_mesh()
+    right.apply_translation((1 + gap, 0, 0))
+    left.export(paths[0])
+    # Binary STL would round away the gap.
+    paths[1].write_text(right.export(file_type="stl_ascii"))
+    for unit, scale in (("m", 1), ("mm", 1000)):
+        model = inspect_model(paths, output_unit=unit)
+        assert model.is_watertight is True
+        assert model.volume == pytest.approx(2 * scale**3)
+        assert model.surface_area == pytest.approx(12 * scale**2)
+        assert "not watertight" not in " ".join(model.warnings)
 
 
 @pytest.mark.parametrize("radius_mm", [0.001, 0.0001])
@@ -396,6 +412,36 @@ def test_public_api_validates_attitude_before_loading(
 def test_mixed_step_and_stl_assembly_is_rejected_before_loading() -> None:
     with pytest.raises(ValueError, match="mixed STEP and STL"):
         measure([Path("not-loaded.step"), Path("not-loaded.stl")])
+
+
+@pytest.mark.parametrize("kind", ["outward", "inward", "mixed", "open", "flipped"])
+def test_thin_plate_base_and_highlight_preserve_unoriented_faces(tmp_path: Path, kind: str) -> None:
+    from cadmetrics.gui.viewer_geometry import base_face_mask
+
+    plate = trimesh.creation.box((1000, 0.001, 1000))
+    if kind == "inward":
+        plate.invert()
+    elif kind == "mixed":
+        other = plate.copy()
+        other.invert()
+        other.apply_translation((1100, 0, 0))
+        plate = trimesh.util.concatenate((plate, other))
+    elif kind == "open":
+        plate.update_faces(np.abs(plate.face_normals[:, 1]) > 0.5)
+    elif kind == "flipped":
+        plate.faces[0] = plate.faces[0, ::-1]
+    path = tmp_path / "plate.stl"
+    plate.export(path)
+    model = inspect_model(path, input_unit="mm", axis_map="-y,x,z")
+    mask = base_face_mask(model.vertices, model.faces, 1e-6)
+    if kind in ("open", "flipped"):
+        assert model.base_area == pytest.approx(model.surface_area)
+        assert mask.all()
+    else:
+        count = 2 if kind == "mixed" else 1
+        assert model.base_area == pytest.approx(count, rel=1e-12)
+        assert mask.sum() == 2 * count
+        assert np.all(model.vertices[model.faces[mask], 0] == model.x_max)
 
 
 def test_base_area_default_tolerance_allows_small_xmax_face_variation() -> None:

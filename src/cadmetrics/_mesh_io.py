@@ -9,6 +9,8 @@ from typing import Any
 import numpy as np
 
 from cadmetrics.coordinates import parse_axis_map
+from cadmetrics.projection import _is_closed_oriented_surface
+from cadmetrics.sections import _vertex_components
 from cadmetrics.types import ModelData
 from cadmetrics.units import area_scale, length_scale, normalize_unit, volume_scale
 
@@ -118,37 +120,46 @@ def _load_stl_assembly(
     base_axis_map: str,
     base_tolerance: float,
 ) -> ModelData:
+    # Keep the weld tolerance in the file's coordinates, even for parts
+    # that form a closed mesh only after concatenation.
+    native_unit = "m" if input_unit == "auto" else input_unit
+    scale = length_scale(native_unit, output_unit)
     models = [
         _load_stl(
             path,
-            input_unit=input_unit,
-            output_unit=output_unit,
+            input_unit=native_unit,
+            output_unit=native_unit,
             base_axis_map=base_axis_map,
             base_tolerance=base_tolerance,
         )
         for path in paths
     ]
     vertices, faces = _combine_meshes([(model.vertices, model.faces) for model in models])
-    metrics = _mesh_metrics(vertices, faces)
-    valid_component_volumes = [model.volume for model in models]
+    # Welding across already closed parts can turn a shared edge into a
+    # non-manifold edge. Do not let that invalidate their individual volumes.
+    watertight = (
+        all(model.is_watertight for model in models) or _mesh_metrics(vertices, faces).is_watertight
+    )
+    volumes = [model.volume for model in models if model.volume is not None]
     volume = (
-        math.fsum(value for value in valid_component_volumes if value is not None)
-        if metrics.is_watertight and all(value is not None for value in valid_component_volumes)
+        math.fsum(volumes) * volume_scale(native_unit, output_unit)
+        if len(volumes) == len(models)
         else None
     )
+    surface_area = math.fsum(
+        model.surface_area for model in models if model.surface_area is not None
+    ) * area_scale(native_unit, output_unit)
     base_area, base_found = _mesh_xmax_base_area(
         vertices,
         faces,
         base_axis_map=base_axis_map,
-        scale=1.0,
+        scale=scale,
         native_diagonal=_mesh_bounding_box_diagonal(vertices),
         relative_tolerance=base_tolerance,
     )
     warnings = [
         "STL assembly meshes were concatenated without boolean union; overlapping volume and surface area may double-count."
     ]
-    if metrics.volume_warning is not None and not metrics.is_watertight:
-        warnings.append(metrics.volume_warning)
     if not base_found:
         warnings.append("Could not find an Xmax base face; base_area set to 0.")
     for model in models:
@@ -157,14 +168,14 @@ def _load_stl_assembly(
     return ModelData(
         path=_assembly_path(paths),
         source_format="stl",
-        vertices=vertices,
+        vertices=vertices * scale,
         faces=faces,
         input_unit=models[0].input_unit,
         output_unit=normalize_unit(output_unit),
         volume=volume,
-        surface_area=metrics.surface_area,
+        surface_area=surface_area,
         base_area=base_area,
-        is_watertight=metrics.is_watertight,
+        is_watertight=watertight,
         mesh_deflection=None,
         angular_deflection=None,
         base_tolerance=base_tolerance,
@@ -197,6 +208,13 @@ def _mesh_metrics(vertices: np.ndarray, faces: np.ndarray) -> _MeshMetrics:
 
 def _trimesh_metrics(mesh: Any) -> _MeshMetrics:
     surface_area = float(mesh.area)
+    # Welding can collapse an edge at a STEP pole. Drop these zero-area
+    # triangles for topology checks without changing the model's face indices.
+    a, b, c = np.asarray(mesh.faces).T
+    distinct = (a != b) & (b != c) & (c != a)
+    if not distinct.all():
+        mesh = mesh.copy()
+        mesh.update_faces(distinct)
     is_watertight = bool(mesh.is_watertight)
     if not is_watertight:
         return _MeshMetrics(None, surface_area, False, _NOT_WATERTIGHT_WARNING)
@@ -396,39 +414,63 @@ def _mesh_xmax_base_area(
     relative_tolerance: float,
     excluded_face_indices: Sequence[int] = (),
 ) -> tuple[float, bool]:
-    if vertices.size == 0 or faces.size == 0:
-        return 0.0, False
-
-    source_axis, sign = _base_source_axis(base_axis_map)
-    coordinates = vertices[:, source_axis]
-    target = float(np.max(coordinates) if sign > 0.0 else np.min(coordinates))
     tolerance = _native_xmax_tolerance(
         native_diagonal=native_diagonal,
         scale=scale,
         relative_tolerance=relative_tolerance,
     )
-    face_coordinates = coordinates[faces]
-    on_base = np.all(np.abs(face_coordinates - target) <= tolerance, axis=1)
-    for face_index in excluded_face_indices:
-        if 0 <= face_index < on_base.shape[0]:
-            on_base[face_index] = False
-    if not bool(np.any(on_base)):
-        return 0.0, False
-
-    triangles = vertices[faces[on_base]]
-    native_area = float(
-        np.sum(
-            0.5
-            * np.linalg.norm(
-                np.cross(
-                    triangles[:, 1] - triangles[:, 0],
-                    triangles[:, 2] - triangles[:, 0],
-                ),
-                axis=1,
-            )
-        )
+    mask = _mesh_xmax_face_mask(
+        vertices,
+        faces,
+        tolerance,
+        base_axis_map=base_axis_map,
+        excluded_face_indices=excluded_face_indices,
     )
+    native_area = _triangle_mesh_surface_area(vertices, faces[mask])
     return native_area * scale * scale, native_area > 0.0
+
+
+def _mesh_xmax_face_mask(
+    vertices: np.ndarray,
+    faces: np.ndarray,
+    tolerance: float,
+    *,
+    base_axis_map: str = "x,y,z",
+    excluded_face_indices: Sequence[int] = (),
+) -> np.ndarray:
+    if vertices.size == 0 or faces.size == 0:
+        return np.zeros(faces.shape[0], dtype=bool)
+
+    axis, sign = _base_source_axis(base_axis_map)
+    coordinates = sign * vertices[:, axis]
+    distance = np.max(coordinates) - np.min(coordinates[faces], axis=1)
+    mask = distance <= tolerance
+    for index in excluded_face_indices:
+        if 0 <= index < mask.size:
+            mask[index] = False
+
+    # A thin solid can put both caps and its side walls inside the band.
+    # Use the cap closest to Xmax to determine the winding of each part.
+    # Separate parts can be inside out independently of one another.
+    triangles = vertices[faces[mask]]
+    normals = np.cross(triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0])
+    axial = normals[:, axis]
+    if np.any(axial > 0) and np.any(axial < 0) and _is_closed_oriented_surface(vertices, faces):
+        points, welded = np.unique(vertices, axis=0, return_inverse=True)
+        corners = welded.reshape(-1)[faces]
+        labels = _vertex_components(len(points), corners)[corners[mask, 0]]
+        gaps = distance[mask]
+
+        def closest(side: np.ndarray) -> np.ndarray:
+            nearest = np.full(len(points), np.inf)
+            np.minimum.at(nearest, labels[side], gaps[side])
+            return nearest[labels]
+
+        positive = closest(axial > 0)
+        negative = closest(axial < 0)
+        # Keep all steps of the chosen sign. An exact tie is ambiguous.
+        mask[mask] = (positive == negative) | np.where(positive < negative, axial > 0, axial < 0)
+    return mask
 
 
 def _mesh_bounding_box_diagonal(vertices: np.ndarray) -> float:

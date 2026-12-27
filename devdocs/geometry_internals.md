@@ -32,6 +32,18 @@ unit instead of the declared one.
 Multi-file STEP input loads every file's solids into one compound before the same union step. With
 `--unit auto`, all detected units must match; otherwise loading fails.
 
+## Mesh volume and surface area
+
+The metric mesh is welded in input coordinates (kernel millimetres for STEP). Welding can
+collapse an edge at a sphere pole. Triangles with repeated vertex indices contribute zero
+area and are omitted from the topology and volume checks. The model mesh keeps its original
+indices for display, projection and sectioning.
+
+STL assemblies sum the individual files' surface areas and, when all volumes are available,
+their volumes. Closed parts remain closed even if welding across files would create
+non-manifold edges. For open parts the combined mesh is still checked for watertightness in
+input units. Even if it closes, missing component volumes leave the assembly volume unset.
+
 ## Base area
 
 `base_area` is the sum of exterior face areas whose coordinates lie on `Xmax` after applying the
@@ -40,6 +52,13 @@ of `Xmax` in the output length unit. Curved bodies that only touch `Xmax` at a p
 report `0` with a warning. STL input approximates the same definition by summing triangle faces on
 the `Xmax` plane. If the exact B-Rep base-area calculation fails, a tessellated mesh fallback is
 used with a warning.
+
+When the tolerance band includes both sides of a thin solid, count the rear-facing faces
+and omit the opposite faces and side walls. For valid STEP solids, OpenCascade supplies the
+oriented face normal at the centre of the face's parameter bounds. On a closed, consistently
+wound mesh, the side closest to Xmax determines the normal sign for each connected part,
+so a fully reversed part works too. The viewer uses the same triangle mask. Open or
+inconsistently wound meshes and exact ties keep the position-only test.
 
 In STEP `subtract` mode, surfaces newly exposed by subtraction are excluded from `base_area`. The
 Xmax position still comes from the final subtracted shape; if all faces at that position are newly
@@ -182,6 +201,8 @@ Per plane, the segments are noded with `shapely.union_all` and split into faces 
   a STEP model whose union failed need;
 - otherwise: the even-odd crossing count against the closed linework, with GEOS's dangles and cut
   edges removed. Sections with loose ends are flagged `open_section` and counted in a warning.
+  If parity excludes any polygonized region, it may be an overlap or a cavity. The result
+  warns about omitted overlaps once, including in the open-section warning when applicable.
 
 If GEOS cannot node a section even with a snap-rounding retry, the area falls back to the signed
 shoelace sum of the segments and a warning says overlaps were not removed.

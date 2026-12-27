@@ -173,6 +173,9 @@ See :doc:`Cross Sections and the Area Rule <sections>` for background on these w
    * - ``… section(s) cross holes in the mesh; their areas include only closed outlines and may be too small.``
      - One or more cutting planes hit a hole in the mesh (``open_section`` is ``True`` on those rows).
      - Repair holes in the mesh in your CAD or mesh tool and re-export.
+   * - ``The mesh is open or some faces point the wrong way. Areas where parts overlap may be left out of the sections.``
+     - cadmetrics cannot tell whether a region is a hole or an overlap. The second sentence can also appear with the warning about holes in the mesh.
+     - Close any gaps and make the faces of each part point outward in your CAD or mesh tool.
    * - ``Closed shells in the mesh face opposite ways and cross or touch each other, so they cannot be told apart from cavities; sections are filled by even-odd parity and areas where parts overlap are left out.``
      - An inside-out part crosses another part, so overlapping areas are not counted.
      - Make all mesh faces point outward in your CAD or mesh tool.
