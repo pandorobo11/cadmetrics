@@ -10,10 +10,14 @@ from cadmetrics.gui.table_copy import tsv
 from cadmetrics.result_schema import GUI_RESULT_FIELD_SPECS, RESULT_FIELD_SPECS, CsvValue
 from cadmetrics.types import MeasurementRow
 
-PRIMARY_DISPLAY_FIELDS = [
-    spec.key for spec in GUI_RESULT_FIELD_SPECS if spec.gui_priority is not None
-]
 DISPLAY_FIELDS = [spec.key for spec in GUI_RESULT_FIELD_SPECS]
+# Columns shown on screen. The others, and the file, are the same in every row of a sweep or
+# are only needed for tracing a result; they stay in copied rows and CSV.
+VISIBLE_FIELDS = [
+    spec.key
+    for spec in GUI_RESULT_FIELD_SPECS
+    if spec.gui_priority is not None and spec.key != "file"
+]
 RESULT_HEADER_LABELS = {spec.key: spec.gui_label for spec in RESULT_FIELD_SPECS}
 
 # Power of ``output_unit`` carried by each field, used to add units to column headers.

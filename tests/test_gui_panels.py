@@ -10,6 +10,7 @@ pytest.importorskip("PySide6")
 from PySide6 import QtCore, QtWidgets
 
 import cadmetrics.gui.pyside_app as pyside_app
+from cadmetrics.csv_io import CSV_FIELDS
 from cadmetrics.gui.control_panel import ControlPanel
 from cadmetrics.gui.results_panel import ResultsPanel
 from cadmetrics.gui.results_panel import DISPLAY_FIELDS
@@ -264,7 +265,28 @@ def test_result_selection_selects_whole_rows_and_updates_the_preview(qtbot):
     assert len(panel.table.selectionModel().selectedIndexes()) == expected
 
 
-def test_results_hide_the_file_column(qtbot) -> None:
+def test_results_show_only_the_main_columns(qtbot) -> None:
     panel = ResultsPanel()
     qtbot.addWidget(panel)
-    assert panel.table.isColumnHidden(DISPLAY_FIELDS.index("file")) is True
+    header = panel.table.horizontalHeader()
+    order = sorted(range(header.count()), key=header.visualIndex)
+    assert [DISPLAY_FIELDS[c] for c in order if not header.isSectionHidden(c)] == [
+        "alpha_deg",
+        "beta_deg",
+        "projected_area",
+        "roll_deg",
+        "pitch_deg",
+        "centroid_u",
+        "centroid_v",
+        "centroid_x",
+        "centroid_y",
+        "centroid_z",
+        "volume",
+        "surface_area",
+        "base_area",
+        "direction_x",
+        "direction_y",
+        "direction_z",
+    ]
+    # Hidden columns stay in the model, so copied rows still include them.
+    assert set(DISPLAY_FIELDS) == set(CSV_FIELDS)

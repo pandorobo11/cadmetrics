@@ -28,6 +28,7 @@ class ResultFieldSpec:
     key: str
     description: str
     gui_label: str
+    # Position in the GUI tables. Fields without one are hidden on screen but still copied.
     gui_priority: int | None = None
     serializer: CsvSerializer = field(default=_scalar, repr=False, compare=False)
 
@@ -120,16 +121,19 @@ RESULT_FIELD_SPECS = (
         "direction_x",
         "normalized projection-direction X component",
         label="Direction X",
+        priority=14,
     ),
     _spec(
         "direction_y",
         "normalized projection-direction Y component",
         label="Direction Y",
+        priority=15,
     ),
     _spec(
         "direction_z",
         "normalized projection-direction Z component",
         label="Direction Z",
+        priority=16,
     ),
     _spec("x_min", "minimum model X coordinate in `output_unit`", label="X min"),
     _spec("x_max", "maximum model X coordinate in `output_unit`", label="X max"),
@@ -299,7 +303,7 @@ SECTION_FIELD_SPECS = (
         "area_slope",
         "dArea/dX by finite differences, in `output_unit`",
         label="dArea/dX",
-        priority=3,
+        priority=4,
     ),
     _spec(
         "fitted_area_slope",
@@ -311,7 +315,7 @@ SECTION_FIELD_SPECS = (
         "sears_haack_area",
         "area of the Sears-Haack body with the same length and volume, in `output_unit^2`",
         label="Sears-Haack area",
-        priority=4,
+        priority=3,
     ),
     _spec(
         "sears_haack_area_slope",
@@ -323,11 +327,13 @@ SECTION_FIELD_SPECS = (
         "wave_drag_area",
         "linear-theory wave drag D/q of this roll angle's equivalent body, in `output_unit^2`",
         label="Wave drag D/q",
+        priority=7,
     ),
     _spec(
         "sears_haack_drag_area",
         "D/q of the matching Sears-Haack body, in `output_unit^2`",
         label="Sears-Haack D/q",
+        priority=8,
     ),
     _spec(
         "mean_wave_drag_area",
@@ -338,6 +344,7 @@ SECTION_FIELD_SPECS = (
         "open_section",
         "true when the plane crosses a hole in the mesh, so the area may be too small",
         label="Open",
+        priority=9,
     ),
     RESULT_FIELD_BY_KEY["mesh_deflection"],
     RESULT_FIELD_BY_KEY["angular_deflection"],

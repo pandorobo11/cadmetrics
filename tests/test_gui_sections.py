@@ -14,6 +14,7 @@ from PySide6 import QtCore, QtWidgets  # noqa: E402
 
 import cadmetrics.gui.pyside_app as pyside_app  # noqa: E402
 from cadmetrics.api import inspect_model  # noqa: E402
+from cadmetrics.csv_io import SECTION_CSV_FIELDS  # noqa: E402
 from cadmetrics.gui.control_panel import ControlPanel  # noqa: E402
 from cadmetrics.gui.gui_types import OperationState  # noqa: E402
 from cadmetrics.gui.jobs import CalculationRequest  # noqa: E402
@@ -167,6 +168,27 @@ def test_sections_panel_shows_summary_chart_and_saves_csv(qtbot, tmp_path) -> No
     assert len(rows) == 11
     with pytest.raises(ValueError, match="overwrite"):
         panel.save_csv(CUBE)
+
+
+def test_sections_table_shows_only_the_main_columns(qtbot) -> None:
+    panel = SectionsPanel()
+    qtbot.addWidget(panel)
+    shown = [
+        key for c, key in enumerate(SECTION_DISPLAY_FIELDS) if not panel.table.isColumnHidden(c)
+    ]
+    assert shown == [
+        "theta_deg",
+        "x",
+        "area",
+        "sears_haack_area",
+        "area_slope",
+        "fitted_area_slope",
+        "sears_haack_area_slope",
+        "wave_drag_area",
+        "sears_haack_drag_area",
+        "open_section",
+    ]
+    assert set(SECTION_DISPLAY_FIELDS) == set(SECTION_CSV_FIELDS)
 
 
 def test_sections_table_copies_a_value_the_row_and_all_rows(qtbot) -> None:

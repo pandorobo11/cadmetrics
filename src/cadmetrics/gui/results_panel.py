@@ -9,10 +9,10 @@ from cadmetrics.gui.export import write_rows_csv
 from cadmetrics.gui.gui_formatters import default_export_path
 from cadmetrics.gui.results_chart import AXES, IMAGE_SUFFIXES, ResultsChart
 from cadmetrics.gui.results_model import DISPLAY_FIELDS
-from cadmetrics.gui.results_model import PRIMARY_DISPLAY_FIELDS as PRIMARY_DISPLAY_FIELDS
 from cadmetrics.gui.results_model import RESULT_HEADER_LABELS as RESULT_HEADER_LABELS
 from cadmetrics.gui.results_model import (
     SORT_ROLE,
+    VISIBLE_FIELDS,
     ResultsSortProxyModel,
     ResultsTableModel,
     rows_to_tsv,
@@ -164,9 +164,7 @@ class ResultsPanel(QtWidgets.QWidget):
                 column_index,
                 FILE_COLUMN_WIDTH if key == "file" else DEFAULT_COLUMN_WIDTH,
             )
-        # Every row of a sweep comes from the same model, which the control panel already
-        # names; the file stays in copied rows and CSV.
-        self.table.setColumnHidden(DISPLAY_FIELDS.index("file"), True)
+            self.table.setColumnHidden(column_index, key not in VISIBLE_FIELDS)
         # Start in calculation order; clicking a header sorts through the proxy model.
         header.setSortIndicator(-1, QtCore.Qt.SortOrder.AscendingOrder)
         self.table.setSortingEnabled(True)
