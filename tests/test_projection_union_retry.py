@@ -162,6 +162,19 @@ def test_missing_slivers_share_one_area_allowance(monkeypatch: pytest.MonkeyPatc
         _union_polygons(shapely, polygons, direction)
 
 
+def test_overlapping_layers_do_not_inflate_the_contour_sliver_allowance(monkeypatch) -> None:
+    # The 256 coincident layers raise the roundoff threshold. Together the
+    # isolated slivers exceed 1e-12 of the silhouette, so use all triangles.
+    triangles = [[(0, 0), (1, 0), (0, 1)]] * 256
+    triangles.extend([[(x, 0), (x + 1, 0), (x, 1e-13)] for x in range(2, 34, 2)])
+    yz = np.asarray(triangles).reshape(-1, 2)
+    model = _triangle_model(np.column_stack((np.zeros(len(yz)), yz)))
+    fallback = Mock(wraps=_union_polygons)
+    monkeypatch.setattr("cadmetrics.projection._union_polygons", fallback)
+    assert projected_metrics(model).area == pytest.approx(0.5 + 8e-13, rel=1e-14)
+    fallback.assert_called_once()
+
+
 def _projected_polygons(model: ModelData) -> np.ndarray:
     basis_u, basis_v = projection_basis(np.asarray(SLIVER_DIRECTION))
     projected = np.column_stack((model.vertices @ basis_u, model.vertices @ basis_v))
@@ -186,11 +199,19 @@ def test_projected_metrics_reports_unrecoverable_union(
     def always_fail(*args: object, **kwargs: object) -> object:
         raise shapely.errors.GEOSException("AssertionFailedException: synthetic failure")
 
-    monkeypatch.setattr(shapely, "union_all", always_fail)
+    union = Mock(side_effect=always_fail)
+    monkeypatch.setattr(shapely, "union_all", union)
 
     with pytest.raises(ProjectionUnionError) as error:
         projected_metrics(sliver_model, direction=np.asarray(SLIVER_DIRECTION))
 
+    assert [call.args[0][0].geom_type for call in union.call_args_list] == [
+        "LineString",
+        "LineString",
+        "Polygon",
+        "Polygon",
+        "Polygon",
+    ]
     message = str(error.value)
     assert "3 projected triangles" in message
     assert "even with snap-rounding retries" in message
@@ -228,6 +249,7 @@ def test_projected_metrics_reports_outline_collapsed_by_retry(
         assert outline.is_empty
         return outline
 
+    monkeypatch.setattr("cadmetrics.projection._try_contours", lambda *args: None)
     monkeypatch.setattr(shapely, "union_all", fail_first)
     with pytest.raises(ProjectionUnionError, match="2 projected triangles") as error:
         projected_metrics(model, direction=direction)

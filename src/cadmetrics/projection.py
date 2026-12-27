@@ -11,7 +11,7 @@ from cadmetrics.orientation import (
     normalize_vector,
     projection_direction_for_orientation,
 )
-from cadmetrics.types import FloatArray, ModelData
+from cadmetrics.types import FloatArray, IntArray, ModelData
 
 
 @dataclass(frozen=True)
@@ -40,64 +40,270 @@ def projected_metrics(
 ) -> ProjectionMetrics:
     """Calculate orthographic 2D outline area and its projected centroid."""
 
+    if direction is not None:
+        normal = normalize_vector(direction)
+    elif orientation is not None:
+        normal = projection_direction_for_orientation(orientation)
+    else:
+        normal = np.array([1.0, 0.0, 0.0])
+    return _project_prepared(_prepare_projection(model), normal)
+
+
+@dataclass(frozen=True)
+class _ProjectionMesh:
+    vertices: FloatArray
+    faces: IntArray
+    edges: IntArray
+    face_edges: IntArray
+    signs: np.ndarray
+    origin: FloatArray | None
+
+
+def _prepare_projection(model: ModelData) -> _ProjectionMesh:
+    """Build the undirected edge table once, including for open or flipped meshes."""
+    vertices, inverse = np.unique(
+        np.asarray(model.vertices, dtype=float), axis=0, return_inverse=True
+    )
+    faces = inverse.reshape(-1)[np.asarray(model.faces, dtype=np.int64).reshape(-1, 3)]
+    a, b, c = faces.T
+    faces = faces[(a != b) & (b != c) & (c != a)]
+    n = len(vertices)
+    start = faces.ravel()
+    end = faces[:, [1, 2, 0]].ravel()
+    keys = np.minimum(start, end) * n + np.maximum(start, end)
+    unique, index = np.unique(keys, return_inverse=True)
+    edges = np.column_stack((unique // n, unique % n))
+    signs = np.where(start < end, 1, -1).astype(np.int8).reshape(-1, 3)
+
+    # For a small object far from the origin, project local differences so
+    # rounding the dot products doesn't consume the object's precision.
+    origin = None
+    if n:
+        low, high = vertices.min(axis=0), vertices.max(axis=0)
+        if np.max(np.abs(low)) > 1024 * np.max(high - low):
+            origin = (low + high) * 0.5
+            vertices -= origin
+    face_edges = index.reshape(-1, 3)
+    for array in (vertices, faces, edges, face_edges, signs, origin):
+        if array is not None:
+            array.setflags(write=False)
+    return _ProjectionMesh(vertices, faces, edges, face_edges, signs, origin)
+
+
+def _triangle_integrals(triangles: FloatArray) -> tuple[FloatArray, float, FloatArray]:
+    """Signed double areas for winding and unsigned integrals for verification."""
+    a, b, c = triangles.transpose(1, 2, 0)
+    signed = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    areas = np.abs(signed) * 0.5
+    moment = np.einsum("i,ijk->k", areas, triangles) / 3
+    return signed, float(areas.sum()), moment
+
+
+def _project_prepared(mesh: _ProjectionMesh, direction: FloatArray) -> ProjectionMetrics:
+    """Use only direction-local temporaries. Sweep workers share the mesh."""
     try:
         import shapely
     except ImportError as exc:
         raise RuntimeError("Projected area calculation requires the 'shapely' dependency.") from exc
 
-    if model.face_count == 0:
-        return ProjectionMetrics(area=0.0, centroid_u=None, centroid_v=None)
+    if not len(mesh.faces):
+        return ProjectionMetrics(0.0, None, None)
+    u, v = projection_basis(direction)
+    projected = np.column_stack((mesh.vertices @ u, mesh.vertices @ v))
+    signed, total, moment = _triangle_integrals(projected[mesh.faces])
+    if not signed.any():
+        return ProjectionMetrics(0.0, None, None)
 
-    vertices = model.vertices
-    projection_direction = np.array([1.0, 0.0, 0.0], dtype=float)
+    result = _try_contours(shapely, mesh, projected, signed, total, moment)
+    if result is None:
+        # For a closed oriented surface either winding covers the outline.
+        # This reduces the cost of the fallback on dense lattices.
+        faces = mesh.faces
+        if not np.bincount(mesh.face_edges.ravel(), weights=mesh.signs.ravel()).any():
+            positive, negative = signed > 0, signed < 0
+            smaller = positive if positive.sum() <= negative.sum() else negative
+            if smaller.any():
+                faces = faces[smaller]
+        polygons = shapely.polygons(projected[faces])
+        polygons = polygons[shapely.is_valid(polygons) & (shapely.area(polygons) > 0.0)]
+        if not polygons.size:
+            return ProjectionMetrics(0.0, None, None)
+        outline, offset = _union_polygons(shapely, polygons, direction)
+        area = float(outline.area)
+        centroid = np.asarray(outline.centroid.coords[0])
+        if offset is not None:
+            centroid += offset
+    else:
+        area, centroid = result
+    if mesh.origin is not None:
+        centroid += (mesh.origin @ u, mesh.origin @ v)
+    return ProjectionMetrics(area, float(centroid[0]), float(centroid[1]))
 
-    if orientation is not None:
-        projection_direction = projection_direction_for_orientation(orientation)
 
-    if direction is not None:
-        projection_direction = normalize_vector(direction)
+def _try_contours(
+    shapely: Any,
+    mesh: _ProjectionMesh,
+    projected: FloatArray,
+    signed: FloatArray,
+    total: float,
+    moment: FloatArray,
+) -> tuple[float, FloatArray] | None:
+    # Orient every triangle counterclockwise in projection. Interior edges
+    # cancel exactly, while overlapping contours retain their multiplicity.
+    # Nearly edge-on facets can form thousands of spurious contour crossings
+    # (e.g. a tube's end rings seen from the side). Omit roundoff-sized
+    # contributions only from the contour, charging their combined area to
+    # the same budget as cells without a reliable interior point.
+    tiny = np.abs(signed) <= 4 * np.finfo(float).eps * total
+    omitted = float(np.abs(signed[tiny]).sum() * 0.5)
+    weights = mesh.signs * np.sign(signed)[:, None]
+    weights[tiny] = 0
+    counts = np.bincount(mesh.face_edges.ravel(), weights=weights.ravel())
+    active = counts != 0
+    segments = projected[mesh.edges[active]]
+    multiplicity = counts[active]
+    if not len(segments):
+        return None
+    center = np.zeros(2)
+    grid = None
+    for snap in (False, True):
+        if snap:
+            low = segments.min(axis=(0, 1))
+            high = segments.max(axis=(0, 1))
+            center = (low + high) * 0.5
+            grid = (high - low).max() * 0.5 * _UNION_RETRY_RELATIVE_GRIDS[0]
+            # Snap the overlay only. Rounding the winding edges themselves
+            # can reverse the orientation of thin triangles.
+            segments = segments - center
+        if len(segments) > 128:
+            segments, multiplicity = _combine_segments(segments, multiplicity)
+            if not len(segments):
+                return None
+            # A grid of crossing bars creates quadratically many cells.
+            # Estimate crossings from total spans in units of the view box,
+            # and switch before GEOS has to build that arrangement.
+            spans = np.abs(segments[:, 1] - segments[:, 0]).sum(axis=0)
+            extent = np.ptp(segments, axis=(0, 1))
+            if spans.prod() > 1.5 * max(len(signed), len(segments)) * extent.prod():
+                return None
+        try:
+            result = _contour_metrics(
+                shapely, segments, multiplicity, total, moment - center * total, grid, omitted
+            )
+        except shapely.errors.GEOSException:
+            continue
+        if result is not None:
+            area, centroid = result
+            return area, centroid + center
+    return None
 
-    basis_u, basis_v = projection_basis(projection_direction)
-    projected = np.column_stack((vertices @ basis_u, vertices @ basis_v))
-    faces = np.asarray(model.faces, dtype=np.int64)
-    triangles = projected[faces]
 
-    # A constant u or v coordinate is exactly degenerate, at any scale.
-    # Leave other cases to shapely; do not round small positive areas away.
-    u = triangles[:, :, 0]
-    v = triangles[:, :, 1]
-    keep = ~(
-        ((u[:, 0] == u[:, 1]) & (u[:, 1] == u[:, 2]))
-        | ((v[:, 0] == v[:, 1]) & (v[:, 1] == v[:, 2]))
-    )
+def _combine_segments(segments: FloatArray, counts: FloatArray) -> tuple[FloatArray, FloatArray]:
+    # Projecting down a column of identical parts can put thousands of
+    # edges on the same segment. Pairwise noding would cost quadratic space.
+    a, b = segments.transpose(1, 0, 2)
+    reverse = (a[:, 0] > b[:, 0]) | ((a[:, 0] == b[:, 0]) & (a[:, 1] > b[:, 1]))
+    segments[reverse] = segments[reverse, ::-1]
+    counts[reverse] *= -1
+    unique, index = np.unique(segments.reshape(-1, 4), axis=0, return_inverse=True)
+    net = np.bincount(index.ravel(), weights=counts)
+    active = net != 0
+    return unique[active].reshape(-1, 2, 2), net[active]
 
-    if model.is_watertight is True and _is_closed_oriented_surface(vertices, faces):
-        # Every line along the projection direction crosses a closed, consistently
-        # oriented surface as often front-to-back as back-to-front, so the triangles
-        # of either winding sign alone already cover the whole silhouette.
-        signed = (u[:, 1] - u[:, 0]) * (v[:, 2] - v[:, 0]) - (u[:, 2] - u[:, 0]) * (
-            v[:, 1] - v[:, 0]
+
+def _ray_spans(
+    points: FloatArray, segments: FloatArray, axis: int
+) -> tuple[IntArray, IntArray, IntArray]:
+    order = points[:, axis].argsort()
+    heights = points[order, axis]
+    start, end = np.searchsorted(heights, segments[:, :, axis].T)
+    return order, np.maximum(start, end), np.cumsum(np.abs(end - start))
+
+
+def _winding(points: FloatArray, segments: FloatArray, counts: FloatArray) -> FloatArray:
+    """Count signed ray crossings, including only the lower endpoint."""
+    a, b = segments.transpose(1, 0, 2)
+    dy = b[:, 1] - a[:, 1]
+    dx = b[:, 0] - a[:, 0]
+    if len(points) * len(segments) < 4096:
+        x, y = points.T[:, :, None]
+        side = dx * (y - a[:, 1]) - dy * (x - a[:, 0])
+        up = (a[:, 1] <= y) & (y < b[:, 1]) & (side > 0)
+        down = (b[:, 1] <= y) & (y < a[:, 1]) & (side < 0)
+        return (up @ counts) - (down @ counts)
+
+    # Sort rays by height. Each edge spans a contiguous slice of them.
+    # Enumerate only those pairs, in bounded batches even for dense grids.
+    order, last, stops = _ray_spans(points, segments, 1)
+    if stops[-1] > 8 * len(segments):
+        # A row of parts may all share the same height. Cast vertical
+        # rays instead if cheaper. Swapping axes reverses the winding.
+        vertical = _ray_spans(points, segments, 0)
+        if vertical[2][-1] < stops[-1]:
+            order, last, stops = vertical
+            points, a = points[:, ::-1], a[:, ::-1]
+            dx, dy = dy, dx
+            counts = -counts
+    winding = np.zeros(len(points))
+    batch = 131072
+    for lo in range(0, int(stops[-1]), batch):
+        pairs = np.arange(lo, min(lo + batch, int(stops[-1])))
+        edge = np.searchsorted(stops, pairs, side="right")
+        ray = order[last[edge] - (stops[edge] - pairs)]
+        x, y = (points[ray] - a[edge]).T
+        side = dx[edge] * y - dy[edge] * x
+        hits = np.sign(side) == np.sign(dy[edge])
+        winding += np.bincount(
+            ray, weights=hits * np.sign(dy[edge]) * counts[edge], minlength=len(points)
         )
-        positive = keep & (signed > 0.0)
-        negative = keep & (signed < 0.0)
-        keep = positive if np.count_nonzero(positive) <= np.count_nonzero(negative) else negative
+    return winding
 
-    if not np.any(keep):
-        return ProjectionMetrics(area=0.0, centroid_u=None, centroid_v=None)
 
-    polygons = shapely.polygons(triangles[keep])
-    polygons = polygons[shapely.is_valid(polygons) & (shapely.area(polygons) > 0.0)]
-
-    if polygons.size == 0:
-        return ProjectionMetrics(area=0.0, centroid_u=None, centroid_v=None)
-
-    outline, center = _union_polygons(shapely, polygons, projection_direction)
-    centroid = outline.centroid
-    u_center, v_center = centroid.x, centroid.y
-    if center is not None:
-        u_center += float(center[0])
-        v_center += float(center[1])
-    return ProjectionMetrics(area=float(outline.area), centroid_u=u_center, centroid_v=v_center)
+def _contour_metrics(
+    shapely: Any,
+    segments: FloatArray,
+    counts: FloatArray,
+    total: float,
+    moment: FloatArray,
+    grid: float | None,
+    omitted: float,
+) -> tuple[float, FloatArray] | None:
+    # GEOSNode can keep splitting nearly coincident edges for minutes on
+    # an edge-on tube. Use OverlayNG, including for snap-rounded intersections.
+    lines = shapely.union_all(shapely.linestrings(segments), grid_size=grid)
+    cells = shapely.get_parts(shapely.polygonize(shapely.get_parts(lines)))
+    if not len(cells):
+        return None
+    scale = np.max(np.abs(segments))
+    areas = shapely.area(cells)
+    # A representative of an ulp-wide strip may round onto its boundary.
+    # Even the weighted area identity can then pass with the wrong union.
+    with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+        points = shapely.point_on_surface(cells)
+        clearance = shapely.distance(points, shapely.boundary(cells))
+    margin = max(grid or 0.0, 8 * np.finfo(float).eps * scale)
+    safe = shapely.contains(cells, points) & (clearance > margin)
+    dropped = omitted + areas[~safe].sum()
+    cells, areas = cells[safe], areas[safe]
+    if not len(cells) or not shapely.is_valid(cells).all():
+        return None
+    winding = _winding(shapely.get_coordinates(points[safe]), segments, counts)
+    inside = winding >= 1
+    area = float(areas[inside].sum())
+    if area <= 0 or dropped > area * _MAX_MISSED_AREA_FRACTION or (winding < 0).any():
+        return None
+    centroids = shapely.get_coordinates(shapely.centroid(cells))
+    # Integrating the coverage count must reproduce the input triangles'
+    # total area and first moments, including every overlapping layer.
+    weighted = areas * winding
+    tolerance = 1e-11 * total
+    if not (
+        abs(weighted.sum() - total) <= tolerance
+        and np.max(np.abs(weighted @ centroids - moment)) <= tolerance * scale
+    ):
+        return None
+    centroid = areas[inside] @ centroids[inside] / area
+    return area, centroid
 
 
 # Snap-rounding grid sizes for the retry, relative to the outline's half-extent
@@ -238,30 +444,6 @@ def _union_polygons(
         f"Could not union {polygons.size} projected triangles for projection direction "
         f"({direction_text}), {reason}: {detail}"
     ) from first_error
-
-
-def _is_closed_oriented_surface(vertices: FloatArray, faces: np.ndarray) -> bool:
-    """Return whether every directed edge is matched by its reverse.
-
-    Vertices are welded by exact coordinates first, so per-face triangulations
-    that duplicate shared vertices still count. Inconsistently wound faces leave
-    unmatched edges and make this False.
-    """
-
-    _, welded = np.unique(vertices, axis=0, return_inverse=True)
-    welded = welded.reshape(-1).astype(np.int64)
-    corners = welded[faces]
-    starts = corners.reshape(-1)
-    ends = corners[:, [1, 2, 0]].reshape(-1)
-    distinct = starts != ends
-    starts = starts[distinct]
-    ends = ends[distinct]
-    if starts.size == 0:
-        return False
-    vertex_count = int(welded.max()) + 1
-    forward = np.sort(starts * vertex_count + ends)
-    backward = np.sort(ends * vertex_count + starts)
-    return bool(np.array_equal(forward, backward))
 
 
 def projection_basis(direction: FloatArray) -> tuple[FloatArray, FloatArray]:
