@@ -19,9 +19,64 @@ Before reporting STEP volume, cadmetrics validates that the shape contains valid
 and no loose non-solid faces. Open, invalid, or surface-only STEP shapes report `volume=None` and
 `is_watertight=False`; surface, base, and projected areas remain available when calculable.
 
-OCP does not expose a separate `SurfacePropertiesGK` function. Surface area uses
-`SurfaceProperties`; OCP's Python binding also exposes an adaptive-integration overload that
-accepts an error tolerance, but cadmetrics currently keeps the default exact-surface call.
+### STEP face areas
+
+OpenCascade's default `SurfaceProperties` quadrature can overestimate a rational B-spline
+ellipsoid's area by nearly 0.5%. Planes, cylinders, cones, spheres and tori still use that
+routine. For shapes made entirely of these elementary surfaces, keep the whole-shape call so
+the summation and rounding are unchanged. Mixed shapes, subtraction face sets and Xmax base
+faces use the same per-face choice.
+
+For other surfaces, `_surface_area.py` integrates the area density `J = |Su × Sv|` in the
+surface's parameter space. By Green's theorem the area is the absolute value of the integral
+of `(∫ from u0 to u of J(s, v) ds) dv` around the oriented trim curves, where `u0` is the
+lower U bound. `BRepGProp_Face` supplies the unnormalized 3D normal. Traverse the boundary
+of its forward face, including both seam sides, and apply each edge's orientation to the
+2D curve derivative so inner wires subtract holes. This works without triangulation or
+normalization at poles, including with `require_mesh=False`.
+
+OCC can omit the part of a periodic 2D B-spline after its seam when computing both the
+face bounds and the curve bounds. Make a nonperiodic copy of each such arc over the edge's
+actual parameter range. Expand the face bounds to include its control points before asking
+for surface knots. Reject a quadrature sample outside either parameter range beyond a
+rounding allowance of 64 ulps at the scale of that axis (at least unit scale).
+
+Use `GeomAbs_CN` continuity intervals from the restricted surface and 2D curve adaptors.
+These include knots across periodic seams and expose the basis knots of spline offsets.
+Split the inner integral at U knots. Split each trim curve at its own knots and at
+intersections with horizontal V-knot lines. Linear interpolation suffices for lines.
+For curved trims, include every crossing and both ends of each overlapping segment.
+
+Count only the U and V spans within the face bounds. With at least 16 span pairs, start with
+two Gauss-Legendre points per direction, then try three and five. Dense grids often converge
+at these orders. Otherwise start with eight points. Beyond eight points, double the number of
+subdivisions up to 16 per span.
+
+Track each trim interval's contribution separately. Sum the absolute changes so errors on
+different intervals cannot cancel. Stop when that sum is at most 2e-5 times the face area.
+On each further pass, skip intervals whose combined estimated error costs at most half the
+tolerance and retain their errors in the sum. This lets a few difficult patches receive more
+samples without repeating the entire integral. The estimate does not bound the true error.
+
+On dense grids two orders can miss the same narrow feature. Check for rough agreement
+(1e-3 relative) with a separate grid of 16 points per direction spanning each entire edge
+and U range. Use OCC's default integral for periodic or closed curves, periodic surfaces,
+more than eight edges, or if the grid disagrees or exceeds the remaining budget.
+
+If the two- and three-point rules agree but the independent check disagrees, try four points
+on all intervals when twice the work so far still fits. Later orders already provide a
+third sampling pattern. OCC's default can differ by 1.5% even on smooth fluted surfaces.
+When the discrepancy exceeds 5%, try a finer independent grid with 512 points along U
+and 16 per edge if the budget permits. Warn if all available checks still differ by more
+than 5%. These checks never replace the refined area with a coarse estimate.
+
+Limit quadrature to 500,000 evaluations per face and 16 million per model, shared across
+base, retained and newly exposed faces. Trim intervals and curved-edge intersection queries
+also count against this budget. If refinement fails or reaches a limit,
+warn once and keep the last complete positive finite estimate. Use `SurfaceProperties` if no
+pass completed, including for faces reached after the model budget runs out.
+
+### STEP units
 
 OpenCascade is kept in its standard millimetre system regardless of the input unit, because its
 geometric tolerances are expressed in kernel coordinates and become unreliable for very small

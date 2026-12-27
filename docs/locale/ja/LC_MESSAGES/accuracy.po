@@ -17,8 +17,8 @@ msgstr "このページでは、cadmetrics の計算結果の精度と、精度�
 msgid "Short version"
 msgstr "要点"
 
-msgid "For STEP files, **volume, surface area, and base area** are calculated from the exact CAD geometry. Mesh settings do not change them."
-msgstr "STEP ファイルでは、**体積、表面積、ベース面積**\\ （後端の平らな面の面積）は CAD の正確な形状データから計算されます。メッシュ設定を変えてもこれらの値は変わりません。"
+msgid "By default, cadmetrics calculates STEP **volume, surface area, and base area** directly from the CAD geometry. The calculation is numerical, so even these results can have a small error. Mesh settings only affect them if you select mesh metrics or see a base area fallback warning."
+msgstr "デフォルトでは、STEP の **体積、表面積、ベース面積**\\ （後端の平らな面の面積）を CAD の形状データから直接計算します。数値計算のため、これらの値にもわずかな誤差が生じることがあります。メッシュ設定が結果に影響するのは、メッシュでの計算を選んだ場合と、ベース面積の計算にメッシュを使ったという警告が出た場合だけです。"
 
 msgid "**Projected area** and **cross sections** are always calculated from a triangle mesh, so they carry a small error that depends on how fine the mesh is."
 msgstr "**投影面積**\\ と\\ **断面**\\ は常に三角形メッシュから計算されるため、メッシュの細かさに応じた小さな誤差が生じます。"
@@ -191,8 +191,8 @@ msgstr "受けない（STL の三角形をそのまま使用する）"
 msgid "Comparing STEP with STL"
 msgstr "STEP と STL の比較"
 
-msgid "An STL file is itself a mesh made when it was exported, so its volume and surface area are slightly different from the exact STEP values, especially for curved shapes. If you want STEP results that behave like STL results, set ``--step-metrics mesh`` (GUI: ``STEP metrics`` > ``Mesh``). For curved shapes the difference is typically a few hundredths of a percent with ``auto-precise``."
-msgstr "STL ファイルは出力時点で既にメッシュ化されているため、特に曲面を持つ形状では、体積や表面積が STEP の正確な値とわずかに異なります。STEP でも STL と同様の振る舞いにしたい場合は、``--step-metrics mesh``\\ （GUI: ``STEP metrics`` > ``Mesh``）を指定します。曲面形状では、``auto-precise`` を使用した場合の差は通常 0.1% 未満です。"
+msgid "An STL file is itself a mesh made when it was exported, so its volume and surface area are slightly different from the default STEP values, especially for curved shapes. If you want STEP results that behave like STL results, set ``--step-metrics mesh`` (GUI: ``STEP metrics`` > ``Mesh``). For curved shapes the difference is typically a few hundredths of a percent with ``auto-precise``."
+msgstr "STL ファイルは出力時点で既にメッシュ化されているため、特に曲面を持つ形状では、体積や表面積が STEP のデフォルト設定での計算値とわずかに異なります。STEP でも STL と同様の振る舞いにしたい場合は、``--step-metrics mesh``\\ （GUI: ``STEP metrics`` > ``Mesh``）を指定します。曲面形状では、``auto-precise`` を使用した場合の差は通常 0.1% 未満です。"
 
 msgid "If parts overlap, compare against a STEP model that was merged before export. Exporting parts to separate STL files and adding their values counts the overlaps twice."
 msgstr "部品同士が重なっている場合は、出力前に結合した STEP モデルと比較してください。部品を別々の STL ファイルに出力して値を足し合わせると、重なり部分が二重に数えられます。"
@@ -224,5 +224,5 @@ msgstr "``Base tolerance``\\ （``--base-tolerance``）は、ベース面積と�
 msgid "Validation"
 msgstr "検証"
 
-msgid "cadmetrics aims to agree within 0.1% with CAD tools such as Fusion 360 for typical closed solids, using ``auto-precise`` for projected area."
-msgstr "cadmetrics は、一般的な閉じたソリッドについて、Fusion 360 などの CAD ツールと 0.1% 以内で一致することを目標としています（投影面積は ``auto-precise`` 使用時）。"
+msgid "cadmetrics aims to agree within 0.1% with CAD tools such as Fusion 360 for typical closed solids, using ``auto-precise`` for projected area. Actual errors depend on the geometry. If cadmetrics warns that it could not verify the area of a curved STEP face, check the result in your CAD tool. You can also compare the surface area with a fine mesh using ``--step-metrics mesh --mesh-deflection auto-precise``."
+msgstr "cadmetrics は、一般的な閉じたソリッドについて、Fusion 360 などの CAD ツールと 0.1% 以内で一致することを目標としています（投影面積は ``auto-precise`` 使用時）。実際の誤差は形状によって異なります。STEP の曲面の面積精度を確認できなかったという警告が出たら、CAD ツールで結果を確認してください。表面積は ``--step-metrics mesh --mesh-deflection auto-precise`` で細かいメッシュを使った計算結果とも比較できます。"

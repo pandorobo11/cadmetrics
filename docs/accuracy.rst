@@ -6,8 +6,9 @@ This page explains how accurate cadmetrics results are and which settings change
 Short version
 -------------
 
-- For STEP files, **volume, surface area, and base area** are calculated from the exact CAD
-  geometry. Mesh settings do not change them.
+- By default, cadmetrics calculates STEP **volume, surface area, and base area** directly from
+  the CAD geometry. The calculation is numerical, so even these results can have a small error.
+  Mesh settings only affect them if you select mesh metrics or see a base area fallback warning.
 - **Projected area** and **cross sections** are always calculated from a triangle mesh, so they
   carry a small error that depends on how fine the mesh is.
 - The default mesh setting (``auto``, GUI ``Fast``) is meant for quickly exploring many directions.
@@ -129,7 +130,7 @@ Comparing STEP with STL
 -----------------------
 
 An STL file is itself a mesh made when it was exported, so its volume and surface area are
-slightly different from the exact STEP values, especially for curved shapes. If you want STEP
+slightly different from the default STEP values, especially for curved shapes. If you want STEP
 results that behave like STL results, set ``--step-metrics mesh`` (GUI: ``STEP metrics`` > ``Mesh``).
 For curved shapes the difference is typically a few hundredths of a percent with ``auto-precise``.
 
@@ -175,4 +176,7 @@ Validation
 ----------
 
 cadmetrics aims to agree within 0.1% with CAD tools such as Fusion 360 for typical closed solids,
-using ``auto-precise`` for projected area.
+using ``auto-precise`` for projected area. Actual errors depend on the geometry. If cadmetrics warns
+that it could not verify the area of a curved STEP face, check the result in your CAD tool.
+You can also compare the surface area with a fine mesh using
+``--step-metrics mesh --mesh-deflection auto-precise``.
