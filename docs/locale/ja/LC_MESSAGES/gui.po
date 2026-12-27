@@ -387,7 +387,7 @@ msgid "``Feature edges``"
 msgstr "``Feature edges``"
 
 msgid "Draw sharp edges."
-msgstr "鋭角な稜線を描画する。"
+msgstr "形状の角になっている稜線を描画する。"
 
 msgid "on"
 msgstr "オン"
