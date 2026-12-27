@@ -35,12 +35,17 @@ of its forward face, including both seam sides, and apply each edge's orientatio
 2D curve derivative so inner wires subtract holes. This works without triangulation or
 normalization at poles, including with `require_mesh=False`.
 
+OCC can omit the part of a periodic 2D B-spline after its seam when computing both the
+face bounds and the curve bounds. Make a nonperiodic copy of each such arc over the edge's
+actual parameter range. Expand the face bounds to include its control points before asking
+for surface knots. Reject a quadrature sample outside either parameter range beyond a
+rounding allowance of 64 ulps at the scale of that axis (at least unit scale).
+
 Use `GeomAbs_CN` continuity intervals from the restricted surface and 2D curve adaptors.
-These include knots in the actual trim range, even across a periodic seam, and expose
-the basis knots of spline offsets. Split the inner integral at U knots. Split each trim
-curve at its own knots and at intersections with horizontal V-knot lines. Linear interpolation
-suffices for lines. For other trims, intersect the bounded curve with each relevant line
-because even a single closed edge can cross the same V knot multiple times.
+These include knots across periodic seams and expose the basis knots of spline offsets.
+Split the inner integral at U knots. Split each trim curve at its own knots and at
+intersections with horizontal V-knot lines. Linear interpolation suffices for lines.
+For curved trims, include every crossing and both ends of each overlapping segment.
 
 Count only the U and V spans within the face bounds. With at least 16 span pairs, start with
 two Gauss-Legendre points per direction, then try three and five. Dense grids often converge
@@ -53,13 +58,17 @@ On each further pass, skip intervals whose combined estimated error costs at mos
 tolerance and retain their errors in the sum. This lets a few difficult patches receive more
 samples without repeating the entire integral. The estimate does not bound the true error.
 
-On dense grids a pair of low orders can miss the same narrow feature. Before accepting
-convergence through order 16, check for rough agreement (1e-3 relative) with an independent
-grid of 16 points per direction spanning each entire edge and U range. Check directly with
-OCC's default integral for periodic or closed curves, periodic surfaces, more than eight
-edges, or if the independent grid disagrees. A failed check triggers a full pass over all
-intervals with a different sampling pattern (13-point Gauss or, after order 16, 32 points).
-The check never substitutes the coarse result for a converged estimate.
+On dense grids two orders can miss the same narrow feature. Check for rough agreement
+(1e-3 relative) with a separate grid of 16 points per direction spanning each entire edge
+and U range. Use OCC's default integral for periodic or closed curves, periodic surfaces,
+more than eight edges, or if the grid disagrees or exceeds the remaining budget.
+
+If the two- and three-point rules agree but the independent check disagrees, try four points
+on all intervals when twice the work so far still fits. Later orders already provide a
+third sampling pattern. OCC's default can differ by 1.5% even on smooth fluted surfaces.
+When the discrepancy exceeds 5%, try a finer independent grid with 512 points along U
+and 16 per edge if the budget permits. Warn if all available checks still differ by more
+than 5%. These checks never replace the refined area with a coarse estimate.
 
 Limit quadrature to 500,000 evaluations per face and 16 million per model, shared across
 base, retained and newly exposed faces. Trim intervals and curved-edge intersection queries

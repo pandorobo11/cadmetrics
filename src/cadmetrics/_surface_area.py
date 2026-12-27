@@ -6,7 +6,7 @@ from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
 from functools import cache
 from itertools import pairwise
-from math import fsum, isfinite
+from math import fsum, isfinite, ulp
 from typing import Any
 
 import numpy as np
@@ -14,11 +14,17 @@ import numpy as np
 _MAX_EVALUATIONS = 500_000
 _RELATIVE_TOLERANCE = 2e-5
 _CHECK_TOLERANCE = 1e-3
+_MAX_DISAGREEMENT = 0.05
 _Trim = tuple[Any, int, list[float]]
 _AREA_WARNING = (
     "Could not verify STEP face area accuracy. Check against your CAD tool or compare "
     "surface area with --step-metrics mesh --mesh-deflection auto-precise."
 )
+
+
+def _static(cls: Any, name: str) -> Any:
+    """OCP 7 appends _s to static method names. OCP 8 drops it."""
+    return getattr(cls, name + "_s", None) or getattr(cls, name)
 
 
 def is_elementary(face: Any) -> bool:
@@ -115,7 +121,7 @@ def _trim_knots(curve: Any, vs: list[float], budget: AreaBudget) -> list[float]:
     else:
         # Curved trims can cross one knot several times, even with equal endpoints.
         bounds = Bnd_Box2d()
-        BndLib_Add2dCurve.Add_s(curve, 1e-10, bounds)
+        _static(BndLib_Add2dCurve, "Add")(curve, 1e-10, bounds)
         _, low, _, high = bounds.Get()
         for y in vs[bisect_right(vs, low) : bisect_left(vs, high)]:
             budget.spend(1)
@@ -124,33 +130,61 @@ def _trim_knots(curve: Any, vs: list[float], budget: AreaBudget) -> list[float]:
             if not hits.IsDone():
                 raise ValueError("Could not intersect trimming curve")
             for i in range(1, hits.NbPoints() + 1):
-                t = hits.Point(i).ParamOnFirst()
-                if a < t < b:
-                    ts.append(t)
+                ts.append(hits.Point(i).ParamOnFirst())
+            for i in range(1, hits.NbSegments() + 1):
+                segment = hits.Segment(i)
+                if segment.HasFirstPoint():
+                    ts.append(segment.FirstPoint().ParamOnFirst())
+                if segment.HasLastPoint():
+                    ts.append(segment.LastPoint().ParamOnFirst())
+        ts = [t for t in ts if a <= t <= b]
     return sorted(set(ts))
 
 
-def _boundary(face: Any, vs: list[float], budget: AreaBudget) -> list[_Trim]:
-    from OCP.BRepAdaptor import BRepAdaptor_Curve2d
+def _boundary(face: Any, budget: AreaBudget) -> tuple[Any, list[float], list[_Trim]]:
+    from OCP.BRepAdaptor import BRepAdaptor_Curve2d, BRepAdaptor_Surface
     from OCP.BRepGProp import BRepGProp_Domain
+    from OCP.Geom2dAdaptor import Geom2dAdaptor_Curve
+    from OCP.GeomAbs import GeomAbs_BSplineCurve, GeomAbs_CN
+    from OCP.GeomAdaptor import GeomAdaptor_Surface
     from OCP.TopAbs import TopAbs_REVERSED
 
     domain = BRepGProp_Domain(face)
-    edges = []
+    adaptor = BRepAdaptor_Surface(face, True)
+    u0, u1 = adaptor.FirstUParameter(), adaptor.LastUParameter()
+    v0, v1 = adaptor.FirstVParameter(), adaptor.LastVParameter()
+    curves = []
     while domain.More():
         edge = domain.Value()
         curve = BRepAdaptor_Curve2d(edge, face)
+        if curve.GetType() == GeomAbs_BSplineCurve and curve.IsPeriodic():
+            # UVBounds and Add2dCurve can omit the part beyond the seam.
+            # A nonperiodic copy of the actual arc lies inside its pole box.
+            arc = curve.BSpline().Copy()
+            arc.Segment(curve.FirstParameter(), curve.LastParameter(), 0.0)
+            curve = Geom2dAdaptor_Curve(arc)
+            for i in range(1, arc.NbPoles() + 1):
+                u, v = arc.Pole(i).Coord()
+                u0, u1 = min(u0, u), max(u1, u)
+                v0, v1 = min(v0, v), max(v1, v)
         sign = -1 if edge.Orientation() == TopAbs_REVERSED else 1
+        curves.append((curve, sign))
+        domain.Next()
+
+    adaptor = GeomAdaptor_Surface(adaptor.Surface().Surface(), u0, u1, v0, v1)
+    vs = _knots(adaptor.NbVIntervals(GeomAbs_CN), adaptor.VIntervals)
+    edges = []
+    for curve, sign in curves:
         ts = _trim_knots(curve, vs, budget)
         budget.spend(len(ts) - 1)
         edges.append((curve, sign, ts))
-        domain.Next()
-    return edges
+    return adaptor, vs, edges
 
 
 def _integral(
     surface: Any,
     us: list[float],
+    vs: list[float],
     edges: list[_Trim],
     order: int,
     budget: AreaBudget,
@@ -164,6 +198,10 @@ def _integral(
     rule = _gauss_rule(order)
     intervals = {}
     index = -1
+    du_tol = 64 * ulp(max(1.0, abs(us[0]), abs(us[-1])))
+    dv_tol = 64 * ulp(max(1.0, abs(vs[0]), abs(vs[-1])))
+    u0, u1 = us[0] - du_tol, us[-1] + du_tol
+    v0, v1 = vs[0] - dv_tol, vs[-1] + dv_tol
     # Green's theorem: integrate (integral from u0 to u of |Su x Sv| du) dv
     # around the oriented boundary. The edge sign accounts for holes and seams.
     for curve, sign, ts in edges:
@@ -176,14 +214,16 @@ def _integral(
             for t, weight in rule:
                 curve.D1(a + (b - a) * t, uv, tangent)
                 u, v = uv.Coord()
+                if not (u0 <= u <= u1 and v0 <= v <= v1):
+                    raise ValueError("Trim outside surface integration bounds")
                 dv = sign * tangent.Y()
                 if dv == 0:
                     continue
+                budget.spend(order * min(bisect_left(us, u), len(us) - 1))
                 for low, high in pairwise(us):
-                    width = min(high, u) - low
+                    width = (high if high < u else u) - low
                     if width <= 0:
                         break
-                    budget.spend(order)
                     inner = 0.0
                     for x, w in rule:
                         evaluate(low + width * x, v, point, normal)
@@ -193,33 +233,47 @@ def _integral(
     return intervals
 
 
-def _low_order_agrees(
-    area: float, surface: Any, adaptor: Any, us: list[float], edges: list[_Trim], budget: AreaBudget
-) -> bool:
+def _disagreement(
+    area: float,
+    surface: Any,
+    adaptor: Any,
+    us: list[float],
+    vs: list[float],
+    edges: list[_Trim],
+    budget: AreaBudget,
+) -> float:
     """Check for features missed by both low orders, independently of the knot splits."""
     from OCP.BRepGProp import BRepGProp
     from OCP.GProp import GProp_GProps
 
-    tolerance = _CHECK_TOLERANCE * area
+    difference = float("inf")
+    whole = [(curve, sign, [ts[0], ts[-1]]) for curve, sign, ts in edges]
     # A separate grid across the whole domain is cheap on simple open trims.
     # Use OCC directly for loops, where even this grid can miss a narrow ridge.
     if (
         len(edges) <= 8
+        and budget.face_remaining >= len(edges) * 16 * 17
         and not adaptor.IsUPeriodic()
         and not adaptor.IsVPeriodic()
         and not any(curve.IsClosed() or curve.IsPeriodic() for curve, _, _ in edges)
     ):
-        whole = [(curve, sign, [ts[0], ts[-1]]) for curve, sign, ts in edges]
-        check = _integral(surface, [us[0], us[-1]], whole, 16, budget, None)
-        if abs(abs(fsum(check.values())) - area) <= tolerance:
-            return True
+        check = _integral(surface, [us[0], us[-1]], vs, whole, 16, budget, None)
+        difference = abs(abs(fsum(check.values())) - area) / area
+        if difference <= _CHECK_TOLERANCE:
+            return difference
     props = GProp_GProps()
-    BRepGProp.SurfaceProperties_s(surface.GetFace(), props)
-    return abs(props.Mass() - area) <= tolerance
+    _static(BRepGProp, "SurfaceProperties")(surface.GetFace(), props)
+    difference = min(difference, abs(props.Mass() - area) / area)
+    # Even OCC can miss a narrow rib. Before warning, try a uniform grid
+    # with 512 samples along U, without relying on any reported knots.
+    if difference > _MAX_DISAGREEMENT and budget.face_remaining >= len(edges) * 16 * 513:
+        grid = np.linspace(us[0], us[-1], 33).tolist()
+        check = _integral(surface, grid, vs, whole, 16, budget, None)
+        difference = min(difference, abs(abs(fsum(check.values())) - area) / area)
+    return difference
 
 
 def refined_area(face: Any, warnings: list[str], budget: AreaBudget) -> float | None:
-    from OCP.BRepAdaptor import BRepAdaptor_Surface
     from OCP.BRepGProp import BRepGProp_Face
     from OCP.GeomAbs import GeomAbs_CN
 
@@ -227,24 +281,21 @@ def refined_area(face: Any, warnings: list[str], budget: AreaBudget) -> float | 
     try:
         budget.start_face()
         surface = BRepGProp_Face(face, True)
-        adaptor = BRepAdaptor_Surface(face, True)
+        adaptor, vs, edges = _boundary(surface.GetFace(), budget)
         us = _knots(adaptor.NbUIntervals(GeomAbs_CN), adaptor.UIntervals)
-        vs = _knots(adaptor.NbVIntervals(GeomAbs_CN), adaptor.VIntervals)
-        edges = _boundary(surface.GetFace(), vs, budget)
         # Count only spans inside the trim. Many small patches already resolve
         # smooth surfaces with just two or three Gauss points per direction.
         dense = (len(us) - 1) * (len(vs) - 1) >= 16
-        orders = (2, 3, 5, 8, 13, 16, 32, 64, 128) if dense else (8, 16, 32, 64, 128)
+        orders = (2, 3, 4, 5, 8, 16, 32, 64, 128) if dense else (8, 16, 32, 64, 128)
         values: dict[int, float] = {}
         errors: dict[int, float] = {}
         active = None
-        force_high_order = False
+        verify = False
+        start = budget.remaining
         for order in orders:
-            # Reserve the independent 13-point rule for a failed check. It
-            # samples different locations from the composite eight-point rules.
-            if (force_high_order and order < 13) or (not force_high_order and order == 13):
+            if order == 4 and not verify:
                 continue
-            refined = _integral(surface, us, edges, order, budget, active)
+            refined = _integral(surface, us, vs, edges, order, budget, active)
             if values:
                 errors.update((i, abs(val - values[i])) for i, val in refined.items())
             values.update(refined)
@@ -255,17 +306,23 @@ def refined_area(face: Any, warnings: list[str], budget: AreaBudget) -> float | 
             if errors:
                 tolerance = _RELATIVE_TOLERANCE * area
                 if fsum(errors.values()) <= tolerance:
-                    if (
-                        not dense
-                        or force_high_order
-                        or order > 16
-                        or _low_order_agrees(area, surface, adaptor, us, edges, budget)
-                    ):
+                    if not dense:
                         return area
-                    # Recheck every interval at higher order, even those skipped above.
-                    force_high_order = True
-                    active = None
-                    continue
+                    difference = _disagreement(area, surface, adaptor, us, vs, edges, budget)
+                    # OCC can miss several percent on a smooth, fluted face.
+                    # Confirm a suspect two/three-point pair with a fourth
+                    # order only when a comparable amount of work still fits.
+                    if (
+                        order == 3
+                        and difference > _CHECK_TOLERANCE
+                        and budget.face_remaining >= 2 * (start - budget.remaining)
+                    ):
+                        verify = True
+                        active = None
+                        continue
+                    if difference > _MAX_DISAGREEMENT:
+                        break
+                    return area
                 # Keep the errors of skipped intervals in the sum. Together
                 # they can consume at most half the current tolerance.
                 cutoff = tolerance / (2 * len(values))

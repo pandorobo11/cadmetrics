@@ -11,11 +11,14 @@ pytest.importorskip("OCP")
 from OCP.BRep import BRep_Builder, BRep_Tool
 from OCP.BRepBuilderAPI import (
     BRepBuilderAPI_GTransform,
+    BRepBuilderAPI_MakeEdge,
     BRepBuilderAPI_MakeFace,
+    BRepBuilderAPI_MakeWire,
     BRepBuilderAPI_MakePolygon,
     BRepBuilderAPI_NurbsConvert,
 )
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut
+from OCP.BRepLib import BRepLib
 from OCP.BRepPrimAPI import (
     BRepPrimAPI_MakeBox,
     BRepPrimAPI_MakeCylinder,
@@ -23,8 +26,10 @@ from OCP.BRepPrimAPI import (
     BRepPrimAPI_MakeTorus,
 )
 from OCP.GCPnts import GCPnts_AbscissaPoint
+from OCP.Geom2d import Geom2d_Circle, Geom2d_Line
+from OCP.Geom2dConvert import Geom2dConvert
 from OCP.GeomAdaptor import GeomAdaptor_Curve
-from OCP.gp import gp_Ax2, gp_Dir, gp_GTrsf, gp_Pnt, gp_Trsf, gp_Vec
+from OCP.gp import gp_Ax2, gp_Ax2d, gp_Dir, gp_Dir2d, gp_GTrsf, gp_Pnt, gp_Pnt2d, gp_Trsf, gp_Vec
 from OCP.IFSelect import IFSelect_RetDone
 from OCP.Interface import Interface_Static
 from OCP.STEPControl import STEPControl_AsIs, STEPControl_Writer
@@ -50,6 +55,7 @@ from cadmetrics._ocp import (
     load_ocp_bindings,
 )
 from cadmetrics._step_io import _read_step_file
+from cadmetrics._surface_area import _static
 from typer.testing import CliRunner
 
 
@@ -383,9 +389,9 @@ def test_step_nurbs_ellipsoid_area_without_mesh(
 
     # Inserting knots changes only the representation, so the same reference
     # must hold on a dense grid without exhausting the quadrature budget.
-    face_method = getattr(TopoDS, "Face_s", None) or getattr(TopoDS, "Face")
+    face_method = _static(TopoDS, "Face")
     face = face_method(TopExp_Explorer(ellipsoid, TopAbs_FACE).Current())
-    surface = BRep_Tool.Surface_s(face)
+    surface = _static(BRep_Tool, "Surface")(face)
     u0, u1, v0, v1 = surface.Bounds()
     for t in np.linspace(0, 1, 31)[1:-1]:
         surface.InsertUKnot(u0 + t * (u1 - u0), 1, 1e-10)
@@ -403,11 +409,80 @@ def test_step_nurbs_ellipsoid_area_without_mesh(
     assert any("face area accuracy" in w and "--step-metrics mesh" in w for w in limited.warnings)
 
 
+def test_periodic_spline_trim_crosses_its_own_seam(monkeypatch: pytest.MonkeyPatch) -> None:
+    box = BRepBuilderAPI_NurbsConvert(BRepPrimAPI_MakeBox(20, 20, 20).Shape(), True)
+    face = _static(TopoDS, "Face")(TopExp_Explorer(box.Shape(), TopAbs_FACE).Current())
+    surface = _static(BRep_Tool, "Surface")(face)
+    u0, u1, v0, v1 = surface.Bounds()
+    center = gp_Pnt2d((u0 + u1) / 2, (v0 + v1) / 2)
+    circle = Geom2d_Circle(gp_Ax2d(center, gp_Dir2d(1, 0)), 6.0)
+    arc = _static(Geom2dConvert, "CurveToBSplineCurve")(circle)
+    a, b = 0.9 * arc.Period(), 1.7 * arc.Period()
+    p, q = arc.Value(a), arc.Value(b)
+    chord = Geom2d_Line(q, gp_Dir2d(p.X() - q.X(), p.Y() - q.Y()))
+    wire = BRepBuilderAPI_MakeWire(
+        BRepBuilderAPI_MakeEdge(arc, surface, a, b).Edge(),
+        BRepBuilderAPI_MakeEdge(chord, surface, 0.0, q.Distance(p)).Edge(),
+    ).Wire()
+    _static(BRepLib, "BuildCurves3d")(wire)
+    trimmed = BRepBuilderAPI_MakeFace(surface, wire, True).Face()
+
+    # The spline parameter is nonlinear in the angle. Use the chord of the major arc.
+    angle = 2 * np.pi - 2 * np.arcsin(q.Distance(p) / (2 * circle.Radius()))
+    expected = circle.Radius() ** 2 * (angle - np.sin(angle)) / 2
+    warnings = []
+    actual = area_module.refined_area(trimmed, warnings, area_module.AreaBudget())
+    assert actual == pytest.approx(expected, rel=1e-5)
+    assert not warnings
+
+    # A bad surface range must never silently clip quadrature samples.
+    knots = area_module._knots
+
+    def clipped(count, fill):
+        ts = knots(count, fill)
+        if fill.__name__ == "UIntervals":
+            ts[0] = center.X()
+        return ts
+
+    monkeypatch.setattr(area_module, "_knots", clipped)
+    area_module.refined_area(trimmed, warnings, area_module.AreaBudget())
+    assert any("face area accuracy" in w for w in warnings)
+
+
+def test_dense_fluted_cylinder_accepts_converged_area() -> None:
+    cylinder = BRepBuilderAPI_NurbsConvert(BRepPrimAPI_MakeCylinder(20, 2 * np.pi).Shape(), True)
+    face = _static(TopoDS, "Face")(TopExp_Explorer(cylinder.Shape(), TopAbs_FACE).Current())
+    surface = _static(BRep_Tool, "Surface")(face)
+    for count, insert in (
+        (surface.NbUPoles(), surface.InsertUKnot),
+        (surface.NbVPoles(), surface.InsertVKnot),
+    ):
+        for t in (np.arange(80 - count) + 0.5) / (80 - count):
+            insert(2 * np.pi * t, 1, 1e-10)
+    for i in range(1, surface.NbUPoles() + 1):
+        pole = surface.Pole(i, 1)
+        scale = 1 + 0.2 * np.sin(12 * np.arctan2(pole.Y(), pole.X()))
+        for j in range(1, surface.NbVPoles() + 1):
+            pole = surface.Pole(i, j)
+            pole.SetX(pole.X() * scale)
+            pole.SetY(pole.Y() * scale)
+            surface.SetPole(i, j, pole)
+
+    # OCC's default differs by about 1.5%. The extruded profile gives a separate reference.
+    fluted = BRepBuilderAPI_MakeFace(surface, 1e-6).Face()
+    profile = GeomAdaptor_Curve(surface.VIso(0.0))
+    length = _static(GCPnts_AbscissaPoint, "Length")(profile, 0.0, 2 * np.pi, 1e-9)
+    warnings = []
+    actual = area_module.refined_area(fluted, warnings, area_module.AreaBudget())
+    assert actual == pytest.approx(2 * np.pi * length, rel=1e-5)
+    assert not warnings
+
+
 def test_periodic_spline_rib_across_seam(monkeypatch: pytest.MonkeyPatch) -> None:
     cylinder = BRepBuilderAPI_NurbsConvert(BRepPrimAPI_MakeCylinder(10.0, 10.0).Shape(), True)
-    face_method = getattr(TopoDS, "Face_s", None) or getattr(TopoDS, "Face")
+    face_method = _static(TopoDS, "Face")
     face = face_method(TopExp_Explorer(cylinder.Shape(), TopAbs_FACE).Current())
-    surface = BRep_Tool.Surface_s(face)
+    surface = _static(BRep_Tool, "Surface")(face)
     period = surface.UPeriod()
     for i in range(1, 180):
         if i % 60:  # The converted cylinder already has three spans.
@@ -422,7 +497,7 @@ def test_periodic_spline_rib_across_seam(monkeypatch: pytest.MonkeyPatch) -> Non
 
     # This is still an extrusion. Integrate its profile length in the base period.
     profile = GeomAdaptor_Curve(surface.VIso(0.0))
-    length = GCPnts_AbscissaPoint.Length_s
+    length = _static(GCPnts_AbscissaPoint, "Length")
     expected = 10 * (length(profile, a, period, 1e-9) + length(profile, 0.0, b - period, 1e-9))
     warnings = []
     actual = ocp_module._ocp_surface_area(trimmed, ocp=load_ocp_bindings(), warnings=warnings)
@@ -1251,21 +1326,21 @@ def _write_step_compound(path: Path, shapes) -> None:
 def _write_step_with_unit(path: Path, shape, writer_unit: str) -> None:
     # Construct once so OpenCascade registers the Interface_Static parameters.
     STEPControl_Writer()
-    previous_unit = Interface_Static.CVal_s("write.step.unit")
-    assert Interface_Static.SetCVal_s("write.step.unit", writer_unit)
+    previous_unit = _static(Interface_Static, "CVal")("write.step.unit")
+    assert _static(Interface_Static, "SetCVal")("write.step.unit", writer_unit)
     try:
         writer = STEPControl_Writer()
         writer.Transfer(shape, STEPControl_AsIs)
         assert writer.Write(str(path)) == IFSelect_RetDone
     finally:
-        assert Interface_Static.SetCVal_s("write.step.unit", previous_unit)
+        assert _static(Interface_Static, "SetCVal")("write.step.unit", previous_unit)
 
 
 def _write_open_step_box(path: Path) -> None:
     shape = BRepPrimAPI_MakeBox(1000.0, 1000.0, 1000.0).Shape()
     faces = []
     explorer = TopExp_Explorer(shape, TopAbs_FACE)
-    face_method = getattr(TopoDS, "Face_s", None) or getattr(TopoDS, "Face")
+    face_method = _static(TopoDS, "Face")
     while explorer.More():
         faces.append(face_method(explorer.Current()))
         explorer.Next()
