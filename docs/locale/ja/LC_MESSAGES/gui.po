@@ -200,8 +200,8 @@ msgstr "結果の見方"
 msgid "Table"
 msgstr "テーブル"
 
-msgid "The table starts with the active attitude mode's columns followed by ``Projected area``, the other angle pair, centroid (the center of the silhouette), and the model values. Scroll sideways to see all columns."
-msgstr "テーブルの先頭には、選択中の姿勢モードの列が並び、続いて ``Projected area``、もう一方の角度ペア、図心（シルエット（輪郭）の中心）、モデルの各値が表示されます。すべての列を見るには横にスクロールしてください。"
+msgid "The table shows the main columns: the chosen attitude mode's columns, ``Projected area``, the other attitude angles, centroid (the center of the silhouette), volume, surface area, base area, and the direction vector (which comes first in ``Unit vector`` mode)."
+msgstr "テーブルには主な列だけが表示されます。選んだ姿勢モードの列に続いて、``Projected area``、もう一方の姿勢角、図心（シルエットの中心）、体積、表面積、ベース面積、方向ベクトルが並びます（``Unit vector`` モードでは方向ベクトルが先頭になります）。"
 
 msgid "Click a row to point the 3D view along that row's direction and show its values in the overlay."
 msgstr "行をクリックすると、3D ビューがその行の投影方向に向き、オーバーレイにその行の値が表示されます。"
@@ -224,8 +224,8 @@ msgstr "テーブル上の数値は有効数字 6 桁で表示されます。CSV
 msgid "Column headers include the unit, for example ``Projected area (m²)``."
 msgstr "列ヘッダーには単位が付きます（例: ``Projected area (m²)``）。"
 
-msgid "The ``File`` column is hidden because every row comes from the same loaded model. Copied rows and CSV files still include it."
-msgstr "すべての行が同じ読み込み済みモデルに対する結果であるため、``File`` 列は画面上では非表示になっています。ただし、コピーした行や CSV ファイルには含まれます。"
+msgid "Other columns (such as the file, settings, and warnings) are hidden on screen because they are mostly the same in every row. Check ``Model Details`` for bounds, watertightness, and warnings. Copied rows and CSV files still include every column."
+msgstr "その他の列（ファイル名、設定、警告など）はどの行でもほとんど同じ値になるため、画面上では非表示になっています。範囲、閉じた形状かどうかの判定（watertight）、警告は ``Model Details`` で確認できます。コピーした行や CSV ファイルには、すべての列が含まれます。"
 
 msgid "See :doc:`Result Columns <results>` for the meaning of each column."
 msgstr "各列の意味は\\ :doc:`結果の列 <results>`\\ を参照してください。"
@@ -305,8 +305,8 @@ msgstr "グラフの点やテーブルの行をクリックする、``Area`` や
 msgid "Use ``Save Chart…`` or ``Save CSV…`` to export the chart or table."
 msgstr "``Save Chart…`` や ``Save CSV…`` でグラフやテーブルを書き出せます。"
 
-msgid "Switching between ``Projected area`` and ``Sections`` keeps both sets of results. The section table supports column sorting and copying the same way as the :ref:`result table <gui-table>`."
-msgstr "``Projected area`` と ``Sections`` を切り替えても、両方の結果は保持されます。断面テーブルの並べ替えやコピーは\\ :ref:`結果テーブル <gui-table>`\\ と同じ操作で使えます。"
+msgid "Switching between ``Projected area`` and ``Sections`` keeps both sets of results. The section table supports column sorting and copying the same way as the :ref:`result table <gui-table>`. On screen, it shows roll angle, x, area, slopes, wave drag, Sears-Haack reference values, and ``Open``; the mean D/q and any warnings appear above the table. Copied rows and CSV files include every :ref:`section result column <sections-result-columns>`."
+msgstr "``Projected area`` と ``Sections`` を切り替えても、両方の結果は保持されます。断面テーブルの並べ替えやコピーは\\ :ref:`結果テーブル <gui-table>`\\ と同じ操作で使えます。画面上ではロール角、x、断面積、傾き、造波抵抗、Sears-Haack 体の基準値、``Open`` が表示され、平均 D/q と警告はテーブルの上に表示されます。コピーした行や CSV ファイルには\\ :ref:`断面結果のすべての列 <sections-result-columns>`\\ が含まれます。"
 
 msgid "See :doc:`Cross Sections and the Area Rule <sections>` for what the values mean."
 msgstr "各値の意味は\\ :doc:`断面とエリアルール <sections>`\\ を参照してください。"

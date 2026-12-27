@@ -11,8 +11,8 @@ msgstr ""
 msgid "Result Columns"
 msgstr "結果の列"
 
-msgid "Every result has the same fields, whether it comes from the GUI, the CLI, or the Python API. The fields below are grouped by purpose, not by CSV column order. Use the CSV header to identify each column. Lengths, areas, and volumes use the output unit (``output_unit``), its square, and its cube. An empty cell means the value does not apply or could not be calculated."
-msgstr "GUI、CLI、Python API のいずれを使っても、結果には同じフィールドが含まれます。以下の表では CSV の列順ではなく用途ごとに分類しています。実際の列の識別には CSV のヘッダーを使ってください。長さは出力単位（``output_unit``）、面積はその 2 乗、体積はその 3 乗で表されます。空のセルは、その項目が該当しないか計算できなかったことを意味します。"
+msgid "Every result has the same fields, whether it comes from the GUI, the CLI, or the Python API. The tables below follow the CSV column order, though scripts should still read columns by header name. Lengths, areas, and volumes use the output unit (``output_unit``), its square, and its cube. An empty cell means the value does not apply or could not be calculated."
+msgstr "GUI、CLI、Python API のいずれを使っても、結果には同じフィールドが含まれます。以下の表は CSV の列順どおりに並べています。ただし、スクリプトでは列の番号ではなくヘッダーの列名で読み込んでください。長さは出力単位（``output_unit``）、面積はその 2 乗、体積はその 3 乗で表されます。空のセルは、その項目が該当しないか計算できなかったことを意味します。"
 
 msgid "Cross-section results have their own columns; see :ref:`Cross Sections and the Area Rule <sections-result-columns>`."
 msgstr "断面の計算結果には別の列が使われます。詳細は\\ :ref:`断面とエリアルール <sections-result-columns>`\\ を参照してください。"
@@ -44,6 +44,12 @@ msgstr "``step_component_names``"
 msgid "Names of those components, separated by semicolons."
 msgstr "それらのコンポーネントの名前（セミコロン区切り）。"
 
+msgid "``step_component_mode``"
+msgstr "``step_component_mode``"
+
+msgid "``filter`` or ``subtract`` for STEP files."
+msgstr "STEP ファイルでのコンポーネントモード（``filter`` または ``subtract``）。"
+
 msgid "``input_unit``"
 msgstr "``input_unit``"
 
@@ -71,17 +77,17 @@ msgstr "``attitude``"
 msgid "How the direction was given: ``alpha-beta``, ``roll-pitch``, or ``vector``. Empty for ``measure``."
 msgstr "方向の指定方法（``alpha-beta``、``roll-pitch``、``vector``）。``measure`` では空になります。"
 
-msgid "``roll_deg``, ``pitch_deg``"
-msgstr "``roll_deg``, ``pitch_deg``"
-
-msgid "Roll and pitch in degrees."
-msgstr "ロールとピッチ（度）。"
-
 msgid "``alpha_deg``, ``beta_deg``"
 msgstr "``alpha_deg``, ``beta_deg``"
 
 msgid "Angle of attack and sideslip in degrees."
 msgstr "迎角（alpha）と横滑り角（beta）（度）。"
+
+msgid "``roll_deg``, ``pitch_deg``"
+msgstr "``roll_deg``, ``pitch_deg``"
+
+msgid "Roll and pitch in degrees."
+msgstr "ロールとピッチ（度）。"
 
 msgid "``direction_x``, ``direction_y``, ``direction_z``"
 msgstr "``direction_x``, ``direction_y``, ``direction_z``"
@@ -91,57 +97,6 @@ msgstr "長さ 1 のベクトルで表した投影方向。"
 
 msgid "Every row reports the direction in all three forms. The angles of the mode you used are kept exactly as you entered them; the others are calculated from the direction. See :ref:`Attitude Angles <attitude-how-results-report-the-direction>`."
 msgstr "どの行にも 3 通りすべての形式で方向が記録されます。指定に使ったモードの角度は入力値がそのまま保持され、それ以外の形式は方向ベクトルから逆算されます。詳細は\\ :ref:`結果での方向の記録方法 <attitude-how-results-report-the-direction>`\\ を参照してください。"
-
-msgid "Model size and shape"
-msgstr "モデルの寸法と形状"
-
-msgid "``x_min``, ``x_max``"
-msgstr "``x_min``, ``x_max``"
-
-msgid "Smallest and largest X coordinate of the model."
-msgstr "モデルの X 座標の最小値と最大値。"
-
-msgid "``y_min``, ``y_max``"
-msgstr "``y_min``, ``y_max``"
-
-msgid "Smallest and largest Y coordinate."
-msgstr "モデルの Y 座標の最小値と最大値。"
-
-msgid "``z_min``, ``z_max``"
-msgstr "``z_min``, ``z_max``"
-
-msgid "Smallest and largest Z coordinate."
-msgstr "モデルの Z 座標の最小値と最大値。"
-
-msgid "``surface_area``"
-msgstr "``surface_area``"
-
-msgid "Area of all faces, including the walls of closed cavities inside the model. In subtract mode, surfaces created by the cut are not included."
-msgstr "すべての面の合計面積。モデル内部の閉じた空洞の壁面も含みます。差し引きモードでは、切断によってできた面は含みません。"
-
-msgid "``newly_exposed_surface_area``"
-msgstr "``newly_exposed_surface_area``"
-
-msgid "Area of the surfaces created by the cut in subtract mode. Empty otherwise."
-msgstr "差し引きモードで切り取りによって新しく露出した面の面積。それ以外のモードでは空になります。"
-
-msgid "``base_area``"
-msgstr "``base_area``"
-
-msgid "Area of the flat faces at the rear end (largest X). ``0`` with a warning when there is no such face."
-msgstr "ベース面積。後端（X が最大の位置）にある平らな面の面積です。該当する面がない場合は ``0`` になり警告が出ます。"
-
-msgid "``volume``"
-msgstr "``volume``"
-
-msgid "Volume. Empty when the shape is not closed."
-msgstr "体積。閉じた形状でない場合は空になります。"
-
-msgid "``is_watertight``"
-msgstr "``is_watertight``"
-
-msgid "``True`` when the shape is closed (has no holes or gaps), so its volume can be calculated."
-msgstr "穴や隙間のない閉じた形状（watertight）であり、体積を計算できる場合は ``True``。"
 
 msgid "Projected area"
 msgstr "投影面積"
@@ -167,6 +122,57 @@ msgstr "同じ図心をモデル座標系の 3D 点で表したもの（GUI で�
 msgid "These columns are empty for ``measure``."
 msgstr "これらの列は ``measure`` では空になります。"
 
+msgid "Model size and shape"
+msgstr "モデルの寸法と形状"
+
+msgid "``volume``"
+msgstr "``volume``"
+
+msgid "Volume. Empty when the shape is not closed."
+msgstr "体積。閉じた形状でない場合は空になります。"
+
+msgid "``surface_area``"
+msgstr "``surface_area``"
+
+msgid "Area of all faces, including the walls of closed cavities inside the model. In subtract mode, surfaces created by the cut are not included."
+msgstr "すべての面の合計面積。モデル内部の閉じた空洞の壁面も含みます。差し引きモードでは、切断によってできた面は含みません。"
+
+msgid "``newly_exposed_surface_area``"
+msgstr "``newly_exposed_surface_area``"
+
+msgid "Area of the surfaces created by the cut in subtract mode. Empty otherwise."
+msgstr "差し引きモードで切り取りによって新しく露出した面の面積。それ以外のモードでは空になります。"
+
+msgid "``base_area``"
+msgstr "``base_area``"
+
+msgid "Area of the flat faces at the rear end (largest X). ``0`` with a warning when there is no such face."
+msgstr "ベース面積。後端（X が最大の位置）にある平らな面の面積です。該当する面がない場合は ``0`` になり警告が出ます。"
+
+msgid "``is_watertight``"
+msgstr "``is_watertight``"
+
+msgid "``True`` when the shape is closed (has no holes or gaps), so its volume can be calculated."
+msgstr "穴や隙間のない閉じた形状（watertight）であり、体積を計算できる場合は ``True``。"
+
+msgid "``x_min``, ``x_max``"
+msgstr "``x_min``, ``x_max``"
+
+msgid "Smallest and largest X coordinate of the model."
+msgstr "モデルの X 座標の最小値と最大値。"
+
+msgid "``y_min``, ``y_max``"
+msgstr "``y_min``, ``y_max``"
+
+msgid "Smallest and largest Y coordinate."
+msgstr "モデルの Y 座標の最小値と最大値。"
+
+msgid "``z_min``, ``z_max``"
+msgstr "``z_min``, ``z_max``"
+
+msgid "Smallest and largest Z coordinate."
+msgstr "モデルの Z 座標の最小値と最大値。"
+
 msgid "Calculation details"
 msgstr "計算の詳細"
 
@@ -187,12 +193,6 @@ msgstr "``base_tolerance``"
 
 msgid "Tolerance used to find the base face."
 msgstr "ベース面の判定に使った許容値。"
-
-msgid "``step_component_mode``"
-msgstr "``step_component_mode``"
-
-msgid "``filter`` or ``subtract`` for STEP files."
-msgstr "STEP ファイルでのコンポーネントモード（``filter`` または ``subtract``）。"
 
 msgid "``method``"
 msgstr "``method``"

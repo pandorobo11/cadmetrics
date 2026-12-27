@@ -151,9 +151,9 @@ Read the results
 Table
 ~~~~~
 
-The table starts with the active attitude mode's columns followed by ``Projected area``, the other
-angle pair, centroid (the center of the silhouette), and the model values. Scroll sideways to see
-all columns.
+The table shows the main columns: the chosen attitude mode's columns, ``Projected area``, the other
+attitude angles, centroid (the center of the silhouette), volume, surface area, base area, and the
+direction vector (which comes first in ``Unit vector`` mode).
 
 - Click a row to point the 3D view along that row's direction and show its values in the overlay.
 - Click a column header to sort.
@@ -165,8 +165,9 @@ all columns.
 - Numbers are shown with 6 significant digits. CSV files keep full precision.
 - Column headers include the unit, for example ``Projected area (m²)``.
 
-The ``File`` column is hidden because every row comes from the same loaded model. Copied rows and
-CSV files still include it.
+Other columns (such as the file, settings, and warnings) are hidden on screen because they are
+mostly the same in every row. Check ``Model Details`` for bounds, watertightness, and warnings.
+Copied rows and CSV files still include every column.
 
 See :doc:`Result Columns <results>` for the meaning of each column.
 
@@ -231,7 +232,10 @@ nose, so its wave drag is not meaningful. The section areas are not affected.
 - Use ``Save Chart…`` or ``Save CSV…`` to export the chart or table.
 
 Switching between ``Projected area`` and ``Sections`` keeps both sets of results. The section table
-supports column sorting and copying the same way as the :ref:`result table <gui-table>`.
+supports column sorting and copying the same way as the :ref:`result table <gui-table>`. On screen,
+it shows roll angle, x, area, slopes, wave drag, Sears-Haack reference values, and ``Open``; the
+mean D/q and any warnings appear above the table. Copied rows and CSV files include every
+:ref:`section result column <sections-result-columns>`.
 
 See :doc:`Cross Sections and the Area Rule <sections>` for what the values mean.
 

@@ -2,9 +2,9 @@ Result Columns
 ==============
 
 Every result has the same fields, whether it comes from the GUI, the CLI, or the Python API. The
-fields below are grouped by purpose, not by CSV column order. Use the CSV header to identify each
-column. Lengths, areas, and volumes use the output unit (``output_unit``), its square, and its cube.
-An empty cell means the value does not apply or could not be calculated.
+tables below follow the CSV column order, though scripts should still read columns by header name.
+Lengths, areas, and volumes use the output unit (``output_unit``), its square, and its cube. An
+empty cell means the value does not apply or could not be calculated.
 
 Cross-section results have their own columns; see
 :ref:`Cross Sections and the Area Rule <sections-result-columns>`.
@@ -23,6 +23,8 @@ Input and settings
      - Numbers of the STEP components included, separated by commas. Empty for STL.
    * - ``step_component_names``
      - Names of those components, separated by semicolons.
+   * - ``step_component_mode``
+     - ``filter`` or ``subtract`` for STEP files.
    * - ``input_unit``
      - Unit used to read the model.
    * - ``output_unit``
@@ -40,43 +42,16 @@ Direction
      - meaning
    * - ``attitude``
      - How the direction was given: ``alpha-beta``, ``roll-pitch``, or ``vector``. Empty for ``measure``.
-   * - ``roll_deg``, ``pitch_deg``
-     - Roll and pitch in degrees.
    * - ``alpha_deg``, ``beta_deg``
      - Angle of attack and sideslip in degrees.
+   * - ``roll_deg``, ``pitch_deg``
+     - Roll and pitch in degrees.
    * - ``direction_x``, ``direction_y``, ``direction_z``
      - The direction as a vector of length 1.
 
 Every row reports the direction in all three forms. The angles of the mode you used are kept
 exactly as you entered them; the others are calculated from the direction. See
 :ref:`Attitude Angles <attitude-how-results-report-the-direction>`.
-
-.. _results-model-size-and-shape:
-
-Model size and shape
---------------------
-
-.. list-table::
-   :header-rows: 1
-
-   * - column
-     - meaning
-   * - ``x_min``, ``x_max``
-     - Smallest and largest X coordinate of the model.
-   * - ``y_min``, ``y_max``
-     - Smallest and largest Y coordinate.
-   * - ``z_min``, ``z_max``
-     - Smallest and largest Z coordinate.
-   * - ``surface_area``
-     - Area of all faces, including the walls of closed cavities inside the model. In subtract mode, surfaces created by the cut are not included.
-   * - ``newly_exposed_surface_area``
-     - Area of the surfaces created by the cut in subtract mode. Empty otherwise.
-   * - ``base_area``
-     - Area of the flat faces at the rear end (largest X). ``0`` with a warning when there is no such face.
-   * - ``volume``
-     - Volume. Empty when the shape is not closed.
-   * - ``is_watertight``
-     - ``True`` when the shape is closed (has no holes or gaps), so its volume can be calculated.
 
 .. _results-projected-area:
 
@@ -97,6 +72,33 @@ Projected area
 
 These columns are empty for ``measure``.
 
+.. _results-model-size-and-shape:
+
+Model size and shape
+--------------------
+
+.. list-table::
+   :header-rows: 1
+
+   * - column
+     - meaning
+   * - ``volume``
+     - Volume. Empty when the shape is not closed.
+   * - ``surface_area``
+     - Area of all faces, including the walls of closed cavities inside the model. In subtract mode, surfaces created by the cut are not included.
+   * - ``newly_exposed_surface_area``
+     - Area of the surfaces created by the cut in subtract mode. Empty otherwise.
+   * - ``base_area``
+     - Area of the flat faces at the rear end (largest X). ``0`` with a warning when there is no such face.
+   * - ``is_watertight``
+     - ``True`` when the shape is closed (has no holes or gaps), so its volume can be calculated.
+   * - ``x_min``, ``x_max``
+     - Smallest and largest X coordinate of the model.
+   * - ``y_min``, ``y_max``
+     - Smallest and largest Y coordinate.
+   * - ``z_min``, ``z_max``
+     - Smallest and largest Z coordinate.
+
 Calculation details
 -------------------
 
@@ -111,8 +113,6 @@ Calculation details
      - Mesh angle limit actually used for STEP files, in radians.
    * - ``base_tolerance``
      - Tolerance used to find the base face.
-   * - ``step_component_mode``
-     - ``filter`` or ``subtract`` for STEP files.
    * - ``method``
      - How the values were calculated, for example ``step-brep`` (exact STEP geometry).
    * - ``load_elapsed_sec``
