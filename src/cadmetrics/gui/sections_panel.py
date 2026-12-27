@@ -63,6 +63,10 @@ _GUI_SPECS: tuple[ResultFieldSpec, ...] = tuple(
     )
 )
 SECTION_DISPLAY_FIELDS = [spec.key for spec in _GUI_SPECS]
+# Columns shown on screen; the others stay in copied rows and CSV.
+SECTION_VISIBLE_FIELDS = [
+    spec.key for spec in _GUI_SPECS if spec.gui_priority is not None and spec.key != "file"
+]
 _UNIT_POWERS = {
     "x": 1,
     "area_slope": 1,
@@ -828,8 +832,7 @@ class SectionsPanel(QtWidgets.QWidget):
         self.table.verticalHeader().setVisible(False)
         self.table.verticalHeader().setDefaultSectionSize(24)
         for column, key in enumerate(SECTION_DISPLAY_FIELDS):
-            if key == "file":
-                self.table.setColumnHidden(column, True)
+            self.table.setColumnHidden(column, key not in SECTION_VISIBLE_FIELDS)
         self.table.selectionModel().currentRowChanged.connect(self._emit_selected_row)
         self.copy_actions = TableCopyActions(
             self.table,

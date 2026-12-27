@@ -18,6 +18,7 @@ part of the bundled site.
 - Prefer short sentences and everyday words. Explain a technical term the first time it appears.
 - Start each page with what the reader can do, then how. Put rarely needed detail last.
 - Use the labels exactly as they appear in the GUI and CLI.
+- Explain each topic fully on one page only, and link to it from the others with a sentence or two.
 - Leave out implementation detail such as library calls, internal tolerances, and validation
   heuristics; put it in `devdocs/` instead.
 
@@ -80,7 +81,6 @@ How the site reaches users:
   includes it in the wheel as `cadmetrics/_docs_site`.
 - When the GUI runs from a checkout, `Help` > `Documentation` rebuilds the site from the checkout
   into a temporary directory, so edits are visible without reinstalling.
-- The release workflow also attaches the built site as `cadmetrics-docs-<tag>.zip`.
 
 From the repository root, build the same site locally with:
 
@@ -94,13 +94,38 @@ keeps Sphinx's compiled translations out of `docs/`.
 
 ## Images
 
-Images live in `docs/assets/`.
+Images live in `docs/assets/`. Both languages use the same files, so do not add words to an image;
+use numbers or symbols and explain them on the page. Show only the part of the window that the text needs, so
+that fewer GUI changes make an image out of date.
 
-- `gui-main.png`: PySide6 GUI screenshot with the satellite STEP sample loaded, alpha sweep
-  configured, the 3D viewer visible, and the results area shown.
+Every `gui-*.png` image comes from one script. Run it on a desktop after a GUI change that is visible in them:
 
-When refreshing `gui-main.png`, use a representative STEP sample and keep the left control
-panel visible so the README remains useful without additional context.
+```bash
+uv run python scripts/capture_gui_images.py
+```
+
+It opens the GUI, sets up each state with the bundled samples, and overwrites `docs/assets/gui-*.png`.
+Commit only the images whose content changed, because every version stays in the git history.
+
+- `gui-main.png`: the whole window with an alpha sweep, used in the README and on the home page
+- `gui-layout.png`: the same window with numbered parts
+- `gui-chart-lines.png`: the chart of a sweep over two angles
+- `gui-sections.png`: a cutting plane and the section area chart
+- `gui-direction.png`: the projection direction arrow and the centroid marker
+- `gui-components.png`: the component list and its two previews
+
+Three explanatory figures come from another script, which needs no desktop. Edit the script, not the
+SVG files:
+
+```bash
+uv run python scripts/draw_doc_figures.py
+```
+
+- `section-area.svg`: a winged body and its area distribution, calculated by cadmetrics
+- `cutting-planes.svg`: the cutting planes at and above Mach 1, and the roll angle
+- `mesh-error.svg`: the area error of coarse and fine meshes
+
+`attitude-angles.svg` is drawn by hand; edit the file directly.
 
 ## Sample models
 

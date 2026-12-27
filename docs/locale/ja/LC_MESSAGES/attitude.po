@@ -14,29 +14,23 @@ msgstr "姿勢角"
 msgid "This page defines the angles cadmetrics uses to describe the projection direction: the direction you look along when measuring projected area."
 msgstr "このページでは、投影面積を計測するときの投影方向（モデルを見る方向）を表すために cadmetrics が使う角度を定義します。"
 
-msgid "Coordinate system"
-msgstr "座標系"
+msgid "Projection direction"
+msgstr "投影方向"
 
-msgid "**X**: aft (toward the rear)"
-msgstr "**X**: 後方（後端に向かう向き）"
-
-msgid "**Y**: right"
-msgstr "**Y**: 右"
-
-msgid "**Z**: up"
-msgstr "**Z**: 上"
-
-msgid "If your model uses other axes, set the axis map first (see :ref:`Coordinate system <concepts-coordinate-system>`)."
-msgstr "モデルの座標軸が異なる場合は、あらかじめ軸の対応付け（axis map）を設定してください（:ref:`座標系 <concepts-coordinate-system>`\\ を参照）。"
-
-msgid "The projection direction is written as a vector of length 1:"
-msgstr "投影方向は長さ 1 のベクトルで表します。"
+msgid "The projection direction is written as a vector of length 1, in cadmetrics' :ref:`coordinate system <concepts-coordinate-system>`:"
+msgstr "投影方向は、cadmetrics の\\ :ref:`座標系 <concepts-coordinate-system>`\\ で、長さ 1 のベクトルとして表します。"
 
 msgid "Projected area is the silhouette area seen when looking along ``d``. Looking along ``d`` and along ``-d`` gives the same projected area."
 msgstr "投影面積は、``d`` に沿って見たときのシルエット（輪郭）の面積です。``d`` 方向から見ても ``-d`` 方向から見ても、投影面積は同じ値になります。"
 
 msgid "The angles describe the direction you look from. They do not rotate the model."
 msgstr "角度が表すのは「見る方向」であり、モデル自体を回転させるわけではありません。"
+
+msgid "Viewing direction d with positive alpha, seen from the side, and positive beta, seen from above"
+msgstr "正の alpha（横から見た図）と正の beta（上から見た図）での、見る方向 d"
+
+msgid "Left: the model from its side. With positive alpha, you look at it from the front and below. Right: the model from above. With positive beta, you look at it from the front and its right side."
+msgstr "左: モデルを横から見た図です。alpha が正のとき、モデルを前方の下側から見ます。右: モデルを上から見た図です。beta が正のとき、モデルを前方の右側から見ます。"
 
 msgid "Three ways to give the direction"
 msgstr "方向の 3 通りの指定方法"

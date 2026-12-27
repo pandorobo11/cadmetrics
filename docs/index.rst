@@ -25,24 +25,14 @@ Features
 - Shows the model and results in an interactive 3D view and chart
 - Saves results as CSV, including the settings and cadmetrics version used
 
-Before you start
-----------------
-
-- cadmetrics uses **X aft, Y right, Z up**. If your model uses other axes, set the axis map.
-- STL files have no unit and are read as **meters** by default. Set the input unit to ``mm`` if
-  your STL was exported in millimeters.
-- Projected area is calculated from a triangle mesh. The default is tuned for speed; use the
-  precise setting for final numbers.
-
-:doc:`Key Concepts <concepts>` explains these in a few minutes.
-
 Documentation
 -------------
 
 Start Here:
 
 - :doc:`Getting Started <getting-started>`: install and run your first measurement
-- :doc:`Key Concepts <concepts>`: what cadmetrics measures, axes, units, and components
+- :doc:`Key Concepts <concepts>`: read this before you measure your own model; axes, units, and what
+  the values mean
 
 Guides:
 

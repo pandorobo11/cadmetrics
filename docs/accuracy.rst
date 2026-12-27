@@ -8,8 +8,8 @@ Short version
 
 - For STEP files, **volume, surface area, and base area** are calculated from the exact CAD
   geometry. Mesh settings do not change them.
-- **Projected area** is always calculated from a triangle mesh, so it carries a small error that
-  depends on how fine the mesh is.
+- **Projected area** and **cross sections** are always calculated from a triangle mesh, so they
+  carry a small error that depends on how fine the mesh is.
 - The default mesh setting (``auto``, GUI ``Fast``) is meant for quickly exploring many directions.
   Its projected-area error is usually a few tenths of a percent or less.
 - For final numbers, rerun the directions that matter with ``auto-precise`` (GUI ``Precise``).
@@ -29,6 +29,12 @@ The error can go either way. For a convex shape such as a sphere, the mesh sits 
 true outline, so projected area comes out a little low. Around a round hole the mesh cuts into the
 hole, so the area comes out a little high. A coarse mesh is therefore not a safe upper or lower
 limit.
+
+.. image:: assets/mesh-error.svg
+   :alt: Coarse and fine meshes of a disk and of a round hole, with the area error in orange
+
+Left: a coarse and a fine mesh of a round outline. Right: the same for a round hole in a plate.
+Orange is the error in the area: missing on the left (−), extra on the right (+).
 
 Flat-faced shapes, such as boxes, have no mesh error.
 
@@ -108,6 +114,8 @@ What the mesh affects
      - depends on mesh settings?
    * - Projected area and centroid (silhouette center)
      - yes
+   * - Section areas and wave drag
+     - yes
    * - 3D view in the GUI
      - yes
    * - STEP volume and surface area
@@ -151,6 +159,9 @@ Base area
 Base area is the area of the flat faces at the very rear of the model (the largest X). A shape
 that only touches its rearmost point with a curve, such as a sphere, has no base face, so its base
 area is ``0`` with a warning.
+
+Only the rearmost faces count. If the rear end is stepped, flat rear-facing faces farther forward are
+not included, so add their area yourself if your base-drag estimate needs it.
 
 ``Base tolerance`` (``--base-tolerance``) decides how close to the rear end a face must be to count.
 The default rarely needs changing. Increase it a little for slightly uneven meshes exported from

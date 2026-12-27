@@ -152,6 +152,7 @@ def test_project_cli_accepts_axis_map(runner: CliRunner, tmp_path: Path) -> None
 
     assert result.exit_code == 0, result.output
     row = _csv_rows(output.read_text(encoding="utf-8"))[0]
+    assert row["axis_map"] == "-x,y,z"
     assert float(row["centroid_x"]) == pytest.approx(-0.5)
     assert float(row["centroid_y"]) == pytest.approx(0.5)
     assert float(row["centroid_z"]) == pytest.approx(0.5)

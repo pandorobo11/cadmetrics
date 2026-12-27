@@ -443,7 +443,7 @@ def sections(
     mach: float = typer.Option(
         1.0,
         "--mach",
-        help="Mach number. 1 cuts planes normal to X; above 1 cuts Mach planes.",
+        help="Mach number. 1 cuts planes normal to the flow; above 1 cuts Mach planes.",
     ),
     thetas: int = typer.Option(
         DEFAULT_THETA_COUNT,

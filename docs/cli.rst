@@ -29,8 +29,8 @@ Run ``cadmetrics COMMAND --help`` to see every option of a command. To enable ta
 shell, run ``cadmetrics --install-completion`` (or ``cadmetrics --show-completion`` to print the
 script).
 
-STL files work with the base package (``pip install cadmetrics``). STEP files need
-``pip install "cadmetrics[step]"``.
+STL files work with every installation. STEP files need the ``step`` extra; see
+:ref:`Install <getting-started-install>`.
 
 Output: terminal or CSV
 -----------------------
@@ -138,6 +138,9 @@ Calculate the cross-sectional area distribution along the flow. Like ``sweep``, 
 writes CSV rows to the terminal unless ``--out`` is given, and then prints a summary with the
 largest area, the wave drag D/q, and the matching Sears-Haack D/q (``--no-summary`` turns it off).
 
+The examples below run 101 sections at Mach 1 (planes normal to X), Mach 1.6 with 16 roll angles on
+a left-right symmetric model, and Mach 1.6 relative to a 3° angle-of-attack flow:
+
 .. code-block:: bash
 
    cadmetrics sections model.step --sections 101 --out sections.csv
@@ -150,15 +153,8 @@ largest area, the wave drag D/q, and the matching Sears-Haack D/q (``--no-summar
 
    cadmetrics sections model.step --mach 1.6 --alpha 3 --out sections.csv
 
-- ``--sections``: number of cutting planes from the front to the rear, 5 to 2001 (default 101).
-- ``--mach``: 1 (default) cuts planes normal to the flow; above 1 cuts Mach planes.
-- ``--alpha``, ``--beta``: angle of attack and sideslip of the flow in degrees (default 0, the flow
-  along +X). See :ref:`Flow direction <sections-flow-direction>`.
-- ``--thetas``: number of roll angles for Mach planes (default 16).
-- ``--symmetric``: the model is mirror-symmetric about the XZ plane; cut about half the roll
-  angles. ``--thetas`` must be even and ``--beta`` 0.
-
-See :doc:`Cross Sections and the Area Rule <sections>` for what the values mean.
+See :ref:`Settings <sections-settings>` for the section options, ranges, and defaults, and
+:doc:`Cross Sections and the Area Rule <sections>` for what the values mean.
 
 inspect
 -------

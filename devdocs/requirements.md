@@ -87,6 +87,8 @@ from STL and STEP files.
 - Projected-area output reports the projected 2D centroid and a corresponding 3D marker
   position on the projection plane through the model center.
 - Output rows report model XYZ coordinate bounds in the selected output unit.
+- Output rows report the axis map in the normalized form of the `axis_map` option, including the
+  default `x,y,z`, so it can be passed back to reproduce a result.
 - Output rows report the cadmetrics package version and git hash used for calculation.
 - With normalized projection direction `d = (d_x, d_y, d_z)`, recovered output angles are
   `alpha = atan2(d_z, d_x)`, `beta = asin(-d_y)`,
@@ -132,37 +134,38 @@ Advanced settings for single STEP files and same-format multi-file STEP assembli
 - `file`
 - `step_components`
 - `step_component_names`
+- `step_component_mode`
 - `input_unit`
 - `output_unit`
+- `axis_map`
 - `attitude`
-- `roll_deg`
-- `pitch_deg`
 - `alpha_deg`
 - `beta_deg`
+- `roll_deg`
+- `pitch_deg`
 - `direction_x`
 - `direction_y`
 - `direction_z`
-- `x_min`
-- `x_max`
-- `y_min`
-- `y_max`
-- `z_min`
-- `z_max`
-- `surface_area`
-- `newly_exposed_surface_area`
-- `base_area`
-- `volume`
 - `projected_area`
 - `centroid_u`
 - `centroid_v`
 - `centroid_x`
 - `centroid_y`
 - `centroid_z`
+- `volume`
+- `surface_area`
+- `newly_exposed_surface_area`
+- `base_area`
 - `is_watertight`
+- `x_min`
+- `x_max`
+- `y_min`
+- `y_max`
+- `z_min`
+- `z_max`
 - `mesh_deflection`
 - `angular_deflection`
 - `base_tolerance`
-- `step_component_mode`
 - `method`
 - `load_elapsed_sec`
 - `elapsed_sec`

@@ -6,6 +6,12 @@ curve, the *area distribution* S(x), is what the transonic and supersonic area r
 the smoother it is, the lower the wave drag. Use it to find where the area grows too quickly, for
 example where the wing joins the fuselage, and to compare design changes.
 
+.. image:: assets/section-area.svg
+   :alt: A body with swept wings above its section area curve S(x)
+
+The solid line is the area distribution of the model above it. The dashed line is the body alone:
+the wing adds a bump between the two vertical lines.
+
 .. _sections-what-is-calculated:
 
 What is calculated
@@ -21,6 +27,12 @@ area inside each cut. By default the flow runs along +X; see
   supersonic area rule. Leaning planes cut the model differently depending on which side they
   lean toward, so cadmetrics cuts them at several *roll angles* θ around the flow and gives one
   area distribution for each. θ = 0° leans toward +Y and θ = 90° toward +Z.
+
+.. image:: assets/cutting-planes.svg
+   :alt: Cutting planes at Mach 1 and above Mach 1, and the roll angle
+
+Left and center: the model from above, with the cutting planes at Mach 1 and above Mach 1 (θ = 0°).
+Right: the model from behind, with the direction the planes lean toward at a roll angle θ.
 
 Every section area is the area of the cut seen along the flow, that is, projected onto the plane
 normal to the flow. ``x`` is where the cutting plane crosses the flow axis through the model
@@ -94,47 +106,55 @@ Python
 
 See :ref:`Using Python <api-cross-sections>`.
 
+.. _sections-settings:
+
 Settings
 --------
 
 .. list-table::
    :header-rows: 1
+   :widths: 20 15 17 10 38
 
-   * - setting
-     - GUI
+   * - GUI
      - CLI
+     - Python
      - default
      - meaning
-   * - Sections
-     - ``Sections``
+   * - ``Sections``
      - ``--sections``
+     - ``section_count``
      - 101
      - Number of cutting planes, 5 to 2001.
-   * - Mach
-     - ``Mach``
+   * - ``Mach``
      - ``--mach``
+     - ``mach``
      - 1
      - Mach number, 1 to 10.
-   * - Alpha
-     - ``Alpha``
+   * - ``Alpha``
      - ``--alpha``
+     - ``alpha_deg``
      - 0
      - Angle of attack of the flow in degrees.
-   * - Beta
-     - ``Beta``
+   * - ``Beta``
      - ``--beta``
+     - ``beta_deg``
      - 0
      - Sideslip angle of the flow in degrees.
-   * - Roll angles
-     - ``Roll angles``
+   * - ``Roll angles``
      - ``--thetas``
+     - ``theta_count``
      - 16
-     - Number of equally spaced roll angles, above Mach 1 only.
-   * - Symmetric
-     - ``Mirror-symmetric about XZ``
+     - Equally spaced roll angles, 1 to 72.
+   * - ``Mirror-symmetric about XZ``
      - ``--symmetric``
+     - ``symmetric``
      - off
-     - Cut about half the roll angles and count each one twice. Needs an even number of roll angles and Beta 0.
+     - Cut one of each left-right pair.
+
+``Roll angles`` (``--thetas`` / ``theta_count``) and ``Mirror-symmetric about XZ`` (``--symmetric`` /
+``symmetric``) are used above Mach 1 only. The symmetric option is for models that are
+mirror-symmetric about the XZ plane: it cuts only one of each left-right pair of roll angles and
+counts it twice, and needs an even number of roll angles and Beta 0.
 
 .. _sections-flow-direction:
 
@@ -155,7 +175,7 @@ below the axis, and above Mach 1, where the Mach planes on the upper and lower s
 differently relative to the model.
 
 Any angle can be used, but the area rule and the wave drag D/q assume that the flow runs nearly
-along the body. Above 15° of alpha or beta, cadmetrics warns that the results are only a rough
+along the body. If alpha or beta is more than 15° in either direction, cadmetrics warns that the results are only a rough
 reference; real cruise angles are a few degrees.
 
 A flat base that is normal to X is no longer normal to the flow, so its area tapers to zero over
@@ -239,15 +259,28 @@ bumps in the area curve matter more than a smooth difference from the dashed Sea
 
 What to look for:
 
-- A **step** in the slope is a kink in the area curve, for example where a wing root starts.
-- A **sharp swing** up and down is a narrow bump, for example a canopy or a wing over a short
-  stretch of the body. Spreading it out along x lowers the drag.
-- A **spike** in the differences is a jump in the area, such as a flat front face. It is the
-  most expensive shape there is.
-- Where the fitted line ripples around a step or spike, the series cannot follow a shape that
-  sharp. The wave drag of such a model depends on the number of sections, so compare runs with
-  the same ``Sections``.
-- Where the fitted line follows the dashed one closely, there is little to gain.
+.. list-table::
+   :header-rows: 1
+   :widths: 26 38 36
+
+   * - what you see
+     - what it means
+     - effect on the wave drag
+   * - A **step** in the slope
+     - A kink in the area curve, for example where a wing root starts.
+     - Adds wave drag.
+   * - A **sharp swing** up and down
+     - A narrow bump, for example a canopy or a wing over a short stretch of the body.
+     - Adds wave drag; spreading the bump out along x lowers it.
+   * - A **spike** in the differences
+     - A jump in the area, such as a flat front face.
+     - The most expensive shape there is.
+   * - Fitted line ripples around a step or spike
+     - The sine series cannot follow a shape that sharp.
+     - Depends on the number of sections, so compare runs with the same ``Sections``.
+   * - Fitted line follows the dashed one closely
+     - The slope already matches the Sears-Haack reference there.
+     - Little left to gain.
 
 .. _sections-wave-drag-by-term:
 
@@ -341,7 +374,7 @@ Section results have their own CSV columns, one row per cutting plane:
    * - ``open_section``
      - ``True`` when the plane crosses a hole in the mesh, so the area may be too small.
 
-The file, unit, component, mesh, method, version, and warning columns mean the same as in
+The file, unit, axis map, component, mesh, method, version, and warning columns mean the same as in
 :doc:`Result Columns <results>`.
 
 Tips

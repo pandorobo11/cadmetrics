@@ -84,7 +84,7 @@ def _inspect_model_with_options(
     transformed = transform_model_axes(model, options.axis_map)
     # Display-only component meshes are not part of model preparation.
     elapsed = perf_counter() - start - model.component_mesh_elapsed_sec
-    return replace(transformed, load_elapsed_sec=elapsed)
+    return replace(transformed, axis_map=options.axis_map, load_elapsed_sec=elapsed)
 
 
 def measure(
@@ -159,6 +159,7 @@ def _model_row(model: ModelData, *, projected: bool) -> MeasurementRow:
         cadmetrics_version=model.cadmetrics_version,
         cadmetrics_hash=model.cadmetrics_hash,
         warnings=model.warnings,
+        axis_map=model.axis_map,
     )
 
 

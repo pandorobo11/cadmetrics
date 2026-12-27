@@ -31,18 +31,22 @@ results widget with a scalable table model; and makes one typed result schema dr
 documentation fields. GUI packaging and interaction checks now exercise behavior instead of
 matching implementation source text.
 
+From v0.14.0, each release has its own notes in [`release_notes/`](release_notes/), written for
+users. List what they have to act on first, such as changed defaults, CSV columns, and requirements.
+
 Before tagging a release:
 
 1. Update `project.version` in `pyproject.toml`.
 2. Run `uv lock`.
-3. Run `uv run ruff format --check .`.
-4. Run `uv run ruff check .`.
-5. Run `uv run mypy`.
-6. Run `uv run pytest -n auto`.
-7. Commit the version bump and changes.
-8. Wait until `Test (macos-latest, Python 3.13)` succeeds in the CI run for that commit on `main`.
+3. Write `devdocs/release_notes/vX.Y.Z.md`.
+4. Run `uv run ruff format --check .`.
+5. Run `uv run ruff check .`.
+6. Run `uv run mypy`.
+7. Run `uv run pytest -n auto`.
+8. Commit the version bump and changes.
+9. Wait until `Test (macos-latest, Python 3.13)` succeeds in the CI run for that commit on `main`.
    If GitHub had no macOS runner, rerun the failed job.
-9. Create and push a matching tag, for example:
+10. Create and push a matching tag, for example:
 
 ```bash
 git tag vX.Y.Z
@@ -52,8 +56,10 @@ git push origin vX.Y.Z
 The release workflow refuses a commit without a successful macOS test. Pull requests also run that
 test, but it does not block merging, because GitHub often has no free macOS arm64 runner.
 
-Pushing a `v*` tag automatically builds the package and creates a GitHub Release with the
-wheel and source distribution attached.
+Pushing a `v*` tag automatically builds the package and creates a GitHub Release with the wheel
+attached. The release text is the notes file followed by GitHub's list of merged pull requests; the
+workflow fails if the notes file is missing. cadmetrics is not published to PyPI, and the wheel is the
+only file attached to the release.
 
 CI builds the distributions once, alongside the tests, and uploads them as a run-scoped artifact.
 The package smoke job on Ubuntu downloads it, installs the base package, installs the `step` extra
@@ -73,9 +79,17 @@ the wheel does not contain a `.git` directory. If a wheel is built outside a git
 cadmetrics falls back to an embedded hash from the source distribution when one is present, or
 `unknown` otherwise.
 
-The release workflow also archives `.hatch-build/cadmetrics-docs-site` as
-`cadmetrics-docs-<tag>.zip` and attaches it to the GitHub Release. After extracting the archive,
-open `index.html` in a browser to read the documentation offline.
+## Dependency minimums
+
+CI tests the versions in `uv.lock`, not the minimums in `pyproject.toml`. The minimums were checked by
+hand for v0.14.0 on macOS with Python 3.12:
+
+- `shapely>=2.0.6`: 2.0.2 fails to import with NumPy 2.
+- `typer>=0.15.4`: the CLI does not start with 0.12, and its tests fail with 0.13.1.
+- `pyvista>=0.45`: 0.44.0 does not limit the VTK version and fails with VTK 9.5 and newer. Later
+  versions declare the VTK versions they support.
+- `cadquery-ocp>=7.8`: with 7.8.1 cadmetrics reads metre and inch files correctly, but six tests in
+  `tests/test_step_ocp.py` fail because that version writes their input files in another unit.
 
 ## Python compatibility
 

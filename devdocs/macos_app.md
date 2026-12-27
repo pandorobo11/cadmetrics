@@ -2,7 +2,7 @@
 
 `dist/Cadmetrics.app` is a development helper for running the GUI from a checkout as a normal
 macOS app, mainly so accessibility clients such as Computer Use can find it. It is not a
-standalone distribution. Users install the GUI with `pip install "cadmetrics[gui]"` and run
+standalone distribution. Users install the released wheel with the `gui` extra and run
 `cadmetrics-gui` instead.
 
 ## Build and launch

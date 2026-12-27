@@ -75,7 +75,7 @@ msgid "The smallest and largest X, Y, and Z coordinates of the model (``x_min`` 
 msgstr "モデルの X、Y、Z 座標の最小値と最大値（``x_min`` 〜 ``z_max``）。出力単位で報告されます。詳しくは\\ :ref:`結果の列 <results-model-size-and-shape>`\\ を参照してください。"
 
 msgid "B-Rep"
-msgstr "B-Rep / CAD の正確な形状データ（B-Rep）"
+msgstr "B-Rep（CAD の正確な形状データ）"
 
 msgid "Short for *boundary representation*, the exact mathematical surfaces and solids stored inside a STEP file. By default, cadmetrics computes STEP volume, surface area, and base area directly from the B-Rep. See :ref:`STEP and STL files <concepts-step-and-stl-files>`."
 msgstr "*boundary representation*\\ （境界表現）の略で、STEP ファイル内に保存されている数学的に正確な曲面やソリッドのデータ。既定では、cadmetrics は STEP の体積、表面積、ベース面積を B-Rep から直接計算します。詳しくは :ref:`STEP ファイルと STL ファイル <concepts-step-and-stl-files>`\\ を参照してください。"

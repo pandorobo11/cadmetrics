@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from cadmetrics import ModelData
+from cadmetrics import ModelData, measure, project, sections, sweep
 from cadmetrics.api import inspect_model, measure_model, project_model, sweep_model
 
 
@@ -28,6 +28,7 @@ def model():
         step_metric_source="brep",
         step_component_mode="subtract",
         load_elapsed_sec=1.25,
+        axis_map="x,-z,y",
         cadmetrics_version="test-version",
         cadmetrics_hash="test-hash",
         warnings=("volume unavailable", "surface history unavailable"),
@@ -49,6 +50,7 @@ def test_measure_project_and_sweep_preserve_model_metadata(model) -> None:
         "file": str(model.path),
         "input_unit": "mm",
         "output_unit": "cm",
+        "axis_map": "x,-z,y",
         "volume": None,
         "surface_area": None,
         "newly_exposed_surface_area": 2.5,
@@ -105,3 +107,19 @@ def test_model_data_retains_legacy_positional_fields() -> None:
         "cadmetrics_hash",
         "warnings",
     )
+
+
+@pytest.mark.parametrize(("option", "recorded"), [(None, "x,y,z"), ("+X, -Z, y", "x,-z,y")])
+def test_rows_record_the_axis_map_in_the_form_the_option_accepts(option, recorded) -> None:
+    cube = Path(__file__).parent / "data" / "unit_cube.stl"
+    options = {} if option is None else {"axis_map": option}
+
+    rows = [
+        measure(cube, **options),
+        project(cube, **options),
+        *sweep(cube, alpha_deg="0:10:10", **options),
+        *sections(cube, section_count=5, **options).rows(),
+    ]
+
+    assert {row.to_csv_row()["axis_map"] for row in rows} == {recorded}
+    assert measure(cube, axis_map=recorded).to_csv_row()["axis_map"] == recorded

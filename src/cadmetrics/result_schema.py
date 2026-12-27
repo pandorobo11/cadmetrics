@@ -28,6 +28,7 @@ class ResultFieldSpec:
     key: str
     description: str
     gui_label: str
+    # Position in the GUI tables. Fields without one are hidden on screen but still copied.
     gui_priority: int | None = None
     serializer: CsvSerializer = field(default=_scalar, repr=False, compare=False)
 
@@ -76,26 +77,18 @@ RESULT_FIELD_SPECS = (
         label="Component names",
         serializer=_semicolon_separated,
     ),
+    _spec("step_component_mode", "`filter` or `subtract` for STEP input"),
     _spec("input_unit", "unit used when reading the model", label="Input unit"),
     _spec("output_unit", "unit used for output values", label="Output unit"),
+    _spec(
+        "axis_map",
+        "model axes used as X, Y, and Z, in the form of the `axis_map` option; `x,y,z` when unchanged",
+        label="Axis map",
+    ),
     _spec(
         "attitude",
         "attitude input mode (`alpha-beta`, `roll-pitch`, or `vector`); empty without a projection",
         label="Attitude",
-    ),
-    _spec(
-        "roll_deg",
-        "roll angle; as requested in `roll-pitch` mode, otherwise recovered from the "
-        "projection direction",
-        label="Roll (°)",
-        priority=3,
-    ),
-    _spec(
-        "pitch_deg",
-        "pitch angle; as requested in `roll-pitch` mode, otherwise recovered from the "
-        "projection direction",
-        label="Pitch (°)",
-        priority=4,
     ),
     _spec(
         "alpha_deg",
@@ -112,50 +105,36 @@ RESULT_FIELD_SPECS = (
         priority=2,
     ),
     _spec(
+        "roll_deg",
+        "roll angle; as requested in `roll-pitch` mode, otherwise recovered from the "
+        "projection direction",
+        label="Roll (°)",
+        priority=3,
+    ),
+    _spec(
+        "pitch_deg",
+        "pitch angle; as requested in `roll-pitch` mode, otherwise recovered from the "
+        "projection direction",
+        label="Pitch (°)",
+        priority=4,
+    ),
+    _spec(
         "direction_x",
         "normalized projection-direction X component",
         label="Direction X",
+        priority=14,
     ),
     _spec(
         "direction_y",
         "normalized projection-direction Y component",
         label="Direction Y",
+        priority=15,
     ),
     _spec(
         "direction_z",
         "normalized projection-direction Z component",
         label="Direction Z",
-    ),
-    _spec("x_min", "minimum model X coordinate in `output_unit`", label="X min"),
-    _spec("x_max", "maximum model X coordinate in `output_unit`", label="X max"),
-    _spec("y_min", "minimum model Y coordinate in `output_unit`", label="Y min"),
-    _spec("y_max", "maximum model Y coordinate in `output_unit`", label="Y max"),
-    _spec("z_min", "minimum model Z coordinate in `output_unit`", label="Z min"),
-    _spec("z_max", "maximum model Z coordinate in `output_unit`", label="Z max"),
-    _spec(
-        "surface_area",
-        "surface area in `output_unit^2`",
-        label="Surface area",
-        priority=12,
-    ),
-    _spec(
-        "newly_exposed_surface_area",
-        "surface area newly exposed and excluded in subtraction mode",
-        label="Newly exposed area",
-    ),
-    _spec(
-        "base_area",
-        "exterior face area at cadmetrics-coordinate `Xmax` in `output_unit^2`; `0` with a "
-        "warning when no face is found",
-        label="Base area",
-        priority=13,
-    ),
-    _spec(
-        "volume",
-        "volume in `output_unit^3`; empty for non-watertight STL and open, invalid, or "
-        "surface-only STEP shapes",
-        label="Volume",
-        priority=11,
+        priority=16,
     ),
     _spec(
         "projected_area",
@@ -193,11 +172,41 @@ RESULT_FIELD_SPECS = (
         label="Centroid Z",
         priority=10,
     ),
+    _spec(
+        "volume",
+        "volume in `output_unit^3`; empty for non-watertight STL and open, invalid, or "
+        "surface-only STEP shapes",
+        label="Volume",
+        priority=11,
+    ),
+    _spec(
+        "surface_area",
+        "surface area in `output_unit^2`",
+        label="Surface area",
+        priority=12,
+    ),
+    _spec(
+        "newly_exposed_surface_area",
+        "surface area newly exposed and excluded in subtraction mode",
+        label="Newly exposed area",
+    ),
+    _spec(
+        "base_area",
+        "exterior face area at cadmetrics-coordinate `Xmax` in `output_unit^2`; `0` with a "
+        "warning when no face is found",
+        label="Base area",
+        priority=13,
+    ),
     _spec("is_watertight", "mesh or STEP topology watertightness when known", label="Watertight"),
+    _spec("x_min", "minimum model X coordinate in `output_unit`", label="X min"),
+    _spec("x_max", "maximum model X coordinate in `output_unit`", label="X max"),
+    _spec("y_min", "minimum model Y coordinate in `output_unit`", label="Y min"),
+    _spec("y_max", "maximum model Y coordinate in `output_unit`", label="Y max"),
+    _spec("z_min", "minimum model Z coordinate in `output_unit`", label="Z min"),
+    _spec("z_max", "maximum model Z coordinate in `output_unit`", label="Z max"),
     _spec("mesh_deflection", "effective STEP tessellation deflection, if applicable"),
     _spec("angular_deflection", "effective STEP angular deflection, if applicable"),
     _spec("base_tolerance", "relative tolerance used to identify Xmax base faces"),
-    _spec("step_component_mode", "`filter` or `subtract` for STEP input"),
     _spec("method", "calculation backend summary"),
     _spec(
         "load_elapsed_sec",
@@ -248,11 +257,13 @@ SECTION_FIELD_SPECS = (
     RESULT_FIELD_BY_KEY["file"],
     RESULT_FIELD_BY_KEY["step_components"],
     RESULT_FIELD_BY_KEY["step_component_names"],
+    RESULT_FIELD_BY_KEY["step_component_mode"],
     RESULT_FIELD_BY_KEY["input_unit"],
     RESULT_FIELD_BY_KEY["output_unit"],
+    RESULT_FIELD_BY_KEY["axis_map"],
     _spec(
         "mach",
-        "Mach number; 1 cuts planes normal to X, above 1 cuts Mach planes",
+        "Mach number; 1 cuts planes normal to the flow, above 1 cuts Mach planes",
         label="Mach",
     ),
     _spec(
@@ -293,7 +304,7 @@ SECTION_FIELD_SPECS = (
         "area_slope",
         "dArea/dX by finite differences, in `output_unit`",
         label="dArea/dX",
-        priority=3,
+        priority=4,
     ),
     _spec(
         "fitted_area_slope",
@@ -305,7 +316,7 @@ SECTION_FIELD_SPECS = (
         "sears_haack_area",
         "area of the Sears-Haack body with the same length and volume, in `output_unit^2`",
         label="Sears-Haack area",
-        priority=4,
+        priority=3,
     ),
     _spec(
         "sears_haack_area_slope",
@@ -317,11 +328,13 @@ SECTION_FIELD_SPECS = (
         "wave_drag_area",
         "linear-theory wave drag D/q of this roll angle's equivalent body, in `output_unit^2`",
         label="Wave drag D/q",
+        priority=7,
     ),
     _spec(
         "sears_haack_drag_area",
         "D/q of the matching Sears-Haack body, in `output_unit^2`",
         label="Sears-Haack D/q",
+        priority=8,
     ),
     _spec(
         "mean_wave_drag_area",
@@ -332,10 +345,10 @@ SECTION_FIELD_SPECS = (
         "open_section",
         "true when the plane crosses a hole in the mesh, so the area may be too small",
         label="Open",
+        priority=9,
     ),
     RESULT_FIELD_BY_KEY["mesh_deflection"],
     RESULT_FIELD_BY_KEY["angular_deflection"],
-    RESULT_FIELD_BY_KEY["step_component_mode"],
     RESULT_FIELD_BY_KEY["method"],
     RESULT_FIELD_BY_KEY["cadmetrics_version"],
     RESULT_FIELD_BY_KEY["cadmetrics_hash"],

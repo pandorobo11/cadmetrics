@@ -19,10 +19,10 @@ What cadmetrics measures
      - The volume enclosed by the model. Only available for closed (:ref:`watertight <glossary-watertight>`, with no holes or gaps) shapes.
      - ``volume``
    * - Surface area
-     - The total area of the model's outer surface.
+     - The total area of all faces of the model, including the walls of closed cavities inside it.
      - ``surface_area``
    * - Base area
-     - The area of the flat faces at the very rear of the model (the largest X position). Useful as the base area for base-drag estimates.
+     - The area of the flat faces at the very rear of the model (the largest X position). It is ``0`` when the rear end is rounded. See :ref:`Base area <accuracy-base-area>`.
      - ``base_area``
    * - Projected area
      - The area of the model's silhouette when you look at it along one direction.
@@ -67,25 +67,14 @@ to tell cadmetrics which of your axes is its X, Y, and Z:
 ``x,-z,y`` means: cadmetrics X is your X, cadmetrics Y is your −Z, and cadmetrics Z is your Y. Each
 of your axes must be used exactly once.
 
-Projection direction and attitude
----------------------------------
+Projection direction
+--------------------
 
-Projected area depends on the direction you look from. cadmetrics calls this the projection
-direction, and you can give it in three ways:
+Projected area depends on the direction you look from. With all angles at 0 you look along +X, so
+you see the model from the front. The angles turn your viewing direction, not the model.
 
-- **Alpha / Beta**: angle of attack and sideslip, as used in aerodynamics
-- **Roll / Pitch**: how far the direction tilts away from +X (pitch) and around which side
-  (roll)
-- **Unit vector**: the direction as ``x, y, z`` numbers
-
-With all angles at 0 the direction is +X, so you see the model from the front. The angles
-describe the direction you look from, not a rotation of the model.
-
-In the GUI and with the CLI ``sweep`` command you can give a range of angles. cadmetrics then
-calculates every combination, for example every alpha from 0 to 90° for every beta from −10 to
-10°. One calculation is limited to 10,000 combinations.
-
-See :doc:`Attitude Angles <attitude>` for the exact definitions and formulas.
+See :doc:`Attitude Angles <attitude>` for the ways to give the direction and which way each angle
+turns.
 
 .. _concepts-units:
 
@@ -98,26 +87,26 @@ Units
 
 Supported units are ``m``, ``mm``, ``cm``, ``in``, and ``ft``.
 
-STL files exported in millimeters are common. In that case, set the input unit to ``mm``. Otherwise,
-with the same output unit, lengths will be 1000 times too large, areas 1,000,000 times too large,
-and volumes 1,000,000,000 times too large. For STEP files, keep ``auto`` unless you know the unit
-stored in the file is wrong: an explicit input unit reinterprets the numbers in the file.
+STL files exported in millimeters are common. In that case, set the input unit to ``mm``; otherwise
+the results are :ref:`off by large factors <troubleshooting-scale>`. For STEP files, keep ``auto``
+unless you know the unit stored in the file is wrong: an explicit input unit reinterprets the
+numbers in the file.
 
 .. _concepts-step-and-stl-files:
 
 STEP and STL files
 ------------------
 
-cadmetrics reads STL (ASCII and binary) and STEP (``.step``, ``.stp``) files. STEP support needs the
-``step`` extra (``pip install "cadmetrics[step]"``).
+- **STEP** files (``.step``, ``.stp``) hold exact CAD geometry. Volume, surface area, and base area are
+  calculated from that exact geometry by default. Solids that overlap are merged first, so the
+  overlap is counted once.
+- **STL** files (ASCII and binary) hold a triangle mesh, so every value is calculated from the
+  triangles. Parts are not merged: where they overlap, volume and surface area count the overlap
+  twice, even within one file.
 
-- **STEP** files hold exact CAD geometry. Volume, surface area, and base area are calculated from
-  that exact geometry by default.
-- **STL** files hold a triangle mesh, so every value is calculated from the triangles.
-
-Projected area is always calculated from a triangle mesh. For STEP files cadmetrics generates
-that mesh itself, and its fineness affects the result slightly. See
-:doc:`Accuracy and Mesh Settings <accuracy>`.
+Projected area is always calculated from a triangle mesh, and overlaps are counted once for both
+formats. For STEP files cadmetrics generates that mesh itself. The default mesh is tuned for speed;
+use the precise setting for final numbers. See :doc:`Accuracy and Mesh Settings <accuracy>`.
 
 .. _concepts-several-files-as-one-model:
 
@@ -125,29 +114,17 @@ Several files as one model
 --------------------------
 
 You can open several files at once. cadmetrics treats them as one combined model, for example a
-fuselage, wings, and tail stored in separate files.
-
-- All files must be the same format: STEP and STL cannot be mixed.
-- **STEP** files are merged into one solid before measuring, so places where parts overlap are
-  counted only once.
-- **STL** files are simply put together. Where parts overlap, volume and surface area count the
-  overlap twice. Projected area is still correct, because overlaps in the silhouette are counted
-  once.
+fuselage, wings, and tail stored in separate files. All files must be the same format: STEP and STL
+cannot be mixed. Overlaps between files are counted in the same way as overlaps within one file.
 
 .. _concepts-step-components:
 
 STEP components
 ---------------
 
-A STEP file often contains several solid bodies, called components here. You can choose which
-of them to include:
-
-- GUI: the ``Components`` section
-- CLI: ``--step-component INDEX`` (repeat it for each component)
-- Python: ``step_components=(1, 3)``
-
-Components are numbered from 1. With several files, numbering continues across files in the
-order you gave them. Use the GUI list or ``cadmetrics inspect`` to see the numbers and names.
+A STEP file often contains several solid bodies, called components here. You can choose which of
+them to include; :ref:`Common Tasks <common-tasks-step-components>` shows how. Components are numbered
+from 1. With several files, numbering continues across files in the order you gave them.
 
 There are two ways to treat the components you leave out:
 
@@ -166,4 +143,3 @@ What cadmetrics does not do
 - It does not repair broken geometry. Fix open, self-intersecting, or otherwise invalid models in
   your CAD or mesh tool first.
 - It measures one combined model at a time.
-- It writes results as CSV; it does not create Excel or HTML reports.

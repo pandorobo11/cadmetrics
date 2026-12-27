@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from cadmetrics.csv_io import CSV_FIELDS, write_rows_csv
+from cadmetrics.csv_io import CSV_FIELDS, SECTION_CSV_FIELDS, write_rows_csv
 from cadmetrics.types import MeasurementRow
 
 
@@ -30,11 +30,28 @@ def test_csv_writer_preserves_schema_order_and_special_serialization(tmp_path: P
     assert records[0]["file"] == "model.step"
     assert records[0]["pitch_deg"] == ""
     assert records[0]["attitude"] == ""
-    assert CSV_FIELDS.index("attitude") == CSV_FIELDS.index("roll_deg") - 1
     assert records[0]["is_watertight"] == "True"
     assert records[0]["step_components"] == "1,3"
     assert records[0]["step_component_names"] == "Body; Tail"
     assert records[0]["warnings"] == "first; second"
+
+
+def test_csv_columns_run_from_the_input_to_the_results_and_the_record() -> None:
+    """Scripts may read columns by position, so a new order has to be a deliberate change."""
+    assert (
+        CSV_FIELDS
+        == (
+            "file step_components step_component_names step_component_mode "
+            "input_unit output_unit axis_map "
+            "attitude alpha_deg beta_deg roll_deg pitch_deg direction_x direction_y direction_z "
+            "projected_area centroid_u centroid_v centroid_x centroid_y centroid_z "
+            "volume surface_area newly_exposed_surface_area base_area is_watertight "
+            "x_min x_max y_min y_max z_min z_max "
+            "mesh_deflection angular_deflection base_tolerance method "
+            "load_elapsed_sec elapsed_sec cadmetrics_version cadmetrics_hash warnings"
+        ).split()
+    )
+    assert SECTION_CSV_FIELDS[:7] == CSV_FIELDS[:7]
 
 
 @pytest.mark.parametrize("link_kind", ["symbolic", "hard"])

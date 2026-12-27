@@ -83,6 +83,24 @@ msgstr "STL の一部の三角形が裏返っている。"
 msgid "Recalculate or unify face normals in your mesh tool and export again."
 msgstr "メッシュツールで法線の向きを再計算・統一して再出力する。"
 
+msgid "``Mesh contains closed shells with opposing face orientations; signed shell volumes may cancel, so volume is unavailable.``"
+msgstr "``Mesh contains closed shells with opposing face orientations; signed shell volumes may cancel, so volume is unavailable.``"
+
+msgid "The STL mesh has several closed parts, and some of them are inside out."
+msgstr "STL メッシュに閉じた部品が複数あり、その一部が裏返っている。"
+
+msgid "Make the face normals of every part point outward in your mesh tool and export again."
+msgstr "メッシュツールですべての部品の法線を外向きに揃えて再出力する。"
+
+msgid "``Mesh has a closed shell with an invalid or near-zero signed volume; volume is unavailable.``"
+msgstr "``Mesh has a closed shell with an invalid or near-zero signed volume; volume is unavailable.``"
+
+msgid "A closed part of the STL mesh encloses almost no volume, for example because it is flat."
+msgstr "STL メッシュの閉じた部品の中に、つぶれて平らになっているなど、体積がほとんどないものがある。"
+
+msgid "Remove or repair that part in your mesh tool and export again."
+msgstr "メッシュツールでその部品を削除または修復して再出力する。"
+
 msgid "``STEP shape is open, invalid, or contains non-solid faces; volume was left unset.``"
 msgstr "``STEP shape is open, invalid, or contains non-solid faces; volume was left unset.``"
 
@@ -209,6 +227,15 @@ msgstr "重なり合う STEP ソリッドを 1 つのソリッドに結合（ブ
 msgid "Fix overlapping or touching parts in your CAD tool, or exclude parts you do not need."
 msgstr "CAD ツールで重なりや接触箇所を修正するか、不要な部品を除外する。"
 
+msgid "``STL assembly meshes were concatenated without boolean union; overlapping volume and surface area may double-count.``"
+msgstr "``STL assembly meshes were concatenated without boolean union; overlapping volume and surface area may double-count.``"
+
+msgid "Always shown when you open several STL files as one model, whether they overlap or not."
+msgstr "複数の STL ファイルを 1 つのモデルとして開くと、重なりの有無にかかわらず必ず表示される。"
+
+msgid "Nothing to do if the parts do not overlap. If they do, merge them in your CAD tool before exporting."
+msgstr "部品が重なっていなければ対処は不要。重なっている場合は、CAD ツールで結合してから出力する。"
+
 msgid "``Non-solid STEP inputs were excluded by solid component selection.``"
 msgstr "``Non-solid STEP inputs were excluded by solid component selection.``"
 
@@ -248,8 +275,8 @@ msgstr "これらの警告の背景については\\ :doc:`断面とエリアル
 msgid "``The flow is more than 15° off the X axis; the area rule and the wave drag D/q assume flow nearly along the body, so treat them as a rough reference.``"
 msgstr "``The flow is more than 15° off the X axis; the area rule and the wave drag D/q assume flow nearly along the body, so treat them as a rough reference.``"
 
-msgid "``Alpha`` or ``Beta`` is larger than 15°."
-msgstr "``Alpha`` または ``Beta`` が 15° より大きい。"
+msgid "``Alpha`` or ``Beta`` is above 15° or below −15°."
+msgstr "``Alpha`` または ``Beta`` が 15° より大きいか、−15° より小さい。"
 
 msgid "Use small cruise angles for area-rule comparisons, or use the axis map if the model itself is rotated."
 msgstr "エリアルールの比較には小さい巡航角度を使う。モデル自体が傾いている場合は軸の対応付けを使う。"
@@ -314,8 +341,8 @@ msgstr "``STEP support requires the optional dependency: cadmetrics[step].``"
 msgid "The STEP reader is not installed."
 msgstr "STEP 読み込み用のパッケージがインストールされていない。"
 
-msgid "Install it with ``pip install \"cadmetrics[step]\"`` (or ``uv sync --extra step``)."
-msgstr "``pip install \"cadmetrics[step]\"``\\ （または ``uv sync --extra step``）でインストールする。"
+msgid "Install cadmetrics again with ``[step]``; see :ref:`Install <getting-started-install>`. In a source checkout, run ``uv sync --extra step``."
+msgstr "``[step]`` を付けて cadmetrics をインストールし直す（\\ :ref:`インストール <getting-started-install>` を参照）。ソースのチェックアウトでは ``uv sync --extra step`` を実行する。"
 
 msgid "``PySide6 GUI dependencies are not installed. Run: uv sync --extra gui``"
 msgstr "``PySide6 GUI dependencies are not installed. Run: uv sync --extra gui``"
@@ -323,8 +350,8 @@ msgstr "``PySide6 GUI dependencies are not installed. Run: uv sync --extra gui``
 msgid "The GUI libraries are not installed."
 msgstr "GUI 用のライブラリがインストールされていない。"
 
-msgid "Install them with ``pip install \"cadmetrics[gui]\"`` (or ``uv sync --extra gui``)."
-msgstr "``pip install \"cadmetrics[gui]\"``\\ （または ``uv sync --extra gui``）でインストールする。"
+msgid "Install cadmetrics again with ``[gui]``; see :ref:`Install <getting-started-install>`. In a source checkout, run ``uv sync --extra gui``."
+msgstr "``[gui]`` を付けて cadmetrics をインストールし直す（\\ :ref:`インストール <getting-started-install>` を参照）。ソースのチェックアウトでは ``uv sync --extra gui`` を実行する。"
 
 msgid "Files and formats"
 msgstr "ファイルと形式"

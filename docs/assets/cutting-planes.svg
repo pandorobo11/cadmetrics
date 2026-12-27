@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 230" width="720" height="230" font-family="Helvetica, Arial, sans-serif" font-size="20">
+<defs><marker id="ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#334155"/></marker><marker id="accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#c2410c"/></marker></defs>
+<rect width="720" height="230" rx="8" fill="#ffffff"/>
+<path d="M40.0 130.0 60.0 121.0 90.0 118.0 115.0 118.0 154.0 68.0 172.0 68.0 160.0 118.0 192.0 118.0 206.0 100.0 218.0 100.0 212.0 130.0 218.0 160.0 206.0 160.0 192.0 142.0 160.0 142.0 172.0 192.0 154.0 192.0 115.0 142.0 90.0 142.0 60.0 139.0Z" fill="#dbe7f3" stroke="#7b94ad" stroke-width="1.5"/>
+<path d="M12.0 130.0 252.0 130.0" stroke="#334155" stroke-width="2" marker-end="url(#ink)"/>
+<text x="244.0" y="156.0" fill="#334155" text-anchor="middle">X</text>
+<text x="130.0" y="34.0" fill="#334155" text-anchor="middle">M = 1</text>
+<path d="M70.0 204.0 70.0 56.0" stroke="#c2410c" stroke-width="2"/>
+<path d="M100.0 204.0 100.0 56.0" stroke="#c2410c" stroke-width="2"/>
+<path d="M130.0 204.0 130.0 56.0" stroke="#c2410c" stroke-width="2"/>
+<path d="M160.0 204.0 160.0 56.0" stroke="#c2410c" stroke-width="2"/>
+<path d="M190.0 204.0 190.0 56.0" stroke="#c2410c" stroke-width="2"/>
+<path d="M300.0 130.0 320.0 121.0 350.0 118.0 375.0 118.0 414.0 68.0 432.0 68.0 420.0 118.0 452.0 118.0 466.0 100.0 478.0 100.0 472.0 130.0 478.0 160.0 466.0 160.0 452.0 142.0 420.0 142.0 432.0 192.0 414.0 192.0 375.0 142.0 350.0 142.0 320.0 139.0Z" fill="#dbe7f3" stroke="#7b94ad" stroke-width="1.5"/>
+<path d="M272.0 130.0 512.0 130.0" stroke="#334155" stroke-width="2" marker-end="url(#ink)"/>
+<text x="504.0" y="156.0" fill="#334155" text-anchor="middle">X</text>
+<text x="390.0" y="34.0" fill="#334155" text-anchor="middle">M &gt; 1</text>
+<path d="M237.6 204.0 422.4 56.0" stroke="#c2410c" stroke-width="2"/>
+<path d="M267.6 204.0 452.4 56.0" stroke="#c2410c" stroke-width="2"/>
+<path d="M297.6 204.0 482.4 56.0" stroke="#c2410c" stroke-width="2"/>
+<path d="M327.6 204.0 512.4 56.0" stroke="#c2410c" stroke-width="2"/>
+<path d="M357.6 204.0 542.4 56.0" stroke="#c2410c" stroke-width="2"/>
+<path d="M484.0 130.0A34.0 34.0 0 0 0 476.5 108.8" fill="none" stroke="#c2410c" stroke-width="2"/>
+<text x="497.0" y="119.0" fill="#c2410c" text-anchor="middle">μ</text>
+<path d="M548.0 126.0 672.0 126.0 672.0 134.0 548.0 134.0Z" fill="#dbe7f3" stroke="#7b94ad" stroke-width="1.5"/>
+<path d="M606.0 130.0 606.0 94.0 614.0 94.0 614.0 130.0" fill="#dbe7f3" stroke="#7b94ad" stroke-width="1.5"/>
+<circle cx="610.0" cy="130.0" r="12" fill="#dbe7f3" stroke="#7b94ad" stroke-width="1.5"/>
+<path d="M610.0 130.0 694.0 130.0" stroke="#334155" stroke-width="2" marker-end="url(#ink)"/>
+<path d="M610.0 130.0 610.0 52.0" stroke="#334155" stroke-width="2" marker-end="url(#ink)"/>
+<text x="690.0" y="156.0" fill="#334155" text-anchor="middle">Y</text>
+<text x="610.0" y="44.0" fill="#334155" text-anchor="middle">Z</text>
+<path d="M610.0 130.0 673.9 85.3" stroke="#c2410c" stroke-width="2" marker-end="url(#accent)"/>
+<path d="M654.0 130.0A44 44 0 0 0 646.0 104.8" fill="none" stroke="#c2410c" stroke-width="2"/>
+<text x="668.0" y="118.0" fill="#c2410c" text-anchor="middle">θ</text>
+</svg>
