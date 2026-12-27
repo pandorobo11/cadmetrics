@@ -50,7 +50,7 @@ dev = [
   "babel>=2.16",
   "mypy>=1.14,<2",
   "pydata-sphinx-theme>=0.16",
-  "pytest>=8.3",
+  "pytest>=9.0",
   "pytest-qt>=4.4,<5",
   "pytest-xdist>=3.6,<4",
   "ruff>=0.8",
@@ -71,6 +71,10 @@ target-version = "py312"
 [tool.pytest.ini_options]
 addopts = "-q"
 testpaths = ["tests"]
+# A test that takes this long is stuck. Print where every thread is, then end the process, so that
+# CI fails and names the test instead of waiting for hours.
+faulthandler_timeout = 120
+faulthandler_exit_on_timeout = true
 
 [tool.mypy]
 python_version = "3.12"

@@ -58,6 +58,8 @@ jobs:
         run: uv run --python ${{ matrix.python }} --no-sync mypy --platform ${{ env.MYPY_PLATFORM }}
 
       - name: Test
+        # pytest ends a stuck test itself (pyproject.toml). This covers a hang outside a test.
+        timeout-minutes: 15
         env:
           QT_QPA_PLATFORM: offscreen
         run: uv run --python ${{ matrix.python }} --no-sync pytest -n auto
