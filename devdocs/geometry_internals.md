@@ -19,9 +19,29 @@ Before reporting STEP volume, cadmetrics validates that the shape contains valid
 and no loose non-solid faces. Open, invalid, or surface-only STEP shapes report `volume=None` and
 `is_watertight=False`; surface, base, and projected areas remain available when calculable.
 
-OCP does not expose a separate `SurfacePropertiesGK` function. Surface area uses
-`SurfaceProperties`; OCP's Python binding also exposes an adaptive-integration overload that
-accepts an error tolerance, but cadmetrics currently keeps the default exact-surface call.
+### STEP face areas
+
+OpenCascade's default `SurfaceProperties` quadrature can overestimate a rational B-spline
+ellipsoid's area by nearly 0.5%. Planes, cylinders, cones, spheres and tori still use that
+routine. For shapes made entirely of these elementary surfaces, keep the whole-shape call so
+the summation and rounding are unchanged. Mixed shapes, subtraction face sets and Xmax base
+faces use the same per-face choice.
+
+For other surfaces, `_surface_area.py` integrates the area density `J = |Su × Sv|` in the
+surface's parameter space. By Green's theorem the area is the absolute value of the integral
+of `(∫ from u0 to u of J(s, v) ds) dv` around the oriented trim curves, where `u0` is the
+lower U bound. `BRepGProp_Face` supplies the oriented 2D curves (including seam sides) and
+the unnormalized 3D normal. Inner wires subtract holes. There is no triangulation or
+normalization at poles, so this works with `require_mesh=False` too.
+
+Split at U and trim-curve knots and use linear interpolation to estimate crossings of V knots.
+Apply eight-point Gauss-Legendre quadrature in both directions, doubling the subdivisions up to
+16 per span. Stop when consecutive areas agree to 2e-5 relative. The difference only estimates
+the error. Limit each face to 80,000 quadrature evaluations across both directions. If
+refinement fails or reaches a limit, warn once and keep the last complete positive finite
+estimate, falling back to `SurfaceProperties` if none completed.
+
+### STEP units
 
 OpenCascade is kept in its standard millimetre system regardless of the input unit, because its
 geometric tolerances are expressed in kernel coordinates and become unreliable for very small

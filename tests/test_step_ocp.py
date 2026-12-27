@@ -9,7 +9,12 @@ import pytest
 pytest.importorskip("OCP")
 
 from OCP.BRep import BRep_Builder
-from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon
+from OCP.BRepBuilderAPI import (
+    BRepBuilderAPI_GTransform,
+    BRepBuilderAPI_MakeFace,
+    BRepBuilderAPI_MakePolygon,
+    BRepBuilderAPI_NurbsConvert,
+)
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut
 from OCP.BRepPrimAPI import (
     BRepPrimAPI_MakeBox,
@@ -17,7 +22,7 @@ from OCP.BRepPrimAPI import (
     BRepPrimAPI_MakeSphere,
     BRepPrimAPI_MakeTorus,
 )
-from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt, gp_Trsf, gp_Vec
+from OCP.gp import gp_Ax2, gp_Dir, gp_GTrsf, gp_Pnt, gp_Trsf, gp_Vec
 from OCP.IFSelect import IFSelect_RetDone
 from OCP.Interface import Interface_Static
 from OCP.STEPControl import STEPControl_AsIs, STEPControl_Writer
@@ -354,6 +359,67 @@ def test_step_inspect_can_skip_mesh_but_keep_bounds(
     assert inspected.bounds == pytest.approx((0.0, 1.0, 0.0, 2.0, 0.0, 3.0))
     assert inspected.volume == pytest.approx(6.0)
     assert inspected.surface_area == pytest.approx(22.0)
+
+
+def test_step_nurbs_ellipsoid_area_without_mesh(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "ellipsoid.step"
+    stretch = gp_GTrsf()
+    stretch.SetValue(1, 1, 10.0)
+    sphere = BRepPrimAPI_MakeSphere(10.0).Shape()
+    _write_step_with_unit(path, BRepBuilderAPI_GTransform(sphere, stretch, True).Shape(), "MM")
+
+    # Closed-form surface area of a prolate spheroid with semiaxes 100, 10, 10.
+    e = np.sqrt(1 - 0.1**2)
+    expected = 200 * np.pi * (1 + 10 * np.arcsin(e) / e)
+    model = inspect_model(path, output_unit="mm", require_mesh=False)
+    assert model.surface_area == pytest.approx(expected, rel=1e-5)
+    assert "face area accuracy" not in " ".join(model.warnings)
+
+    # One pass fits, but there is no budget left to confirm convergence.
+    monkeypatch.setattr("cadmetrics._surface_area._MAX_EVALUATIONS", 600)
+    limited = inspect_model(path, output_unit="mm", require_mesh=False)
+    assert limited.surface_area == pytest.approx(expected, rel=1e-3)
+    assert any("face area accuracy" in w and "--step-metrics mesh" in w for w in limited.warnings)
+
+
+def test_step_nurbs_subtraction_measures_trimmed_faces_and_bore(tmp_path: Path) -> None:
+    path = tmp_path / "bore.step"
+    box = BRepPrimAPI_MakeBox(40.0, 30.0, 30.0).Shape()
+    axis = gp_Ax2(gp_Pnt(-5.0, 15.0, 15.0), gp_Dir(1.0, 0.0, 0.0))
+    cutter = BRepPrimAPI_MakeCylinder(axis, 5.0, 50.0).Shape()
+    _write_step_compound(
+        path, [BRepBuilderAPI_NurbsConvert(s, True).Shape() for s in (box, cutter)]
+    )
+
+    model = inspect_model(
+        path,
+        step_components=(1,),
+        step_component_mode="subtract",
+        output_unit="mm",
+        require_mesh=False,
+    )
+
+    assert model.base_area == pytest.approx(900 - 25 * np.pi)
+    assert model.surface_area == pytest.approx(6600 - 50 * np.pi)
+    assert model.newly_exposed_surface_area == pytest.approx(400 * np.pi)
+    assert not model.warnings
+
+
+def test_step_elementary_faces_keep_whole_shape_integral(monkeypatch: pytest.MonkeyPatch) -> None:
+    ocp = load_ocp_bindings()
+    shape = BRepPrimAPI_MakeCylinder(3.0, 7.0).Shape()
+    expected = _ocp_shape_metric(shape, ocp.GProp_GProps, ocp.BRepGProp, "SurfaceProperties")
+    calls = []
+
+    def record(target, *args):
+        calls.append(target)
+        return _ocp_shape_metric(target, *args)
+
+    monkeypatch.setattr(ocp_module, "_ocp_shape_metric", record)
+    assert ocp_module._ocp_surface_area(shape, ocp=ocp, warnings=[]) == expected
+    assert calls == [shape]
 
 
 def test_step_sphere_poles_do_not_open_the_metric_mesh() -> None:

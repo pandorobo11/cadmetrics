@@ -21,8 +21,8 @@ from cadmetrics._ocp import (
     _ocp_bounds,
     _ocp_shape_has_subshape,
     _ocp_shape_is_watertight,
-    _ocp_shape_metric,
     _ocp_shapes_surface_area,
+    _ocp_surface_area,
     _ocp_volume_metric_gk,
     _ocp_xmax_base_area,
     _resolve_step_component_selection,
@@ -750,6 +750,7 @@ def _calculate_exact_step_metrics(
             relative_tolerance=options.base_tolerance,
             ocp=ocp,
             watertight=selected.topology_watertight,
+            warnings=warnings,
             excluded_faces=selected.cut_faces or (),
         )
     brep_volume = (
@@ -761,31 +762,23 @@ def _calculate_exact_step_metrics(
             BRepGProp=ocp.BRepGProp,
         )
     )
-    brep_surface_area = (
-        0.0
-        if selected.empty_result
-        else _ocp_shape_metric(
-            selected.shape,
-            ocp.GProp_GProps,
-            ocp.BRepGProp,
-            "SurfaceProperties",
-        )
-    )
     brep_newly_exposed_surface_area: float | None = None
-    if selected.retained_faces is not None and selected.cut_faces is not None:
-        brep_surface_area = _ocp_shapes_surface_area(
-            selected.retained_faces,
-            ocp.GProp_GProps,
-            ocp.BRepGProp,
-        )
-        brep_newly_exposed_surface_area = _ocp_shapes_surface_area(
-            selected.cut_faces,
-            ocp.GProp_GProps,
-            ocp.BRepGProp,
-        )
-    elif selected.subtraction_active:
+    if selected.face_classification_failed:
         brep_surface_area = None
         warnings.append("Could not classify STEP cut faces; surface_area was left unset.")
+    elif options.step_metric_source == "mesh":
+        brep_surface_area = None
+    elif selected.retained_faces is not None and selected.cut_faces is not None:
+        brep_surface_area = _ocp_shapes_surface_area(
+            selected.retained_faces, ocp=ocp, warnings=warnings
+        )
+        brep_newly_exposed_surface_area = _ocp_shapes_surface_area(
+            selected.cut_faces, ocp=ocp, warnings=warnings
+        )
+    elif selected.empty_result:
+        brep_surface_area = 0.0
+    else:
+        brep_surface_area = _ocp_surface_area(selected.shape, ocp=ocp, warnings=warnings)
     return ExactStepMetrics(
         volume=brep_volume,
         surface_area=brep_surface_area,
