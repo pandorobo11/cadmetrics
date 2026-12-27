@@ -763,11 +763,13 @@ def _node_lines(
         margin = max(rounding, grid or 0.0)
         areas = shapely.area(faces)
         centroids = shapely.centroid(faces)
-        # On the centred retry, a strip no wider than one grid step
-        # can disappear entirely. Charge its area to the rounding budget.
-        limit = 1e-12 * areas.sum() + (grid or 0.0) * length
+        # Slivers between nearly coincident parts have no usable probe. Leave
+        # out a negligible area. On the centred retry, a strip no wider than
+        # one grid step can disappear entirely, so allow for that too.
+        limit = 1e-9 * areas.sum() + (grid or 0.0) * length
         points, safe = _section_probes(shapely, faces, centroids, areas, margin, limit)
-        if areas[~safe].sum() > limit:
+        dropped = float(areas[~safe].sum())
+        if dropped > limit:
             return None
 
         winding = _winding_numbers(shapely.get_coordinates(points[safe]), start, end)
@@ -775,6 +777,8 @@ def _node_lines(
         # the integral of winding and its first moments about a nearby point.
         weighted = winding * areas[safe]
         tolerance = 1e-11 * max(abs(signed), float(np.abs(weighted).sum())) + margin * length
+        # A sliver can be covered by one layer more than any other face.
+        tolerance += dropped * (np.abs(winding).max(initial=0) + 1)
         if abs(float(weighted.sum()) - signed) > tolerance:
             return None
         a, b = start - start[0], end - start[0]
@@ -814,11 +818,21 @@ def _section_probes(
         points[~safe] = shapely.point_on_surface(faces[~safe])
         safe[~safe] = _interior(shapely, faces[~safe], points[~safe], margin)
     if areas[~safe].sum() > limit:
-        # GEOS searches along a horizontal line. A narrow neck on this
-        # line may leave no clearance even in a large, concave face.
-        swapped = shapely.transform(faces[~safe], lambda xy: xy[:, ::-1])
-        points[~safe] = shapely.transform(shapely.point_on_surface(swapped), lambda xy: xy[:, ::-1])
-        safe[~safe] = _interior(shapely, faces[~safe], points[~safe], margin)
+        # GEOS searches along one horizontal line. If it crosses a narrow neck,
+        # even a large face may leave no clearance. Triangulate the vertices
+        # and take the triangle centre farthest from the boundary.
+        left = np.flatnonzero(~safe)
+        triangles, index = shapely.get_parts(
+            shapely.delaunay_triangles(faces[left]), return_index=True
+        )
+        centres = shapely.centroid(triangles)
+        index = left[index]
+        clearance = shapely.distance(centres, shapely.boundary(faces[index]))
+        clearance[~shapely.contains(faces[index], centres)] = 0.0
+        order = np.argsort(clearance)
+        # The last assignment to each face has the largest clearance.
+        points[index[order]] = centres[order]
+        safe[left] = _interior(shapely, faces[left], points[left], margin)
     return points, safe
 
 

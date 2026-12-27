@@ -351,18 +351,20 @@ to that point, centre the closed section before the first overlay as well.
 Use a face centroid for winding only if it lies strictly inside the face and farther
 from its boundary than the rounding margin. That margin is eight times machine epsilon
 times the largest absolute coordinate, or one grid step if larger. If the centroid
-fails, test `point_on_surface` the same way. For concave faces, exchanging the axes
-lets GEOS search along a vertical line if the horizontal search found a narrow neck.
-Skip faces without a reliable probe only if their combined area is at most 1e-12 of
-the total face area, plus one grid step times the boundary length on retry.
+fails, try `point_on_surface`. If that also fails, because its horizontal search line
+crossed a narrow neck, triangulate the face's vertices and take the triangle centre
+farthest from the boundary. Skip faces without a reliable probe only if their combined
+area is at most 1e-9 of the total face area, plus one grid step times boundary length on
+a snapped retry. Slivers between nearly coincident parts need this allowance.
 
 For closed meshes, check the sum of each face area times its winding against the signed
 shoelace sum of the segments. Allow 1e-11 of the larger of the absolute signed area and
 the sum of the absolute weighted areas, plus the rounding margin times the sum of the
-absolute coordinate differences along the boundary. Equal areas can hide opposite
-winding errors. Also compare the first moments of the weighted faces and the signed
-triangles formed by joining each segment to the first point. Measure both moments from
-that point and multiply the area tolerance by the largest coordinate displacement.
+absolute coordinate differences along the boundary, plus the skipped area times one more
+than the largest winding. Equal areas can hide opposite winding errors. Also compare the
+first moments of the weighted faces and the signed triangles formed by joining each
+segment to the first point. Measure both moments from that point and multiply the area
+tolerance by the largest coordinate displacement.
 
 If the check still fails or GEOS cannot node the lines, centre the section and retry
 with the original segments on a binary grid of 256 ulps of the half-extent. Snap only

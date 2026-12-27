@@ -16,6 +16,7 @@ trimesh = pytest.importorskip("trimesh")
 from cadmetrics.api import inspect_model, sections  # noqa: E402
 from cadmetrics.cli import app  # noqa: E402
 from cadmetrics.sections import (  # noqa: E402
+    _section_probes,
     _StationSegments,
     calculate_sections,
     fitted_area_slope,
@@ -200,6 +201,20 @@ def test_section_rejects_cancelling_winding_errors(monkeypatch: pytest.MonkeyPat
     )
     result = section_region(mesh, segments)
     assert result.fallback and result.area == 2
+
+
+def test_section_probe_avoids_a_narrow_neck() -> None:
+    # Two wide ends joined by a neck. GEOS searches at mid-height, inside the
+    # neck, and the centroid lies there too.
+    y = 1e-14
+    neck = [(-1, 1), (-1, -1), (-0.5, -y), (0.5, -y), (1, -1), (1, 1), (0.5, y), (-0.5, y)]
+    faces = np.array([shapely.Polygon(neck)])
+    for face in (faces, shapely.transform(faces, lambda xy: xy[:, ::-1])):
+        points, safe = _section_probes(
+            shapely, face, shapely.centroid(face), shapely.area(face), 1e-12, 0.0
+        )
+        assert safe.all()
+        assert shapely.distance(points, shapely.boundary(face))[0] > 0.1
 
 
 def test_open_section_retry_keeps_parity_and_loose_ends(monkeypatch: pytest.MonkeyPatch) -> None:
