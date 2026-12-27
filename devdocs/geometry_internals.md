@@ -84,29 +84,36 @@ nonzero vector components are not snapped to an axis; their positive projected a
 This does not remove floating-point precision limits or change STL import's vertex merging,
 which can collapse very small features before projection.
 
-Nearly coincident edges can make GEOS return a valid polygon that has lost or gained area.
-`_union_polygons` checks coverage in both directions after every `shapely.union_all`:
+Nearly coincident edges can make GEOS return an invalid MultiPolygon with nested shells.
+The shells cover the right points but count their overlap twice. After each
+`shapely.union_all`, `_union_polygons` checks validity first. Even a valid outline can lose
+or gain area, so it then checks coverage in both directions.
 
-- The outline must cover each triangle's centroid and the three points a quarter of the way
-  from the centroid to each vertex. A small spurious hole can miss all the centroids.
+- The outline must cover 13 points per triangle. Test the centroid and the points a quarter
+  of the way from it to each vertex to detect spurious holes. Also sample near the midpoint
+  and both ends of each edge to detect missing strips and corners. These probes sit slightly
+  inside the triangle to avoid testing points on a rounded boundary.
 - Inside the outline, the centres of a 10 by 10 grid over its bounds must fall on input
   triangles. An STRtree indexes the triangles for these queries. For disjoint parts or an
   empty sample, also try an interior point per part.
 
 The distance allowance is eight times machine epsilon times the maximum of the outline's
-width, height and absolute bound coordinates, plus one grid cell on a snapped retry.
-This accounts for intersections rounding to the precision of coordinates far from the
-origin. The retry grid still scales with the centred geometry, so translating back can
-round the result more coarsely than the grid. If a probe rounds outside its own triangle,
-its distance from that triangle is also allowed. Snapping can erase isolated slivers. The sum of the
-areas of all triangles with unexplained misses must be at most `1e-12` of the outline area.
+width, height and absolute bound coordinates. This accounts for intersections rounding to
+the precision of coordinates far from the origin. A snapped retry adds two grid cells
+because successive overlays can move a boundary more than once. If a probe rounds outside
+its own triangle, its distance from that triangle is also allowed. Snapping can erase
+isolated slivers. The sum of the areas of all triangles with unexplained misses must be
+at most `1e-12` of the outline area.
 This limit applies only to the check. No small triangles are discarded from the union.
 
 A failed check or GEOS exception triggers snap-rounding in coordinates centred on the
 projected bounds. Grid sizes are `2**-44` and then `2**-34` times the largest half-extent.
-Each retry is translated back and checked against the original triangles. If snapping erases
-the whole outline or no attempt passes, projection raises `ProjectionUnionError`. Sampling
-can miss errors between probes and does not bound the error in the final area or centroid.
+Each retry is checked against the unsnapped triangles and measured in the centred frame.
+Only the centroid is translated back. Translating the outline itself can round distinct
+vertices to the same coordinate and invalidate a good result far from the origin.
+If snapping erases the whole outline or no attempt passes, projection raises
+`ProjectionUnionError`. Sampling can miss errors between probes and does not bound the
+error in the final area or centroid.
 
 The 3D centroid marker (`centroid_x/y/z`) is the projected 2D centroid placed on the projection
 plane through the model center.

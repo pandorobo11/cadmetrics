@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
@@ -69,11 +70,36 @@ def test_nearly_shared_edge_does_not_lose_a_triangle(scale: float) -> None:
         [[[-1, 4], [-4, 2], [4, -4]], [[-4, -2], [-4, np.nextafter(2.0, 0.0)], [4, -4]]]
     )
     expected = pytest.approx(33 * scale**2, rel=1.0e-12, abs=0.0)
-    outline = _union_polygons(shapely, shapely.polygons(yz), np.array([1.0, 0.0, 0.0]))
+    outline, _ = _union_polygons(shapely, shapely.polygons(yz), np.array([1.0, 0.0, 0.0]))
     assert outline.area == expected
 
     model = _triangle_model(np.column_stack((np.zeros(6), yz.reshape(-1, 2))))
     assert projected_metrics(model).area == expected
+
+
+def test_nested_shells_do_not_double_count_the_inner_triangle() -> None:
+    # GEOS 3.13.1 returns an invalid MultiPolygon of area 9. All point
+    # probes agree because the second shell lies inside the first one.
+    polygons = shapely.polygons(
+        [[[1, -1], [3, 2], [-3, 1]], [[1, np.nextafter(-1.0, 0.0)], [3, 2], [1, 0]]]
+    )
+    outline, _ = _union_polygons(shapely, polygons, np.array([1.0, 0.0, 0.0]))
+    assert outline.is_valid
+    assert outline.area == pytest.approx(8.0, rel=1.0e-12)
+
+
+def test_lost_edge_strip_misses_the_inner_probes() -> None:
+    # The missing strip along the upper edge has area 0.5.
+    polygons = shapely.polygons(
+        [
+            [[2, -1], [-1, np.nextafter(1.0, np.inf)], [-3, 4]],
+            [[0, 1], [-2, 4], [-3, 4]],
+            [[-3, 4], [2, np.nextafter(-1.0, np.inf)], [-2, 4]],
+            [[-1, 1], [1, 0], [np.nextafter(-2.0, np.inf), 4]],
+        ]
+    )
+    outline, _ = _union_polygons(shapely, polygons, np.array([1.0, 0.0, 0.0]))
+    assert outline.area == pytest.approx(5.0, rel=1.0e-12)
 
 
 def test_retries_reject_a_spurious_hole_and_added_area(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -85,7 +111,7 @@ def test_retries_reject_a_spurious_hole_and_added_area(monkeypatch: pytest.Monke
         if grid_size is None:
             # The triangle centroid remains inside, but (1, 1) has been lost.
             return triangles[0].difference(shapely.box(0.9, 0.9, 1.1, 1.1))
-        # All triangle probes are covered, including after translating back.
+        # All triangle probes are covered, but the box adds area.
         return shapely.box(*triangles[0].bounds)
 
     monkeypatch.setattr(shapely, "union_all", wrong_union)
@@ -94,14 +120,18 @@ def test_retries_reject_a_spurious_hole_and_added_area(monkeypatch: pytest.Monke
     assert len(attempts) == 3
 
 
-def test_rounded_probe_outside_sliver_does_not_trigger_retry() -> None:
+def test_rounded_probe_outside_sliver_does_not_trigger_retry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     # The whole model is one ulp thick. A rounded centroid can lie below
     # the sloping edge, even though the union is exact.
     low = np.nextafter(1.0e9, np.inf)
     high = np.nextafter(low, np.inf)
     polygons = shapely.polygons([[(0, high), (1, low), (1, high)]])
-    outline = _union_polygons(shapely, polygons, np.array([1.0, 0.0, 0.0]))
-    assert outline.wkb == shapely.union_all(polygons).wkb
+    union = Mock(wraps=shapely.union_all)
+    monkeypatch.setattr(shapely, "union_all", union)
+    _union_polygons(shapely, polygons, np.array([1.0, 0.0, 0.0]))
+    union.assert_called_once()
 
 
 def test_rounded_intersections_far_from_origin_do_not_trigger_retry() -> None:
@@ -115,7 +145,7 @@ def test_rounded_intersections_far_from_origin_do_not_trigger_retry() -> None:
             [(0, y), (1, y + ulp), (1, y + 2 * ulp)],
         ]
     )
-    outline = _union_polygons(shapely, polygons, np.array([1.0, 0.0, 0.0]))
+    outline, _ = _union_polygons(shapely, polygons, np.array([1.0, 0.0, 0.0]))
     assert outline.wkb == shapely.union_all(polygons).wkb
 
 
@@ -126,7 +156,8 @@ def test_missing_slivers_share_one_area_allowance(monkeypatch: pytest.MonkeyPatc
     )
     monkeypatch.setattr(shapely, "union_all", lambda triangles, **kwargs: triangles[0])
     direction = np.array([1.0, 0.0, 0.0])
-    assert _union_polygons(shapely, polygons[:2], direction).area == 0.5
+    outline, _ = _union_polygons(shapely, polygons[:2], direction)
+    assert outline.area == 0.5
     with pytest.raises(ProjectionUnionError, match="coverage check"):
         _union_polygons(shapely, polygons, direction)
 
@@ -234,7 +265,8 @@ def test_snap_rounding_retry_is_independent_of_distance_from_origin(
         is_watertight=False,
     )
     direction = np.array([1.0, 0.0, 0.0])
-    expected = projected_metrics(model, direction=direction)
+    expected_area = ((offset + size) - offset) ** 2
+    expected_center = (offset + (offset + size)) / 2
     original_union = shapely.union_all
     grid_sizes: list[float | None] = []
 
@@ -249,6 +281,5 @@ def test_snap_rounding_retry_is_independent_of_distance_from_origin(
 
     assert len(grid_sizes) == 2
     assert grid_sizes[1] is not None and grid_sizes[1] < size * 1.0e-12
-    assert metrics.area == pytest.approx(expected.area, rel=1.0e-9, abs=0.0)
-    assert metrics.centroid_u == pytest.approx(expected.centroid_u, rel=0.0, abs=size * 1.0e-9)
-    assert metrics.centroid_v == pytest.approx(expected.centroid_v, rel=0.0, abs=size * 1.0e-9)
+    assert metrics.area == pytest.approx(expected_area, rel=1.0e-9, abs=0.0)
+    assert metrics.centroid_u == metrics.centroid_v == expected_center

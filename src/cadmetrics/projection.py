@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from itertools import permutations
 from typing import Any
 
 import numpy as np
@@ -90,13 +91,13 @@ def projected_metrics(
     if polygons.size == 0:
         return ProjectionMetrics(area=0.0, centroid_u=None, centroid_v=None)
 
-    outline = _union_polygons(shapely, polygons, projection_direction)
+    outline, center = _union_polygons(shapely, polygons, projection_direction)
     centroid = outline.centroid
-    return ProjectionMetrics(
-        area=float(outline.area),
-        centroid_u=float(centroid.x),
-        centroid_v=float(centroid.y),
-    )
+    u_center, v_center = centroid.x, centroid.y
+    if center is not None:
+        u_center += float(center[0])
+        v_center += float(center[1])
+    return ProjectionMetrics(area=float(outline.area), centroid_u=u_center, centroid_v=v_center)
 
 
 # Snap-rounding grid sizes for the retry, relative to the outline's half-extent
@@ -107,10 +108,20 @@ def projected_metrics(
 # is a last resort.
 _UNION_RETRY_RELATIVE_GRIDS = (2.0**-44, 2.0**-34)
 
-# The centroid and the points a quarter of the way from it to each vertex.
-# A spurious hole can fit between the centroids of overlapping triangles.
+# A spurious hole can miss the centroid. Lost strips and corners can miss
+# all four inner probes, so also sample near each edge's midpoint and ends.
+# Stay just inside the edge to avoid ambiguity on rounded boundaries.
 _TRIANGLE_PROBES = np.array(
-    [[1 / 3, 1 / 3, 1 / 3], [0.5, 0.25, 0.25], [0.25, 0.5, 0.25], [0.25, 0.25, 0.5]]
+    [
+        [1 / 3, 1 / 3, 1 / 3],
+        [0.5, 0.25, 0.25],
+        [0.25, 0.5, 0.25],
+        [0.25, 0.25, 0.5],
+        [127 / 256, 127 / 256, 2 / 256],
+        [2 / 256, 127 / 256, 127 / 256],
+        [127 / 256, 2 / 256, 127 / 256],
+        *permutations((239 / 256, 1 / 16, 1 / 256)),
+    ]
 )
 # Cell centres of a 10 by 10 grid over the candidate outline.
 _PROBE_GRID = (np.indices((10, 10)).reshape(2, -1) + 0.5) / 10
@@ -127,13 +138,15 @@ def _outline_matches_triangles(
     """Sample coverage in both directions. A valid GEOS polygon can still be wrong."""
 
     area = outline.area
-    if not np.isfinite(area) or area <= 0.0:
+    # Nested shells can cover exactly the right points but count area twice.
+    if not np.isfinite(area) or area <= 0.0 or not outline.is_valid:
         return False
     x0, y0, x1, y1 = outline.bounds
     # GEOS rounds intersections in world coordinates, even when the outline
     # spans only a small fraction of its distance from the origin.
     scale = max(x1 - x0, y1 - y0, abs(x0), abs(x1), abs(y0), abs(y1))
-    tolerance = grid_size + 8 * np.finfo(float).eps * scale
+    # Cascaded unions can snap the same boundary more than once.
+    tolerance = 2 * grid_size + 8 * np.finfo(float).eps * scale
     shapely.prepare(outline)
 
     # Each triangle ring repeats its first vertex at the end.
@@ -172,8 +185,10 @@ def _outline_matches_triangles(
     return True
 
 
-def _union_polygons(shapely: Any, polygons: np.ndarray, direction: FloatArray) -> Any:
-    """Union projected triangles, retrying with snap-rounding when GEOS fails.
+def _union_polygons(
+    shapely: Any, polygons: np.ndarray, direction: FloatArray
+) -> tuple[Any, FloatArray | None]:
+    """Return the checked outline and the origin used if snap-rounding was needed.
 
     GEOS retries a failed floating-point overlay with snapping and its own
     snap-rounding, but those retries only handle TopologyException. Nearly
@@ -189,7 +204,7 @@ def _union_polygons(shapely: Any, polygons: np.ndarray, direction: FloatArray) -
     try:
         outline = shapely.union_all(polygons)
         if _outline_matches_triangles(shapely, polygons, outline):
-            return outline
+            return outline, None
     except shapely.errors.GEOSException as exc:
         first_error = exc
 
@@ -210,14 +225,15 @@ def _union_polygons(shapely: Any, polygons: np.ndarray, direction: FloatArray) -
             if outline.is_empty:
                 reason = f"and the snap-rounding retry (grid_size={grid_size!r}) erased the whole outline"
                 break
-            outline = shapely.transform(outline, lambda coords: coords + center)
-            if _outline_matches_triangles(shapely, polygons, outline, grid_size):
-                return outline
+            # Translating back can merge distinct intersections. Validate and
+            # measure in the snapping frame and translate only the centroid.
+            if _outline_matches_triangles(shapely, local, outline, grid_size):
+                return outline, center
         except shapely.errors.GEOSException:
             continue
 
     direction_text = ", ".join(repr(float(value)) for value in direction)
-    detail = str(first_error) if first_error else "outline failed the triangle coverage check"
+    detail = str(first_error) if first_error else "outline failed the validity or coverage check"
     raise ProjectionUnionError(
         f"Could not union {polygons.size} projected triangles for projection direction "
         f"({direction_text}), {reason}: {detail}"
