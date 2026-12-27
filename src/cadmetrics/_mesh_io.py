@@ -455,7 +455,10 @@ def _outward_face_signs(vertices: np.ndarray, faces: np.ndarray) -> np.ndarray |
     shells, groups = _mesh_shells(points, corners, mesh.face_adjacency)
     if any(not _valid_signed_volume(shell.signed_volume) for shell in shells):
         return None
-    depths = _shell_depths(shells)
+    # As for volume and sections, shells facing the same way are all solids.
+    depths: tuple[int, ...] | None = (0,) * len(shells)
+    if len({shell.signed_volume > 0.0 for shell in shells}) > 1:
+        depths = _shell_depths(shells)
     if depths is None:
         return None
     signs = np.empty(len(corners))

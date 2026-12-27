@@ -63,6 +63,7 @@ an entire curved face, such as a cylinder wrapping through 360 degrees.
 The viewer and mesh measurements share a triangle mask. When any candidate lies off the
 Xmax plane, exact vertex welding and shared edges identify the shells. Each shell's signed
 volume and nesting depth give the outward direction, including reversed solids and cavities.
+As for volume and sections, shells that all face the same way are solids even when nested.
 Shells touching at just a vertex remain separate. Open or inconsistently wound meshes and
 meshes with unresolved shell orientation keep the position-only test.
 

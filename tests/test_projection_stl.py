@@ -457,6 +457,19 @@ def test_thin_plate_base_and_highlight_preserve_unoriented_faces(tmp_path: Path,
         assert np.all(model.vertices[model.faces[mask], 0] == model.x_max)
 
 
+def test_solid_inside_another_solid_is_not_a_cavity_for_base_area(tmp_path: Path) -> None:
+    outer = trimesh.creation.box((2, 2, 2))
+    inner = trimesh.creation.box((1, 1, 1))
+    inner.apply_translation((0.5 - 1e-6, 0, 0))
+    path = tmp_path / "nested_solids.stl"
+    trimesh.util.concatenate((outer, inner)).export(path)
+
+    # Both rear faces lie in the tolerance band, as the volume counts both solids.
+    model = inspect_model(path)
+    assert model.volume == pytest.approx(9.0)
+    assert model.base_area == pytest.approx(5.0)
+
+
 def test_base_area_default_tolerance_allows_small_xmax_face_variation() -> None:
     vertices = np.array(
         [
