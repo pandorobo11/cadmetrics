@@ -305,8 +305,8 @@ msgstr "グラフの点やテーブルの行をクリックする、``Area`` や
 msgid "Use ``Save Chart…`` or ``Save CSV…`` to export the chart or table."
 msgstr "``Save Chart…`` や ``Save CSV…`` でグラフやテーブルを書き出せます。"
 
-msgid "Switching between ``Projected area`` and ``Sections`` keeps both sets of results. The section table supports column sorting and copying the same way as the :ref:`result table <gui-table>`. On screen, it shows roll angle, x, area, slopes, wave drag, Sears-Haack reference values, and ``Open``; the mean D/q and any warnings appear above the table. Copied rows and CSV files include every :ref:`section result column <sections-result-columns>`."
-msgstr "``Projected area`` と ``Sections`` を切り替えても、両方の結果は保持されます。断面テーブルの並べ替えやコピーは\\ :ref:`結果テーブル <gui-table>`\\ と同じ操作で使えます。画面上ではロール角、x、断面積、傾き、造波抵抗、Sears-Haack 体の基準値、``Open`` が表示され、平均 D/q と警告はテーブルの上に表示されます。コピーした行や CSV ファイルには\\ :ref:`断面結果のすべての列 <sections-result-columns>`\\ が含まれます。"
+msgid "Switching between ``Projected area`` and ``Sections`` keeps both sets of results. The section table supports column sorting and copying the same way as the :ref:`result table <gui-table>`. On screen, it shows roll angle, x, area, slopes, wave drag, Sears-Haack reference values, and ``Open``; the mean D/q and warnings about the sections appear above the table. Warnings about the model itself are in ``Model Details``. Copied rows and CSV files include every :ref:`section result column <sections-result-columns>`."
+msgstr "``Projected area`` と ``Sections`` を切り替えても、両方の結果は保持されます。断面テーブルの並べ替えやコピーは\\ :ref:`結果テーブル <gui-table>`\\ と同じ操作で使えます。画面上ではロール角、x、断面積、傾き、造波抵抗、Sears-Haack 体の基準値、``Open`` が表示され、平均 D/q と断面の計算に関する警告はテーブルの上に表示されます。モデル自体に関する警告は ``Model Details`` で確認できます。コピーした行や CSV ファイルには\\ :ref:`断面結果のすべての列 <sections-result-columns>`\\ が含まれます。"
 
 msgid "See :doc:`Cross Sections and the Area Rule <sections>` for what the values mean."
 msgstr "各値の意味は\\ :doc:`断面とエリアルール <sections>`\\ を参照してください。"

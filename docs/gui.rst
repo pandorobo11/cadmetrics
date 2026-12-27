@@ -234,7 +234,8 @@ nose, so its wave drag is not meaningful. The section areas are not affected.
 Switching between ``Projected area`` and ``Sections`` keeps both sets of results. The section table
 supports column sorting and copying the same way as the :ref:`result table <gui-table>`. On screen,
 it shows roll angle, x, area, slopes, wave drag, Sears-Haack reference values, and ``Open``; the
-mean D/q and any warnings appear above the table. Copied rows and CSV files include every
+mean D/q and warnings about the sections appear above the table. Warnings about the model itself are
+in ``Model Details``. Copied rows and CSV files include every
 :ref:`section result column <sections-result-columns>`.
 
 See :doc:`Cross Sections and the Area Rule <sections>` for what the values mean.
