@@ -93,9 +93,12 @@ Nearly coincident edges can make GEOS return a valid polygon that has lost or ga
   triangles. An STRtree indexes the triangles for these queries. For disjoint parts or an
   empty sample, also try an interior point per part.
 
-The distance allowance is eight times machine epsilon times the larger outline span, plus
-one grid cell on a snapped retry. If a probe rounds outside its own triangle, its distance
-from that triangle is also allowed. Snapping can erase isolated slivers. The sum of the
+The distance allowance is eight times machine epsilon times the maximum of the outline's
+width, height and absolute bound coordinates, plus one grid cell on a snapped retry.
+This accounts for intersections rounding to the precision of coordinates far from the
+origin. The retry grid still scales with the centred geometry, so translating back can
+round the result more coarsely than the grid. If a probe rounds outside its own triangle,
+its distance from that triangle is also allowed. Snapping can erase isolated slivers. The sum of the
 areas of all triangles with unexplained misses must be at most `1e-12` of the outline area.
 This limit applies only to the check. No small triangles are discarded from the union.
 

@@ -104,6 +104,21 @@ def test_rounded_probe_outside_sliver_does_not_trigger_retry() -> None:
     assert outline.wkb == shapely.union_all(polygons).wkb
 
 
+def test_rounded_intersections_far_from_origin_do_not_trigger_retry() -> None:
+    # At x = 0.8 the sliver's edges intersect the vertical edge at 0.8 and
+    # 1.6 ulps above y. GEOS must round both intersections to whole ulps.
+    y = 1.0e8
+    ulp = np.spacing(y)
+    polygons = shapely.polygons(
+        [
+            [(0.8, y - 1), (0.8, y + 1), (1.1, y)],
+            [(0, y), (1, y + ulp), (1, y + 2 * ulp)],
+        ]
+    )
+    outline = _union_polygons(shapely, polygons, np.array([1.0, 0.0, 0.0]))
+    assert outline.wkb == shapely.union_all(polygons).wkb
+
+
 def test_missing_slivers_share_one_area_allowance(monkeypatch: pytest.MonkeyPatch) -> None:
     # Each sliver alone is negligible. Together they exceed the allowance.
     polygons = shapely.polygons(

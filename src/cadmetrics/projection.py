@@ -130,7 +130,10 @@ def _outline_matches_triangles(
     if not np.isfinite(area) or area <= 0.0:
         return False
     x0, y0, x1, y1 = outline.bounds
-    tolerance = grid_size + 8 * np.finfo(float).eps * max(x1 - x0, y1 - y0)
+    # GEOS rounds intersections in world coordinates, even when the outline
+    # spans only a small fraction of its distance from the origin.
+    scale = max(x1 - x0, y1 - y0, abs(x0), abs(x1), abs(y0), abs(y1))
+    tolerance = grid_size + 8 * np.finfo(float).eps * scale
     shapely.prepare(outline)
 
     # Each triangle ring repeats its first vertex at the end.
