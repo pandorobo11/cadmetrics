@@ -84,6 +84,27 @@ nonzero vector components are not snapped to an axis; their positive projected a
 This does not remove floating-point precision limits or change STL import's vertex merging,
 which can collapse very small features before projection.
 
+Nearly coincident edges can make GEOS return a valid polygon that has lost or gained area.
+`_union_polygons` checks coverage in both directions after every `shapely.union_all`:
+
+- The outline must cover each triangle's centroid and the three points a quarter of the way
+  from the centroid to each vertex. A small spurious hole can miss all the centroids.
+- Inside the outline, the centres of a 10 by 10 grid over its bounds must fall on input
+  triangles. An STRtree indexes the triangles for these queries. For disjoint parts or an
+  empty sample, also try an interior point per part.
+
+The distance allowance is eight times machine epsilon times the larger outline span, plus
+one grid cell on a snapped retry. If a probe rounds outside its own triangle, its distance
+from that triangle is also allowed. Snapping can erase isolated slivers. The sum of the
+areas of all triangles with unexplained misses must be at most `1e-12` of the outline area.
+This limit applies only to the check. No small triangles are discarded from the union.
+
+A failed check or GEOS exception triggers snap-rounding in coordinates centred on the
+projected bounds. Grid sizes are `2**-44` and then `2**-34` times the largest half-extent.
+Each retry is translated back and checked against the original triangles. If snapping erases
+the whole outline or no attempt passes, projection raises `ProjectionUnionError`. Sampling
+can miss errors between probes and does not bound the error in the final area or centroid.
+
 The 3D centroid marker (`centroid_x/y/z`) is the projected 2D centroid placed on the projection
 plane through the model center.
 

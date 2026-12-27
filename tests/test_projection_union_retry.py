@@ -7,6 +7,7 @@ import pytest
 
 from cadmetrics.projection import (
     ProjectionUnionError,
+    _union_polygons,
     projected_metrics,
     projection_basis,
 )
@@ -40,11 +41,9 @@ SLIVER_TRIANGLES = (
 )
 
 
-@pytest.fixture
-def sliver_model() -> ModelData:
-    vertices = np.asarray(SLIVER_TRIANGLES, dtype=float).reshape(-1, 3)
+def _triangle_model(vertices: np.ndarray) -> ModelData:
     return ModelData(
-        path=Path("sliver_triangles.stl"),
+        path=Path("triangles.stl"),
         source_format="stl",
         vertices=vertices,
         faces=np.arange(vertices.shape[0], dtype=np.int64).reshape(-1, 3),
@@ -55,6 +54,66 @@ def sliver_model() -> ModelData:
         base_area=None,
         is_watertight=False,
     )
+
+
+@pytest.fixture
+def sliver_model() -> ModelData:
+    return _triangle_model(np.asarray(SLIVER_TRIANGLES, dtype=float).reshape(-1, 3))
+
+
+@pytest.mark.parametrize("scale", [1.0e-9, 1.0, 1.0e3])
+def test_nearly_shared_edge_does_not_lose_a_triangle(scale: float) -> None:
+    # GEOS 3.13.1 returns a valid outline containing only the second triangle
+    # at unit scale. The interiors are disjoint, with areas 17 and 16.
+    yz = scale * np.array(
+        [[[-1, 4], [-4, 2], [4, -4]], [[-4, -2], [-4, np.nextafter(2.0, 0.0)], [4, -4]]]
+    )
+    expected = pytest.approx(33 * scale**2, rel=1.0e-12, abs=0.0)
+    outline = _union_polygons(shapely, shapely.polygons(yz), np.array([1.0, 0.0, 0.0]))
+    assert outline.area == expected
+
+    model = _triangle_model(np.column_stack((np.zeros(6), yz.reshape(-1, 2))))
+    assert projected_metrics(model).area == expected
+
+
+def test_retries_reject_a_spurious_hole_and_added_area(monkeypatch: pytest.MonkeyPatch) -> None:
+    polygons = shapely.polygons([[(0, 0), (4, 0), (0, 4)]])
+    attempts: list[float | None] = []
+
+    def wrong_union(triangles: np.ndarray, *, grid_size: float | None = None) -> object:
+        attempts.append(grid_size)
+        if grid_size is None:
+            # The triangle centroid remains inside, but (1, 1) has been lost.
+            return triangles[0].difference(shapely.box(0.9, 0.9, 1.1, 1.1))
+        # All triangle probes are covered, including after translating back.
+        return shapely.box(*triangles[0].bounds)
+
+    monkeypatch.setattr(shapely, "union_all", wrong_union)
+    with pytest.raises(ProjectionUnionError, match="coverage check"):
+        _union_polygons(shapely, polygons, np.array([1.0, 0.0, 0.0]))
+    assert len(attempts) == 3
+
+
+def test_rounded_probe_outside_sliver_does_not_trigger_retry() -> None:
+    # The whole model is one ulp thick. A rounded centroid can lie below
+    # the sloping edge, even though the union is exact.
+    low = np.nextafter(1.0e9, np.inf)
+    high = np.nextafter(low, np.inf)
+    polygons = shapely.polygons([[(0, high), (1, low), (1, high)]])
+    outline = _union_polygons(shapely, polygons, np.array([1.0, 0.0, 0.0]))
+    assert outline.wkb == shapely.union_all(polygons).wkb
+
+
+def test_missing_slivers_share_one_area_allowance(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Each sliver alone is negligible. Together they exceed the allowance.
+    polygons = shapely.polygons(
+        [[(x, 0), (x + 1, 0), (x, h)] for x, h in [(0, 1), (2, 6e-13), (4, 6e-13)]]
+    )
+    monkeypatch.setattr(shapely, "union_all", lambda triangles, **kwargs: triangles[0])
+    direction = np.array([1.0, 0.0, 0.0])
+    assert _union_polygons(shapely, polygons[:2], direction).area == 0.5
+    with pytest.raises(ProjectionUnionError, match="coverage check"):
+        _union_polygons(shapely, polygons, direction)
 
 
 def _projected_polygons(model: ModelData) -> np.ndarray:
