@@ -748,13 +748,8 @@ def _calculate_exact_step_metrics(
             scale=geometry.scale,
             native_diagonal=geometry.native_diagonal,
             relative_tolerance=options.base_tolerance,
-            Bnd_Box=ocp.Bnd_Box,
-            BRepBndLib=ocp.BRepBndLib,
-            BRepGProp=ocp.BRepGProp,
-            GProp_GProps=ocp.GProp_GProps,
-            TopAbs_FACE=ocp.TopAbs_FACE,
-            TopExp_Explorer=ocp.TopExp_Explorer,
-            TopoDS=ocp.TopoDS,
+            ocp=ocp,
+            watertight=selected.topology_watertight,
             excluded_faces=selected.cut_faces or (),
         )
     brep_volume = (

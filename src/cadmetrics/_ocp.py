@@ -30,6 +30,7 @@ class OcpBindings:
     BRepCheck_Analyzer: Any
     BRepClass3d_SolidClassifier: Any
     BRepGProp: Any
+    BRepGProp_Face: Any
     BRepMesh_IncrementalMesh: Any
     GProp_GProps: Any
     IFSelect_RetDone: Any
@@ -53,6 +54,7 @@ class OcpBindings:
     gp_Pnt: Any
     gp_Pnt2d: Any
     gp_Trsf: Any
+    gp_Vec: Any
 
 
 @cache
@@ -66,7 +68,7 @@ def load_ocp_bindings() -> OcpBindings:
         from OCP.BRepBndLib import BRepBndLib
         from OCP.BRepCheck import BRepCheck_Analyzer
         from OCP.BRepClass3d import BRepClass3d_SolidClassifier
-        from OCP.BRepGProp import BRepGProp
+        from OCP.BRepGProp import BRepGProp, BRepGProp_Face
         from OCP.BRepMesh import BRepMesh_IncrementalMesh
         from OCP.GProp import GProp_GProps
         from OCP.IFSelect import IFSelect_RetDone
@@ -100,7 +102,7 @@ def load_ocp_bindings() -> OcpBindings:
                 List_TopoDS_Shape as TopTools_ListOfShape,
                 Map_TopoDS_Shape_TopTools_ShapeMapHasher as TopTools_MapOfShape,
             )
-        from OCP.gp import gp_Dir, gp_Lin, gp_Pnt, gp_Pnt2d, gp_Trsf
+        from OCP.gp import gp_Dir, gp_Lin, gp_Pnt, gp_Pnt2d, gp_Trsf, gp_Vec
     except ImportError as exc:
         if isinstance(exc, ModuleNotFoundError) and exc.name == "OCP":
             raise RuntimeError(
@@ -123,6 +125,7 @@ def load_ocp_bindings() -> OcpBindings:
         BRepCheck_Analyzer=BRepCheck_Analyzer,
         BRepClass3d_SolidClassifier=BRepClass3d_SolidClassifier,
         BRepGProp=BRepGProp,
+        BRepGProp_Face=BRepGProp_Face,
         BRepMesh_IncrementalMesh=BRepMesh_IncrementalMesh,
         GProp_GProps=GProp_GProps,
         IFSelect_RetDone=IFSelect_RetDone,
@@ -146,6 +149,7 @@ def load_ocp_bindings() -> OcpBindings:
         gp_Pnt=gp_Pnt,
         gp_Pnt2d=gp_Pnt2d,
         gp_Trsf=gp_Trsf,
+        gp_Vec=gp_Vec,
     )
 
 
@@ -174,13 +178,8 @@ def _ocp_xmax_base_area(
     scale: float,
     native_diagonal: float,
     relative_tolerance: float,
-    Bnd_Box: Any,
-    BRepBndLib: Any,
-    BRepGProp: Any,
-    GProp_GProps: Any,
-    TopAbs_FACE: Any,
-    TopExp_Explorer: Any,
-    TopoDS: Any,
+    ocp: OcpBindings,
+    watertight: bool,
     excluded_faces: Sequence[Any] = (),
 ) -> tuple[float, bool, bool]:
     try:
@@ -190,31 +189,38 @@ def _ocp_xmax_base_area(
             scale=scale,
             relative_tolerance=relative_tolerance,
         )
-        shape_bounds = _ocp_bounds(shape, Bnd_Box=Bnd_Box, BRepBndLib=BRepBndLib)
+        shape_bounds = _ocp_bounds(shape, Bnd_Box=ocp.Bnd_Box, BRepBndLib=ocp.BRepBndLib)
         target = shape_bounds[source_axis + 3] if sign > 0.0 else shape_bounds[source_axis]
-        explorer = TopExp_Explorer(shape, TopAbs_FACE)
-        face_method = getattr(TopoDS, "Face_s", None) or getattr(TopoDS, "Face")
+        explorer = ocp.TopExp_Explorer(shape, ocp.TopAbs_FACE)
+        face_method = getattr(ocp.TopoDS, "Face_s", None) or getattr(ocp.TopoDS, "Face")
         excluded_face_set = _OcpShapeSet(excluded_faces)
         native_area = 0.0
-        found = False
 
         while explorer.More():
             face = face_method(explorer.Current())
             if face in excluded_face_set:
                 explorer.Next()
                 continue
-            face_bounds = _ocp_bounds(face, Bnd_Box=Bnd_Box, BRepBndLib=BRepBndLib)
+            face_bounds = _ocp_bounds(face, Bnd_Box=ocp.Bnd_Box, BRepBndLib=ocp.BRepBndLib)
             face_min = face_bounds[source_axis]
             face_max = face_bounds[source_axis + 3]
             if abs(face_min - target) <= tolerance and abs(face_max - target) <= tolerance:
-                area = _ocp_shape_metric(face, GProp_GProps, BRepGProp, "SurfaceProperties")
+                area = _ocp_shape_metric(face, ocp.GProp_GProps, ocp.BRepGProp, "SurfaceProperties")
                 if area is None:
                     return 0.0, False, True
+                if watertight:
+                    # BRepGProp_Face.Normal includes the face orientation.
+                    surface = ocp.BRepGProp_Face(face)
+                    u0, u1, v0, v1 = surface.Bounds()
+                    normal = ocp.gp_Vec()
+                    surface.Normal((u0 + u1) / 2, (v0 + v1) / 2, ocp.gp_Pnt(), normal)
+                    if sign * normal.Coord()[source_axis] <= 0:
+                        explorer.Next()
+                        continue
                 if area > 0.0:
-                    found = True
                     native_area += area
             explorer.Next()
-        return native_area * scale * scale, found, False
+        return native_area * scale * scale, native_area > 0, False
     except Exception:
         return 0.0, False, True
 

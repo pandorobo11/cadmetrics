@@ -50,12 +50,28 @@ def test_stl_assembly_projects_combined_silhouette_once() -> None:
     row = project([path, path])
 
     assert row.projected_area == pytest.approx(1.0)
-    assert row.volume is None
+    assert row.volume == pytest.approx(2.0)
     assert row.surface_area == pytest.approx(12.0)
     assert row.base_area == pytest.approx(2.0)
     assert row.method == "stl-mesh-assembly-projection"
-    assert row.is_watertight is False
+    assert row.is_watertight is True
     assert "without boolean union" in "; ".join(row.warnings)
+
+
+@pytest.mark.parametrize("gap", [0.0, 4.0e-9])
+def test_stl_assembly_keeps_closed_parts_in_both_output_units(tmp_path: Path, gap: float) -> None:
+    paths = [tmp_path / "left.stl", tmp_path / "right.stl"]
+    left, right = _box_mesh(), _box_mesh()
+    right.apply_translation((1 + gap, 0, 0))
+    left.export(paths[0])
+    # Binary STL would round away the gap.
+    paths[1].write_text(right.export(file_type="stl_ascii"))
+    for unit, scale in (("m", 1), ("mm", 1000)):
+        model = inspect_model(paths, output_unit=unit)
+        assert model.is_watertight is True
+        assert model.volume == pytest.approx(2 * scale**3)
+        assert model.surface_area == pytest.approx(12 * scale**2)
+        assert "not watertight" not in " ".join(model.warnings)
 
 
 @pytest.mark.parametrize("radius_mm", [0.001, 0.0001])
@@ -176,6 +192,16 @@ def test_tiny_positive_vector_component_keeps_projected_area(tmp_path: Path) -> 
     assert row.centroid_v == pytest.approx(1.0 / 3.0)
 
 
+def test_collapsed_stl_is_not_watertight_even_next_to_a_closed_part(tmp_path: Path) -> None:
+    path = tmp_path / "collapsed.stl"
+    trimesh.creation.box((1e-12, 1e-12, 1e-12)).export(path)
+    for target in (path, [DATA_DIR / "unit_cube.stl", path]):
+        model = inspect_model(target)
+        assert model.is_watertight is False
+        assert model.volume is None
+        assert "not watertight" in " ".join(model.warnings)
+
+
 def test_watertight_stl_with_one_reversed_face_leaves_volume_unset(
     tmp_path: Path,
 ) -> None:
@@ -209,6 +235,7 @@ def test_stl_with_nested_cavity_uses_shell_nesting(
 ) -> None:
     outer = trimesh.creation.box(extents=(2.0, 2.0, 2.0))
     inner = trimesh.creation.box(extents=(1.0, 1.0, 1.0))
+    inner.apply_translation((0.5 - 1e-6, 0, 0))  # Cavity wall inside the base tolerance.
     inner.faces = inner.faces[:, ::-1]
     combined = trimesh.util.concatenate((outer, inner))
     if reverse_all:
@@ -220,6 +247,7 @@ def test_stl_with_nested_cavity_uses_shell_nesting(
 
     assert row.volume == pytest.approx(7.0)
     assert row.surface_area == pytest.approx(30.0)
+    assert row.base_area == pytest.approx(4.0)
     assert row.is_watertight is True
 
 
@@ -396,6 +424,50 @@ def test_public_api_validates_attitude_before_loading(
 def test_mixed_step_and_stl_assembly_is_rejected_before_loading() -> None:
     with pytest.raises(ValueError, match="mixed STEP and STL"):
         measure([Path("not-loaded.step"), Path("not-loaded.stl")])
+
+
+@pytest.mark.parametrize("kind", ["outward", "inward", "mixed", "open", "flipped"])
+def test_thin_plate_base_and_highlight_preserve_unoriented_faces(tmp_path: Path, kind: str) -> None:
+    from cadmetrics.gui.viewer_geometry import base_face_mask
+
+    plate = trimesh.creation.box((1000, 0.001, 1000))
+    if kind == "inward":
+        plate.invert()
+    elif kind == "mixed":
+        # Share exactly one corner at the rear, but no edge.
+        other = trimesh.creation.box((1000, 0.0005, 1000))
+        other.invert()
+        other.apply_translation((1000, -0.00025, 1000))
+        plate = trimesh.util.concatenate((plate, other))
+    elif kind == "open":
+        plate.update_faces(np.abs(plate.face_normals[:, 1]) > 0.5)
+    elif kind == "flipped":
+        plate.faces[0] = plate.faces[0, ::-1]
+    path = tmp_path / "plate.stl"
+    plate.export(path)
+    model = inspect_model(path, input_unit="mm", axis_map="-y,x,z")
+    mask = base_face_mask(model.vertices, model.faces, 1e-6)
+    if kind in ("open", "flipped"):
+        assert model.base_area == pytest.approx(model.surface_area)
+        assert mask.all()
+    else:
+        count = 2 if kind == "mixed" else 1
+        assert model.base_area == pytest.approx(count, rel=1e-12)
+        assert mask.sum() == 2 * count
+        assert np.all(model.vertices[model.faces[mask], 0] == model.x_max)
+
+
+def test_solid_inside_another_solid_is_not_a_cavity_for_base_area(tmp_path: Path) -> None:
+    outer = trimesh.creation.box((2, 2, 2))
+    inner = trimesh.creation.box((1, 1, 1))
+    inner.apply_translation((0.5 - 1e-6, 0, 0))
+    path = tmp_path / "nested_solids.stl"
+    trimesh.util.concatenate((outer, inner)).export(path)
+
+    # Both rear faces lie in the tolerance band, as the volume counts both solids.
+    model = inspect_model(path)
+    assert model.volume == pytest.approx(9.0)
+    assert model.base_area == pytest.approx(5.0)
 
 
 def test_base_area_default_tolerance_allows_small_xmax_face_variation() -> None:

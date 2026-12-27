@@ -5,6 +5,7 @@ from typing import Any
 
 import numpy as np
 
+from cadmetrics._mesh_io import _mesh_xmax_face_mask
 from cadmetrics.io import DEFAULT_BASE_TOLERANCE
 from cadmetrics.projection import projection_basis
 from cadmetrics.types import MeasurementRow, ModelData
@@ -52,12 +53,9 @@ def base_face_mask(
         return np.zeros(faces.shape[0], dtype=bool)
     diagonal = float(np.linalg.norm(np.ptp(vertices, axis=0)))
     tolerance = max(diagonal * relative_tolerance, 1.0e-12)
-    xmax = float(np.max(vertices[:, 0]))
-    mask = np.all(np.abs(vertices[faces, 0] - xmax) <= tolerance, axis=1)
-    for face_index in excluded_face_indices:
-        if 0 <= face_index < mask.shape[0]:
-            mask[face_index] = False
-    return mask
+    return _mesh_xmax_face_mask(
+        vertices, faces, tolerance, excluded_face_indices=excluded_face_indices
+    )
 
 
 def base_face_polydata(model: ModelData, pv: Any) -> Any | None:

@@ -299,6 +299,15 @@ msgstr "1 つ以上の切断面がメッシュの穴を横切った（該当行�
 msgid "Repair holes in the mesh in your CAD or mesh tool and re-export."
 msgstr "CAD やメッシュツールでメッシュの穴を修復して再出力する。"
 
+msgid "``The mesh is open or some faces point the wrong way. Areas where parts overlap may be left out of the sections.``"
+msgstr "``The mesh is open or some faces point the wrong way. Areas where parts overlap may be left out of the sections.``"
+
+msgid "cadmetrics cannot tell whether a region is a hole or an overlap. The second sentence can also appear with the warning about holes in the mesh."
+msgstr "穴と部品の重なりを区別できない。後半の文は、メッシュに穴があるという警告に続いて表示されることもある。"
+
+msgid "Close any gaps and make the faces of each part point outward in your CAD or mesh tool."
+msgstr "CAD やメッシュツールで隙間をふさぎ、各部品の面を外向きにそろえる。"
+
 msgid "``Closed shells in the mesh face opposite ways and cross or touch each other, so they cannot be told apart from cavities; sections are filled by even-odd parity and areas where parts overlap are left out.``"
 msgstr "``Closed shells in the mesh face opposite ways and cross or touch each other, so they cannot be told apart from cavities; sections are filled by even-odd parity and areas where parts overlap are left out.``"
 

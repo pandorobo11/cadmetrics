@@ -160,8 +160,12 @@ Base area is the area of the flat faces at the very rear of the model (the large
 that only touches its rearmost point with a curve, such as a sphere, has no base face, so its base
 area is ``0`` with a warning.
 
-Only the rearmost faces count. If the rear end is stepped, flat rear-facing faces farther forward are
-not included, so add their area yourself if your base-drag estimate needs it.
+For a closed solid, only faces that point toward the rear and lie entirely within the base
+tolerance count. This includes nearby steps but leaves out side walls and the front of a thin plate.
+Add the area of steps outside the tolerance yourself if your base-drag estimate needs it.
+
+If the mesh is open or cadmetrics cannot tell which way the faces point, it uses only the
+distance from the rear end. Both sides of a thin plate may then count.
 
 ``Base tolerance`` (``--base-tolerance``) decides how close to the rear end a face must be to count.
 The default rarely needs changing. Increase it a little for slightly uneven meshes exported from

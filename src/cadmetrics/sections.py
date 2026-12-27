@@ -619,6 +619,7 @@ class SectionRegion:
     geometry: Any
     open: bool
     fallback: bool
+    parity_excluded_area: bool = False
 
 
 def section_region(
@@ -675,7 +676,9 @@ def section_region(
         inside = crossings % 2 == 1
     area = float(np.sum(shapely.area(faces[inside])))
     geometry = shapely.union_all(faces[inside]) if with_geometry and np.any(inside) else None
-    return SectionRegion(area, geometry, is_open, False)
+    # Parity cannot distinguish a cavity from the overlap of two solids.
+    parity_excluded_area = not mesh.closed_oriented and not bool(inside.all())
+    return SectionRegion(area, geometry, is_open, False, parity_excluded_area)
 
 
 def _node_lines(shapely: Any, lines: np.ndarray) -> Any:
@@ -822,6 +825,7 @@ def calculate_sections(
     series: list[SectionSeries] = []
     open_total = 0
     fallback_total = 0
+    parity_excluded_area = False
     for theta_deg, weight in angles:
         if cancel_callback is not None:
             cancel_callback()
@@ -836,6 +840,7 @@ def calculate_sections(
             areas[index] = region.area
             open_flags[index] = region.open
             fallback_total += int(region.fallback)
+            parity_excluded_area |= region.parity_excluded_area
             done += 1
             if progress_callback is not None:
                 progress_callback(done, total)
@@ -862,11 +867,17 @@ def calculate_sections(
             "The body starts with a blunt face; the wave drag D/q assumes a slender body "
             "with a pointed nose and is not meaningful here."
         )
+    overlap_warning = "Areas where parts overlap may be left out of the sections."
     if open_total:
-        warnings.append(
+        warning = (
             f"{open_total} section(s) cross holes in the mesh; their areas include only "
             "closed outlines and may be too small."
         )
+        if parity_excluded_area:
+            warning += " " + overlap_warning
+        warnings.append(warning)
+    elif parity_excluded_area and not mesh.unresolved_shells:
+        warnings.append("The mesh is open or some faces point the wrong way. " + overlap_warning)
     if mesh.unresolved_shells:
         warnings.append(
             "Closed shells in the mesh face opposite ways and cross or touch each other, so "

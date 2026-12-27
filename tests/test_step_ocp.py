@@ -356,6 +356,14 @@ def test_step_inspect_can_skip_mesh_but_keep_bounds(
     assert inspected.surface_area == pytest.approx(22.0)
 
 
+def test_step_sphere_poles_do_not_open_the_metric_mesh() -> None:
+    path = SAMPLES_DIR / "sphere_r1" / "sphere_r1.step"
+    model = inspect_model(path, step_metric_source="mesh")
+    assert model.is_watertight is True
+    assert model.volume == pytest.approx(4 * np.pi / 3, rel=0.01)
+    assert model.face_count == inspect_model(path).face_count
+
+
 def test_step_box_can_use_tessellated_mesh_metrics(tmp_path: Path) -> None:
     step_path = tmp_path / "box.step"
     shape = BRepPrimAPI_MakeBox(1000.0, 2000.0, 3000.0).Shape()
@@ -987,6 +995,23 @@ def test_step_assembly_preserves_loose_face_from_file_that_also_has_solid(
     assert "non-solid faces" in "; ".join(measured.warnings)
     assert projected.surface_area == pytest.approx(13.0)
     assert projected.projected_area == pytest.approx(2.0)
+
+
+def test_step_thin_plate_counts_only_the_retained_rear_face(tmp_path: Path) -> None:
+    from cadmetrics.gui.viewer_geometry import base_face_mask
+
+    path = tmp_path / "plate.step"
+    plate = BRepPrimAPI_MakeBox(0.001, 1000, 1000).Shape()
+    cutter = BRepPrimAPI_MakeBox(gp_Pnt(0.0005, -10, -10), 10, 1020, 1020).Shape()
+    _write_step_compound(path, [plate, cutter])
+    model = inspect_model(path, step_components=(1,), require_mesh=False)
+    assert model.base_area == pytest.approx(1.0, rel=1e-12)
+    assert model.face_count == 0
+
+    cut = inspect_model(path, step_components=(1,), step_component_mode="subtract")
+    assert cut.base_area == 0.0
+    assert "No retained Xmax base face" in " ".join(cut.warnings)
+    assert not base_face_mask(cut.vertices, cut.faces, 1e-6, cut.newly_exposed_face_indices).any()
 
 
 def test_step_base_area_uses_the_xmax_end(tmp_path: Path) -> None:

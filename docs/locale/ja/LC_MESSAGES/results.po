@@ -128,8 +128,8 @@ msgstr "モデルの寸法と形状"
 msgid "``volume``"
 msgstr "``volume``"
 
-msgid "Volume. Empty when the shape is not closed."
-msgstr "体積。閉じた形状でない場合は空になります。"
+msgid "Volume. Empty when the shape is not closed. For several STL files, the volumes are added only if every file has a volume, even when the parts form a closed shape together."
+msgstr "体積。形状が閉じていないときは空になります。複数の STL ファイルでは、組み合わせると閉じた形状になっても、すべてのファイルで個別に体積を計算できた場合に限り、合計を表示します。"
 
 msgid "``surface_area``"
 msgstr "``surface_area``"
@@ -152,8 +152,8 @@ msgstr "ベース面積。後端（X が最大の位置）にある平らな面�
 msgid "``is_watertight``"
 msgstr "``is_watertight``"
 
-msgid "``True`` when the shape is closed (has no holes or gaps), so its volume can be calculated."
-msgstr "穴や隙間のない閉じた形状（watertight）であり、体積を計算できる場合は ``True``。"
+msgid "``True`` when the shape is closed (has no holes or gaps). For several STL files, this is true if each part is closed or the parts form a closed shape together."
+msgstr "穴や隙間のない閉じた形状（watertight）なら ``True``。複数の STL ファイルを読み込んだ場合は、各部品がそれぞれ閉じているか、組み合わせると閉じた形状になる場合に ``True`` になります。"
 
 msgid "``x_min``, ``x_max``"
 msgstr "``x_min``, ``x_max``"
