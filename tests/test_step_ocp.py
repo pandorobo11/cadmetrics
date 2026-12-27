@@ -1026,6 +1026,22 @@ def test_union_retries_when_fuse_result_is_invalid(monkeypatch: pytest.MonkeyPat
     )
 
 
+def test_step_validates_the_cut_even_after_validating_the_union(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "cut_after_union.step"
+    _write_step_compound(
+        path,
+        [BRepPrimAPI_MakeBox(gp_Pnt(x, 0, 0), 10, 10, 10).Shape() for x in (0, 5, 12)],
+    )
+    # Approve the union of the first two components, then reject the cut.
+    validity = iter([True, False])
+    monkeypatch.setattr(ocp_module, "_ocp_shape_is_valid", lambda *a: next(validity))
+    result = inspect_model(path, step_components=(1, 2), step_component_mode="subtract")
+    assert result.is_watertight is False
+    assert result.volume is None
+
+
 def test_rejected_union_warns_in_filter_mode_and_fails_subtraction(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -1210,6 +1226,19 @@ def test_step_thin_plate_counts_only_the_retained_rear_face(tmp_path: Path) -> N
     assert cut.base_area == 0.0
     assert "No retained Xmax base face" in " ".join(cut.warnings)
     assert not base_face_mask(cut.vertices, cut.faces, 1e-6, cut.newly_exposed_face_indices).any()
+
+
+def test_step_base_preserves_the_native_target_when_output_bounds_round_to_zero(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "offset.step"
+    shape = BRepPrimAPI_MakeBox(gp_Pnt(0, 5e-7, 0), 10, 20, 30).Shape()
+    _write_step_with_unit(path, shape, "MM")
+
+    # The mapped end is 5e-10 m from zero, well outside the base tolerance.
+    model = inspect_model(path, axis_map="-y,x,z", base_tolerance=1e-10, require_mesh=False)
+    assert model.bounds is not None and model.bounds[1] == 0.0
+    assert model.base_area == pytest.approx(3e-4)
 
 
 def test_step_base_area_uses_the_xmax_end(tmp_path: Path) -> None:

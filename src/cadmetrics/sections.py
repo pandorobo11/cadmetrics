@@ -22,6 +22,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from cadmetrics._mesh_io import _MeshShell, _component_labels, _shell_depths
 from cadmetrics.orientation import Orientation, rotation_matrix
 from cadmetrics.result_schema import CsvValue, serialize_section_row
 from cadmetrics.types import FloatArray, IntArray, ModelData
@@ -455,7 +456,9 @@ def _orient_shells(vertices: FloatArray, faces: IntArray) -> tuple[IntArray, flo
     nesting could not be resolved.
     """
 
-    shell_of_vertex = _vertex_components(vertices.shape[0], faces)
+    shell_of_vertex = _component_labels(
+        vertices.shape[0], faces.reshape(-1), faces[:, [1, 2, 0]].reshape(-1)
+    )
     labels, shell_of_face = np.unique(shell_of_vertex[faces[:, 0]], return_inverse=True)
     shell_of_face = shell_of_face.reshape(-1)
     corners = vertices[faces] - vertices.mean(axis=0)
@@ -470,8 +473,6 @@ def _orient_shells(vertices: FloatArray, faces: IntArray) -> tuple[IntArray, flo
     negative = shell_volumes < -tolerance
     if not (positive.any() and negative.any()):
         return faces, -1.0 if negative.any() else 1.0, False
-
-    from cadmetrics._mesh_io import _MeshShell, _shell_depths
 
     if not np.all(positive | negative):
         return faces, 1.0, True
@@ -489,32 +490,6 @@ def _orient_shells(vertices: FloatArray, faces: IntArray) -> tuple[IntArray, flo
     faces = faces.copy()
     faces[turn] = faces[turn][:, ::-1]
     return faces, 1.0, False
-
-
-def _vertex_components(vertex_count: int, faces: IntArray) -> IntArray:
-    """Label each vertex with the smallest vertex index connected to it by faces."""
-
-    labels = np.arange(vertex_count, dtype=np.int64)
-    a = faces.reshape(-1)
-    b = faces[:, [1, 2, 0]].reshape(-1)
-    while True:
-        # Point every label at its root, then hook the larger root of each edge onto
-        # the smaller one until both ends of every edge share a root.
-        while True:
-            parents = labels[labels]
-            if np.array_equal(parents, labels):
-                break
-            labels = parents
-        label_a = labels[a]
-        label_b = labels[b]
-        differ = label_a != label_b
-        if not differ.any():
-            return labels
-        np.minimum.at(
-            labels,
-            np.maximum(label_a[differ], label_b[differ]),
-            np.minimum(label_a[differ], label_b[differ]),
-        )
 
 
 @dataclass(frozen=True)

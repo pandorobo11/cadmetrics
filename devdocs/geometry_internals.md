@@ -18,6 +18,10 @@ For STEP input (`cadmetrics[step]`, OCP/OpenCascade):
 Before reporting STEP volume, cadmetrics validates that the shape contains valid closed solids
 and no loose non-solid faces. Open, invalid, or surface-only STEP shapes report `volume=None` and
 `is_watertight=False`; surface, base, and projected areas remain available when calculable.
+OpenCascade's `BRepCheck_Analyzer.IsValid()` checks the entire shape including its
+subshapes. Reuse that result only for an unchanged, accepted union. Check the final
+shape after subtraction or adding non-solid faces. Shell closure and coverage of all
+faces by solids are separate requirements even for a valid shape.
 
 ### STEP face areas
 
@@ -100,6 +104,16 @@ their volumes. Closed parts remain closed even if welding across files would cre
 non-manifold edges. For open parts the combined mesh is still checked for watertightness in
 input units. Even if it closes, missing component volumes leave the assembly volume unset.
 
+For a closed, consistently wound mesh, group faces connected by shared edges. The
+component labelling routine also serves section preparation, which connects vertices
+instead. Label each component by its smallest index and sort stably, so both shell
+order and the face order within each shell match the original traversal. The first
+face determines the volume reference point and one of the containment probes.
+For opposing orientations, compute each shell's bounds once and compare one potential
+parent at a time against all child boxes. Only strictly enclosed boxes need solid-angle
+tests. Record confirmed parents and reject ambiguous nesting when a child's parents
+do not enclose one another.
+
 ## Base area
 
 `base_area` is the sum of exterior face areas whose coordinates lie on `Xmax` after applying the
@@ -108,6 +122,12 @@ of `Xmax` in the output length unit. Curved bodies that only touch `Xmax` at a p
 report `0` with a warning. STL input approximates the same definition by summing triangle faces on
 the `Xmax` plane. If the exact B-Rep base-area calculation fails, a tessellated mesh fallback is
 used with a warning.
+
+For STEP, compute the selected shape's optimal bounds once. Use the unrounded kernel
+coordinates for the diagonal, mesh deflection and base target, before scaling and
+cleaning the reported bounds. A loose `BRepBndLib.Add` box without triangulation can
+exclude a face entirely outside the base band. For every remaining face, including
+when the loose box fails, check both optimal bounds against the target.
 
 On closed solids only faces whose outward normal has a positive X component count.
 This excludes the front of a thin plate and the risers of nearby steps. For valid STEP

@@ -6,7 +6,7 @@ import pytest
 pytest.importorskip("shapely")
 
 from cadmetrics.api import inspect_model, measure, project, sweep, sweep_model
-from cadmetrics._mesh_io import _mesh_xmax_base_area
+from cadmetrics._mesh_io import _mesh_shells, _mesh_xmax_base_area, _shell_depths
 
 
 trimesh = pytest.importorskip("trimesh")
@@ -249,6 +249,17 @@ def test_stl_with_nested_cavity_uses_shell_nesting(
     assert row.surface_area == pytest.approx(30.0)
     assert row.base_area == pytest.approx(4.0)
     assert row.is_watertight is True
+
+
+def test_interleaved_shells_keep_their_first_face_order_and_nesting() -> None:
+    parts = [_box_mesh(reverse=size == 2).apply_scale(size) for size in (2, 1, 3)]
+    mesh = trimesh.util.concatenate(parts)
+    mesh.faces = mesh.faces.reshape(3, 12, 3).transpose(1, 0, 2).reshape(-1, 3)
+    shells, groups = _mesh_shells(mesh.vertices, mesh.faces, mesh.face_adjacency[::-1])
+
+    assert groups == tuple(list(range(i, 36, 3)) for i in range(3))
+    assert [s.signed_volume for s in shells] == [-8.0, 1.0, 27.0]
+    assert _shell_depths(shells) == (1, 2, 0)
 
 
 def test_stl_with_opposing_closed_shells_leaves_volume_unset(tmp_path: Path) -> None:

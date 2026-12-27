@@ -3,13 +3,14 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
+from itertools import combinations
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
 from cadmetrics.coordinates import parse_axis_map
-from cadmetrics.types import ModelData
+from cadmetrics.types import IntArray, ModelData
 from cadmetrics.units import area_scale, length_scale, normalize_unit, volume_scale
 
 
@@ -249,33 +250,47 @@ def _trimesh_metrics(mesh: Any) -> _MeshMetrics:
     return _MeshMetrics(volume, surface_area, True, None)
 
 
+def _component_labels(count: int, a: IntArray, b: IntArray) -> IntArray:
+    """Label each node with the smallest index connected to it by edges (a, b)."""
+    labels = np.arange(count, dtype=np.int64)
+    while True:
+        # Point every label at its root, then hook the larger root of each edge onto
+        # the smaller one until both ends of every edge share a root.
+        while True:
+            parents = labels[labels]
+            if np.array_equal(parents, labels):
+                break
+            labels = parents
+        label_a = labels[a]
+        label_b = labels[b]
+        differ = label_a != label_b
+        if not differ.any():
+            return labels
+        np.minimum.at(
+            labels,
+            np.maximum(label_a[differ], label_b[differ]),
+            np.minimum(label_a[differ], label_b[differ]),
+        )
+
+
 def _mesh_shells(
     vertices: np.ndarray,
     faces: np.ndarray,
     face_adjacency: np.ndarray,
 ) -> tuple[tuple[_MeshShell, ...], tuple[list[int], ...]]:
     """Group faces by shared edges and keep the indices for per-shell orientation."""
-    parents = list(range(int(faces.shape[0])))
+    if not len(faces):
+        return (), ()
 
-    def find(face_index: int) -> int:
-        while parents[face_index] != face_index:
-            parents[face_index] = parents[parents[face_index]]
-            face_index = parents[face_index]
-        return face_index
-
-    for left, right in face_adjacency:
-        left_root = find(int(left))
-        right_root = find(int(right))
-        if left_root != right_root:
-            parents[right_root] = left_root
-
-    shell_faces: dict[int, list[int]] = {}
-    for face_index in range(int(faces.shape[0])):
-        shell_faces.setdefault(find(face_index), []).append(face_index)
-
+    # Group by the first face of each shell, preserving the face order
+    # within it for the volume reference point and containment probes.
+    roots = _component_labels(len(faces), *face_adjacency.T)
+    order = np.argsort(roots, kind="stable")
+    splits = np.flatnonzero(np.diff(roots[order])) + 1
+    groups = np.split(order, splits)
     shells: list[_MeshShell] = []
-    for indices in shell_faces.values():
-        triangles = vertices[faces[np.asarray(indices, dtype=np.int64)]]
+    for indices in groups:
+        triangles = vertices[faces[indices]]
         reference = triangles[0, 0]
         relative = triangles - reference
         six_volumes = np.einsum(
@@ -283,8 +298,8 @@ def _mesh_shells(
             relative[:, 0],
             np.cross(relative[:, 1], relative[:, 2]),
         )
-        signed_six_volume = math.fsum(float(value) for value in six_volumes)
-        absolute_six_volume = math.fsum(abs(float(value)) for value in six_volumes)
+        signed_six_volume = math.fsum(six_volumes.tolist())
+        absolute_six_volume = math.fsum(np.abs(six_volumes).tolist())
         roundoff_tolerance = (
             np.finfo(float).eps * max(absolute_six_volume, np.finfo(float).tiny) * 16.0
         )
@@ -296,7 +311,7 @@ def _mesh_shells(
                 signed_volume=signed_six_volume / 6.0,
             )
         )
-    return tuple(shells), tuple(shell_faces.values())
+    return tuple(shells), tuple(indices.tolist() for indices in groups)
 
 
 def _nested_shell_volume(shells: tuple[_MeshShell, ...]) -> float | None:
@@ -328,44 +343,29 @@ def _shell_depths(shells: tuple[_MeshShell, ...]) -> tuple[int, ...] | None:
     Shells that cross each other, or that sit inside two shells neither of which
     contains the other, cannot be told apart from cavities.
     """
-    contains = [[False] * len(shells) for _ in shells]
-    for parent_index, parent in enumerate(shells):
-        for child_index, child in enumerate(shells):
-            if parent_index == child_index or not _bounds_strictly_contain(parent, child):
-                continue
-            contained = _shell_contains(parent, child)
+    if not shells:
+        return ()
+    points = [shell.triangles.reshape(-1, 3) for shell in shells]
+    low = np.array([p.min(axis=0) for p in points])
+    high = np.array([p.max(axis=0) for p in points])
+    containers: list[set[int]] = [set() for _ in shells]
+    for i, parent in enumerate(shells):
+        scale = max(1.0, float(np.abs(points[i]).max()), float((high[i] - low[i]).max()))
+        tolerance = np.finfo(float).eps * scale * 64.0
+        # One row at a time keeps temporary storage linear for disjoint parts.
+        candidates = np.all((low > low[i] + tolerance) & (high < high[i] - tolerance), axis=1)
+        for j in np.flatnonzero(candidates).tolist():
+            contained = _shell_contains(parent, shells[j])
             if contained is None:
                 return None
-            contains[parent_index][child_index] = contained
+            if contained:
+                containers[j].add(i)
 
-    containers = [
-        tuple(parent for parent in range(len(shells)) if contains[parent][child])
-        for child in range(len(shells))
-    ]
-    for shell_containers in containers:
-        for index, first in enumerate(shell_containers):
-            for second in shell_containers[index + 1 :]:
-                if not (contains[first][second] or contains[second][first]):
-                    return None
-    return tuple(len(shell_containers) for shell_containers in containers)
-
-
-def _bounds_strictly_contain(parent: _MeshShell, child: _MeshShell) -> bool:
-    parent_points = parent.triangles.reshape(-1, 3)
-    child_points = child.triangles.reshape(-1, 3)
-    parent_min = np.min(parent_points, axis=0)
-    parent_max = np.max(parent_points, axis=0)
-    child_min = np.min(child_points, axis=0)
-    child_max = np.max(child_points, axis=0)
-    coordinate_scale = max(
-        1.0,
-        float(np.max(np.abs(parent_points))),
-        float(np.max(parent_max - parent_min)),
-    )
-    tolerance = np.finfo(float).eps * coordinate_scale * 64.0
-    return bool(
-        np.all(child_min > parent_min + tolerance) and np.all(child_max < parent_max - tolerance)
-    )
+    for parents in containers:
+        for a, b in combinations(parents, 2):
+            if a not in containers[b] and b not in containers[a]:
+                return None
+    return tuple(map(len, containers))
 
 
 def _shell_contains(parent: _MeshShell, child: _MeshShell) -> bool | None:
@@ -399,7 +399,7 @@ def _point_inside_shell(point: np.ndarray, triangles: np.ndarray) -> bool | None
         + np.einsum("ij,ij->i", second, third)
         + np.einsum("ij,ij->i", third, first)
     )
-    solid_angle = math.fsum(float(value) for value in 2.0 * np.arctan2(numerators, denominators))
+    solid_angle = math.fsum((2.0 * np.arctan2(numerators, denominators)).tolist())
     winding = abs(solid_angle) / (4.0 * math.pi)
     if math.isclose(winding, 1.0, rel_tol=1.0e-7, abs_tol=1.0e-7):
         return True
