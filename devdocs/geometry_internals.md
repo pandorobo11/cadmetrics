@@ -35,11 +35,21 @@ the unnormalized 3D normal. Inner wires subtract holes. There is no triangulatio
 normalization at poles, so this works with `require_mesh=False` too.
 
 Split at U and trim-curve knots and use linear interpolation to estimate crossings of V knots.
-Apply eight-point Gauss-Legendre quadrature in both directions, doubling the subdivisions up to
-16 per span. Stop when consecutive areas agree to 2e-5 relative. The difference only estimates
-the error. Limit each face to 80,000 quadrature evaluations across both directions. If
-refinement fails or reaches a limit, warn once and keep the last complete positive finite
-estimate, falling back to `SurfaceProperties` if none completed.
+Count only the U and V spans within the face bounds. With at least 16 span pairs, start with
+two Gauss-Legendre points per direction, then try three and five. Dense grids often converge
+at these orders. Otherwise start with eight points. Beyond eight points, double the number of
+subdivisions up to 16 per span.
+
+Track each trim interval's contribution separately. Sum the absolute changes so errors on
+different intervals cannot cancel. Stop when that sum is at most 2e-5 times the face area.
+On each further pass, skip intervals whose combined estimated error costs at most half the
+tolerance and retain their errors in the sum. This lets a few difficult patches receive more
+samples without repeating the entire integral. The estimate does not bound the true error.
+
+Limit quadrature to 500,000 curve and surface evaluations per face and 16 million per model,
+shared across base, retained and newly exposed faces. If refinement fails or reaches a limit,
+warn once and keep the last complete positive finite estimate. Use `SurfaceProperties` if no
+pass completed, including for faces reached after the model budget runs out.
 
 ### STEP units
 

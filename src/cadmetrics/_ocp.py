@@ -14,7 +14,7 @@ from cadmetrics._mesh_io import (
     _native_xmax_tolerance,
     _triangle_mesh_surface_area,
 )
-from cadmetrics._surface_area import is_elementary, refined_area
+from cadmetrics._surface_area import AreaBudget, is_elementary, refined_area
 
 
 @dataclass(frozen=True)
@@ -182,6 +182,7 @@ def _ocp_xmax_base_area(
     ocp: OcpBindings,
     watertight: bool,
     warnings: list[str],
+    budget: AreaBudget,
     excluded_faces: Sequence[Any] = (),
 ) -> tuple[float, bool, bool]:
     try:
@@ -207,7 +208,7 @@ def _ocp_xmax_base_area(
             face_min = face_bounds[source_axis]
             face_max = face_bounds[source_axis + 3]
             if abs(face_min - target) <= tolerance and abs(face_max - target) <= tolerance:
-                area = _ocp_shapes_surface_area([face], ocp=ocp, warnings=warnings)
+                area = _ocp_shapes_surface_area([face], ocp=ocp, warnings=warnings, budget=budget)
                 if area is None:
                     return 0.0, False, True
                 if watertight:
@@ -566,13 +567,22 @@ def _ocp_shape_has_subshape(shape: Any, shape_type: Any, TopExp_Explorer: Any) -
         return False
 
 
-def _ocp_surface_area(shape: Any, *, ocp: OcpBindings, warnings: list[str]) -> float | None:
+def _ocp_surface_area(
+    shape: Any, *, ocp: OcpBindings, warnings: list[str], budget: AreaBudget | None = None
+) -> float | None:
     faces = _explore_ocp_subshapes(shape, ocp.TopAbs_FACE, ocp.TopExp_Explorer)
-    return _ocp_shapes_surface_area(faces, ocp=ocp, warnings=warnings, whole=shape)
+    return _ocp_shapes_surface_area(
+        faces, ocp=ocp, warnings=warnings, budget=budget or AreaBudget(), whole=shape
+    )
 
 
 def _ocp_shapes_surface_area(
-    shapes: Sequence[Any], *, ocp: OcpBindings, warnings: list[str], whole: Any = None
+    shapes: Sequence[Any],
+    *,
+    ocp: OcpBindings,
+    warnings: list[str],
+    budget: AreaBudget,
+    whole: Any = None,
 ) -> float | None:
     face_method = getattr(ocp.TopoDS, "Face_s", None) or getattr(ocp.TopoDS, "Face")
     faces = [face_method(shape) for shape in shapes]
@@ -582,7 +592,7 @@ def _ocp_shapes_surface_area(
         return _ocp_shape_metric(whole, ocp.GProp_GProps, ocp.BRepGProp, "SurfaceProperties")
     total = 0.0
     for face, simple in zip(faces, elementary, strict=True):
-        area = None if simple else refined_area(face, warnings)
+        area = None if simple else refined_area(face, warnings, budget)
         if area is None:
             area = _ocp_shape_metric(face, ocp.GProp_GProps, ocp.BRepGProp, "SurfaceProperties")
         if area is None:

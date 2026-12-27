@@ -35,6 +35,7 @@ from cadmetrics._ocp import (
     _tessellated_ocp_shapes_surface_area,
     load_ocp_bindings,
 )
+from cadmetrics._surface_area import AreaBudget
 from cadmetrics.load_options import (
     AUTO_DEFLECTION_FACTORS,
     AUTO_MESH_DEFLECTION,
@@ -737,6 +738,7 @@ def _calculate_exact_step_metrics(
     ocp: OcpBindings,
 ) -> ExactStepMetrics:
     warnings: list[str] = []
+    budget = AreaBudget()
     if selected.empty_result:
         exact_base_area, exact_base_found, exact_base_failed = 0.0, False, False
     elif selected.face_classification_failed:
@@ -751,6 +753,7 @@ def _calculate_exact_step_metrics(
             ocp=ocp,
             watertight=selected.topology_watertight,
             warnings=warnings,
+            budget=budget,
             excluded_faces=selected.cut_faces or (),
         )
     brep_volume = (
@@ -770,15 +773,17 @@ def _calculate_exact_step_metrics(
         brep_surface_area = None
     elif selected.retained_faces is not None and selected.cut_faces is not None:
         brep_surface_area = _ocp_shapes_surface_area(
-            selected.retained_faces, ocp=ocp, warnings=warnings
+            selected.retained_faces, ocp=ocp, warnings=warnings, budget=budget
         )
         brep_newly_exposed_surface_area = _ocp_shapes_surface_area(
-            selected.cut_faces, ocp=ocp, warnings=warnings
+            selected.cut_faces, ocp=ocp, warnings=warnings, budget=budget
         )
     elif selected.empty_result:
         brep_surface_area = 0.0
     else:
-        brep_surface_area = _ocp_surface_area(selected.shape, ocp=ocp, warnings=warnings)
+        brep_surface_area = _ocp_surface_area(
+            selected.shape, ocp=ocp, warnings=warnings, budget=budget
+        )
     return ExactStepMetrics(
         volume=brep_volume,
         surface_area=brep_surface_area,

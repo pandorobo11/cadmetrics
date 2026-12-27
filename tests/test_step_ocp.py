@@ -8,7 +8,7 @@ import pytest
 
 pytest.importorskip("OCP")
 
-from OCP.BRep import BRep_Builder
+from OCP.BRep import BRep_Builder, BRep_Tool
 from OCP.BRepBuilderAPI import (
     BRepBuilderAPI_GTransform,
     BRepBuilderAPI_MakeFace,
@@ -368,7 +368,8 @@ def test_step_nurbs_ellipsoid_area_without_mesh(
     stretch = gp_GTrsf()
     stretch.SetValue(1, 1, 10.0)
     sphere = BRepPrimAPI_MakeSphere(10.0).Shape()
-    _write_step_with_unit(path, BRepBuilderAPI_GTransform(sphere, stretch, True).Shape(), "MM")
+    ellipsoid = BRepBuilderAPI_GTransform(sphere, stretch, True).Shape()
+    _write_step_with_unit(path, ellipsoid, "MM")
 
     # Closed-form surface area of a prolate spheroid with semiaxes 100, 10, 10.
     e = np.sqrt(1 - 0.1**2)
@@ -376,6 +377,21 @@ def test_step_nurbs_ellipsoid_area_without_mesh(
     model = inspect_model(path, output_unit="mm", require_mesh=False)
     assert model.surface_area == pytest.approx(expected, rel=1e-5)
     assert "face area accuracy" not in " ".join(model.warnings)
+
+    # Inserting knots changes only the representation, so the same reference
+    # must hold on a dense grid without exhausting the quadrature budget.
+    face_method = getattr(TopoDS, "Face_s", None) or getattr(TopoDS, "Face")
+    face = face_method(TopExp_Explorer(ellipsoid, TopAbs_FACE).Current())
+    surface = BRep_Tool.Surface_s(face)
+    u0, u1, v0, v1 = surface.Bounds()
+    for t in np.linspace(0, 1, 31)[1:-1]:
+        surface.InsertUKnot(u0 + t * (u1 - u0), 1, 1e-10)
+        surface.InsertVKnot(v0 + t * (v1 - v0), 1, 1e-10)
+    dense_path = tmp_path / "dense.step"
+    _write_step_with_unit(dense_path, ellipsoid, "MM")
+    dense = inspect_model(dense_path, output_unit="mm", require_mesh=False)
+    assert dense.surface_area == pytest.approx(expected, rel=1e-5)
+    assert "face area accuracy" not in " ".join(dense.warnings)
 
     # One pass fits, but there is no budget left to confirm convergence.
     monkeypatch.setattr("cadmetrics._surface_area._MAX_EVALUATIONS", 600)
