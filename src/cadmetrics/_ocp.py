@@ -208,9 +208,6 @@ def _ocp_xmax_base_area(
             face_min = face_bounds[source_axis]
             face_max = face_bounds[source_axis + 3]
             if abs(face_min - target) <= tolerance and abs(face_max - target) <= tolerance:
-                area = _ocp_shapes_surface_area([face], ocp=ocp, warnings=warnings, budget=budget)
-                if area is None:
-                    return 0.0, False, True
                 if watertight:
                     # BRepGProp_Face.Normal includes the face orientation.
                     surface = ocp.BRepGProp_Face(face)
@@ -220,6 +217,9 @@ def _ocp_xmax_base_area(
                     if sign * normal.Coord()[source_axis] <= 0:
                         explorer.Next()
                         continue
+                area = _ocp_shapes_surface_area([face], ocp=ocp, warnings=warnings, budget=budget)
+                if area is None:
+                    return 0.0, False, True
                 if area > 0.0:
                     native_area += area
             explorer.Next()

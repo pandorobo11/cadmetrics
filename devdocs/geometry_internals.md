@@ -30,11 +30,18 @@ faces use the same per-face choice.
 For other surfaces, `_surface_area.py` integrates the area density `J = |Su × Sv|` in the
 surface's parameter space. By Green's theorem the area is the absolute value of the integral
 of `(∫ from u0 to u of J(s, v) ds) dv` around the oriented trim curves, where `u0` is the
-lower U bound. `BRepGProp_Face` supplies the oriented 2D curves (including seam sides) and
-the unnormalized 3D normal. Inner wires subtract holes. There is no triangulation or
-normalization at poles, so this works with `require_mesh=False` too.
+lower U bound. `BRepGProp_Face` supplies the unnormalized 3D normal. Traverse the boundary
+of its forward face, including both seam sides, and apply each edge's orientation to the
+2D curve derivative so inner wires subtract holes. This works without triangulation or
+normalization at poles, including with `require_mesh=False`.
 
-Split at U and trim-curve knots and use linear interpolation to estimate crossings of V knots.
+Use `GeomAbs_CN` continuity intervals from the restricted surface and 2D curve adaptors.
+These include knots in the actual trim range, even across a periodic seam, and expose
+the basis knots of spline offsets. Split the inner integral at U knots. Split each trim
+curve at its own knots and at intersections with horizontal V-knot lines. Linear interpolation
+suffices for lines. For other trims, intersect the bounded curve with each relevant line
+because even a single closed edge can cross the same V knot multiple times.
+
 Count only the U and V spans within the face bounds. With at least 16 span pairs, start with
 two Gauss-Legendre points per direction, then try three and five. Dense grids often converge
 at these orders. Otherwise start with eight points. Beyond eight points, double the number of
@@ -46,8 +53,17 @@ On each further pass, skip intervals whose combined estimated error costs at mos
 tolerance and retain their errors in the sum. This lets a few difficult patches receive more
 samples without repeating the entire integral. The estimate does not bound the true error.
 
-Limit quadrature to 500,000 curve and surface evaluations per face and 16 million per model,
-shared across base, retained and newly exposed faces. If refinement fails or reaches a limit,
+On dense grids a pair of low orders can miss the same narrow feature. Before accepting
+convergence through order 16, check for rough agreement (1e-3 relative) with an independent
+grid of 16 points per direction spanning each entire edge and U range. Check directly with
+OCC's default integral for periodic or closed curves, periodic surfaces, more than eight
+edges, or if the independent grid disagrees. A failed check triggers a full pass over all
+intervals with a different sampling pattern (13-point Gauss or, after order 16, 32 points).
+The check never substitutes the coarse result for a converged estimate.
+
+Limit quadrature to 500,000 evaluations per face and 16 million per model, shared across
+base, retained and newly exposed faces. Trim intervals and curved-edge intersection queries
+also count against this budget. If refinement fails or reaches a limit,
 warn once and keep the last complete positive finite estimate. Use `SurfaceProperties` if no
 pass completed, including for faces reached after the model budget runs out.
 

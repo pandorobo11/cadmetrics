@@ -80,7 +80,7 @@ area are still calculated when volume is unavailable.
    * - ``Could not calculate exact STEP surface area.`` / ``Could not calculate mesh STEP surface area.``
      - Surface area could not be computed (for example, after cut-face classification failed).
      - Check earlier warnings and repair the model or adjust component selection.
-   * - ``Could not verify STEP face area accuracy.``
+   * - ``Could not verify STEP face area accuracy. …``
      - The area of at least one curved face is an estimate that cadmetrics could not confirm.
      - Check the affected areas in your CAD tool. For surface area, compare with ``--step-metrics mesh --mesh-deflection auto-precise``. Base area still uses the CAD faces.
    * - ``STEP volume and surface area were calculated from the tessellated mesh.``

@@ -8,6 +8,7 @@ from types import ModuleType
 import pytest
 
 from cadmetrics._ocp import load_ocp_bindings
+from cadmetrics._surface_area import _knots
 
 requires_ocp = pytest.mark.skipif(
     importlib.util.find_spec("OCP") is None, reason="OCP is not installed"
@@ -17,19 +18,32 @@ requires_ocp = pytest.mark.skipif(
 @requires_ocp
 def test_shape_collection_bindings_accept_ocp8_exports(monkeypatch: pytest.MonkeyPatch) -> None:
     # Exercise the OCP 8 import path even in the locked OCP 7 test environment.
+    try:
+        from OCP.TColStd import TColStd_Array1OfReal
+    except ImportError:
+        from OCP.collections import Array1_double as TColStd_Array1OfReal
+
     native = load_ocp_bindings()
     collections = ModuleType("OCP.collections")
+    collections.Array1_double = TColStd_Array1OfReal
     collections.List_TopoDS_Shape = native.TopTools_ListOfShape
     collections.Map_TopoDS_Shape_TopTools_ShapeMapHasher = native.TopTools_MapOfShape
     collections.Sequence_TCollection_AsciiString = native.TColStd_SequenceOfAsciiString
     load_ocp_bindings.cache_clear()
     try:
         with monkeypatch.context() as patch:
+            patch.setitem(sys.modules, "OCP.TColStd", ModuleType("OCP.TColStd"))
             patch.setitem(sys.modules, "OCP.TopTools", ModuleType("OCP.TopTools"))
             patch.setitem(sys.modules, "OCP.collections", collections)
             ocp = load_ocp_bindings()
             assert ocp.TopTools_ListOfShape is native.TopTools_ListOfShape
             assert ocp.TopTools_MapOfShape is native.TopTools_MapOfShape
+
+            def fill(values, continuity):
+                for i in range(1, 4):
+                    values.SetValue(i, i / 2)
+
+            assert _knots(2, fill) == [0.5, 1.0, 1.5]
     finally:
         load_ocp_bindings.cache_clear()
 

@@ -137,8 +137,8 @@ msgstr "表面積を計算できなかった（差し引きでできた面を見
 msgid "Check earlier warnings and repair the model or adjust component selection."
 msgstr "先に出ている警告を確認し、モデルを修復するかコンポーネント選択を見直す。"
 
-msgid "``Could not verify STEP face area accuracy.``"
-msgstr "``Could not verify STEP face area accuracy.``"
+msgid "``Could not verify STEP face area accuracy. …``"
+msgstr "``Could not verify STEP face area accuracy. …``"
 
 msgid "The area of at least one curved face is an estimate that cadmetrics could not confirm."
 msgstr "一部の曲面の面積に、精度を確認できなかった推定値が使われている。"

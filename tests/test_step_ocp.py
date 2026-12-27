@@ -22,6 +22,8 @@ from OCP.BRepPrimAPI import (
     BRepPrimAPI_MakeSphere,
     BRepPrimAPI_MakeTorus,
 )
+from OCP.GCPnts import GCPnts_AbscissaPoint
+from OCP.GeomAdaptor import GeomAdaptor_Curve
 from OCP.gp import gp_Ax2, gp_Dir, gp_GTrsf, gp_Pnt, gp_Trsf, gp_Vec
 from OCP.IFSelect import IFSelect_RetDone
 from OCP.Interface import Interface_Static
@@ -35,6 +37,7 @@ from cadmetrics.api import inspect_model, measure, measure_model, project, proje
 from cadmetrics.io import load_model
 from cadmetrics.cli import app
 import cadmetrics._ocp as ocp_module
+import cadmetrics._surface_area as area_module
 from cadmetrics._ocp import (
     _OcpShapeSet,
     _boolean_union_ocp_solids,
@@ -398,6 +401,44 @@ def test_step_nurbs_ellipsoid_area_without_mesh(
     limited = inspect_model(path, output_unit="mm", require_mesh=False)
     assert limited.surface_area == pytest.approx(expected, rel=1e-3)
     assert any("face area accuracy" in w and "--step-metrics mesh" in w for w in limited.warnings)
+
+
+def test_periodic_spline_rib_across_seam(monkeypatch: pytest.MonkeyPatch) -> None:
+    cylinder = BRepBuilderAPI_NurbsConvert(BRepPrimAPI_MakeCylinder(10.0, 10.0).Shape(), True)
+    face_method = getattr(TopoDS, "Face_s", None) or getattr(TopoDS, "Face")
+    face = face_method(TopExp_Explorer(cylinder.Shape(), TopAbs_FACE).Current())
+    surface = BRep_Tool.Surface_s(face)
+    period = surface.UPeriod()
+    for i in range(1, 180):
+        if i % 60:  # The converted cylinder already has three spans.
+            surface.InsertUKnot(period * i / 180, 1, 1e-10)
+    # Pull out a narrow rib just after the seam, on the shifted side of the trim.
+    for j in range(1, surface.NbVPoles() + 1):
+        pole = surface.Pole(11, j)
+        pole.SetX(pole.X() + 8)
+        surface.SetPole(11, j, pole)
+    a, b = 0.7 * period, 1.3 * period
+    trimmed = BRepBuilderAPI_MakeFace(surface, a, b, 0.0, 10.0, 1e-6).Face()
+
+    # This is still an extrusion. Integrate its profile length in the base period.
+    profile = GeomAdaptor_Curve(surface.VIso(0.0))
+    length = GCPnts_AbscissaPoint.Length_s
+    expected = 10 * (length(profile, a, period, 1e-9) + length(profile, 0.0, b - period, 1e-9))
+    warnings = []
+    actual = ocp_module._ocp_surface_area(trimmed, ocp=load_ocp_bindings(), warnings=warnings)
+    assert actual == pytest.approx(expected, rel=1e-5)
+    assert not warnings
+
+    # Reintroduce the missing spans. Two orders can agree while missing the rib.
+    knots = area_module._knots
+
+    def drop_shifted_knots(count, fill):
+        ts = knots(count, fill)
+        return [t for t in ts if t <= period or t == ts[-1]]
+
+    monkeypatch.setattr(area_module, "_knots", drop_shifted_knots)
+    actual = ocp_module._ocp_surface_area(trimmed, ocp=load_ocp_bindings(), warnings=warnings)
+    assert warnings or actual == pytest.approx(expected, rel=1e-4)
 
 
 def test_step_nurbs_subtraction_measures_trimmed_faces_and_bore(tmp_path: Path) -> None:
