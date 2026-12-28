@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (  # noqa: E402
     QWidget,
 )
 
-from cadmetrics.gui.control_panel import FlexibleDoubleSpinBox  # noqa: E402
+from cadmetrics.gui.control_panel import FlexibleDoubleSpinBox, PanelComboBox  # noqa: E402
 from cadmetrics.gui.styles import application_stylesheet  # noqa: E402
 
 
@@ -92,3 +92,50 @@ def test_disabled_checkbox_text_is_muted(app):
     )
     assert text_pixels_differ
     assert "QCheckBox:disabled" in application_stylesheet()
+
+
+def _visible_rows(combo: PanelComboBox) -> int:
+    view = combo.view()
+    area = view.viewport().rect()
+    rows = (view.visualRect(combo.model().index(row, 0)) for row in range(combo.count()))
+    return sum(area.contains(rect) for rect in rows)
+
+
+def test_short_dropdown_shows_every_row_after_a_brief_resize(app):
+    # A menu-like popup kept its scroll arrows here, leaving one row of a two-row list.
+    parent = QWidget()
+    parent.setStyleSheet(application_stylesheet())
+    combo = PanelComboBox(parent)
+    combo.addItems(["B-Rep (default)", "Mesh"])
+    combo.resize(260, 34)
+    parent.show()
+    combo.showPopup()
+    app.processEvents()
+    try:
+        assert _visible_rows(combo) == 2
+        popup = combo.view().window()
+        height = popup.height()
+        popup.resize(popup.width(), height - 10)
+        app.processEvents()
+        assert _visible_rows(combo) < 2
+        popup.resize(popup.width(), height)
+        app.processEvents()
+        assert _visible_rows(combo) == 2
+    finally:
+        combo.hidePopup()
+        parent.close()
+
+
+def test_long_dropdown_has_a_scroll_bar(app):
+    parent = QWidget()
+    combo = PanelComboBox(parent)
+    combo.addItems([f"item {index}" for index in range(30)])
+    parent.setStyleSheet(application_stylesheet())
+    parent.show()
+    combo.showPopup()
+    app.processEvents()
+    try:
+        assert combo.view().verticalScrollBar().isVisible()
+    finally:
+        combo.hidePopup()
+        parent.close()

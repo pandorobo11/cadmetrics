@@ -721,6 +721,11 @@ class SectionsPanel(QtWidgets.QWidget):
             QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
         )
         self.theta_combo.setMinimumContentsLength(16)
+        self.theta_combo.setMaxVisibleItems(20)
+        # A view made before the stylesheet applies would keep a menu popup's hidden scroll bar.
+        self.theta_combo.view().setVerticalScrollBarPolicy(
+            QtCore.Qt.ScrollBarPolicy.ScrollBarAsNeeded
+        )
         self.theta_combo.setToolTip(THETA_COMBO_TOOLTIP)
         self.theta_combo.currentIndexChanged.connect(self._theta_changed)
         self.sears_haack_check = QtWidgets.QCheckBox("Sears-Haack")
@@ -885,7 +890,8 @@ class SectionsPanel(QtWidgets.QWidget):
         metrics = self.theta_combo.fontMetrics()
         texts = [self.theta_combo.itemText(index) for index in range(self.theta_combo.count())]
         widest = max((metrics.horizontalAdvance(text) for text in texts), default=0)
-        self.theta_combo.view().setMinimumWidth(widest + 40)
+        scroll_bar = self.theta_combo.view().verticalScrollBar().sizeHint().width()
+        self.theta_combo.view().setMinimumWidth(widest + 40 + scroll_bar)
         self.theta_combo.blockSignals(False)
         self.chart.set_theta(None)
         self._set_stale(False)
