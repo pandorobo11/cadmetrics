@@ -38,6 +38,8 @@ class _Plotter(QtWidgets.QWidget):
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
+        # An unshown widget is 30 px high, too short for the overlay.
+        self.resize(900, 560)
         self.actors = {}
         self.screenshots = []
         self.camera_position = None

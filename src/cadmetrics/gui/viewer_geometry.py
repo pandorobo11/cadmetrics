@@ -190,6 +190,31 @@ def fit_overlay_text(text: str, max_chars: int, *, max_lines_per_entry: int = 3)
     return "\n".join(fitted)
 
 
+def limit_overlay_lines(text: str, max_lines: int, *, footer: str = "") -> str:
+    """Leave out lines that do not fit above the footer, and say how many are missing."""
+    lines = text.splitlines()
+    last = footer.splitlines()
+    if len(lines) + len(last) <= max_lines:
+        return "\n".join(lines + last)
+    kept = max(max_lines - 1 - len(last), 1)
+    hidden = len(lines) - kept
+    if hidden > 0:
+        lines = [*lines[:kept], f"… {hidden} more line{'s' if hidden > 1 else ''}"]
+    return "\n".join(lines + last)
+
+
+def axis_label_count(length: float, foreshortening: float, label_width: float) -> int:
+    """Return how many tick labels fit along a grid axis: 3, 2 (the ends), or 0.
+
+    ``length`` is the length of the axis on screen, and ``foreshortening`` that length
+    relative to the same axis seen from the side. An axis pointing nearly at the viewer gets
+    no labels, because they are drawn too flat to read.
+    """
+    if foreshortening < 0.35 or length < label_width:
+        return 0
+    return 3 if length >= 2.0 * label_width else 2
+
+
 def overlay_reserved_fraction(overlay_width: float, view_width: float, *, limit: float) -> float:
     """Return the share of the view width the upper-left overlay keeps free of geometry."""
     if overlay_width <= 0.0 or view_width <= 0.0:

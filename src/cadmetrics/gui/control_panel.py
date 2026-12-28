@@ -12,6 +12,7 @@ from cadmetrics.gui.gui_formatters import (
     format_file_selection,
     format_model_file_label,
     model_info_text,
+    wrap_tooltip,
 )
 from cadmetrics.gui.gui_types import OperationState, ViewerOptions
 from cadmetrics.gui.jobs import AnalysisMode, CalculationRequest, GuiModelPath
@@ -42,15 +43,16 @@ COMPONENT_LIST_MAX_HEIGHT = 200
 COMPONENT_FILTER_MIN_COUNT = 9
 # "&&" shows one ampersand; a single "&" would mark a keyboard mnemonic.
 APPLY_BUTTON_TEXT = "Apply && Reload"
-APPLY_BUTTON_TOOLTIP = (
+_APPLY_BUTTON_TOOLTIP = (
     "Reload the model now with every pending Setup, Components, and Advanced change. "
-    "Run Sweep also applies them."
+    "{} also applies them."
 )
-SECTIONS_APPLY_BUTTON_TOOLTIP = APPLY_BUTTON_TOOLTIP.replace("Run Sweep", "Run Sections")
+APPLY_BUTTON_TOOLTIP = wrap_tooltip(_APPLY_BUTTON_TOOLTIP.format("Run Sweep"))
+SECTIONS_APPLY_BUTTON_TOOLTIP = wrap_tooltip(_APPLY_BUTTON_TOOLTIP.format("Run Sections"))
 EMPTY_FILE_MESSAGE = "Select one or more model files."
 AXIS_MAP_MESSAGE = "Axis map must use each model axis (X, Y, Z) exactly once."
 STL_ONLY_TOOLTIP = "STEP only: an STL model is already a mesh, so this setting does not apply."
-SUPERSONIC_ONLY_TOOLTIP = (
+SUPERSONIC_ONLY_TOOLTIP = wrap_tooltip(
     "Applies above Mach 1 (supersonic area rule), where the planes are cut at each roll "
     "angle. Set Mach above 1 to use it."
 )
@@ -378,8 +380,10 @@ class ControlPanel(QtWidgets.QWidget):
         self.mach.setSingleStep(0.1)
         self.mach.setValue(1.0)
         self.mach.setToolTip(
-            "1 cuts planes normal to the flow (transonic area rule). Above 1, the planes lean "
-            "at the Mach angle and are cut at each roll angle (supersonic area rule)."
+            wrap_tooltip(
+                "1 cuts planes normal to the flow (transonic area rule). Above 1, the planes lean "
+                "at the Mach angle and are cut at each roll angle (supersonic area rule)."
+            )
         )
         self.section_alpha = self._flow_angle_field(
             "Angle of attack at cruise. The sections are cut relative to the flow; "
@@ -505,9 +509,11 @@ class ControlPanel(QtWidgets.QWidget):
         self.step_component_mode.addItem("Exclude unchecked (default)", "filter")
         self.step_component_mode.addItem("Subtract unchecked", "subtract")
         self.step_component_mode.setToolTip(
-            "Exclude: unchecked components are left out of the measurement.\n"
-            "Subtract: unchecked components are cut away from the checked ones, "
-            "which can expose new surfaces."
+            wrap_tooltip(
+                "Exclude: unchecked components are left out of the measurement.\n"
+                "Subtract: unchecked components are cut away from the checked ones, "
+                "which can expose new surfaces."
+            )
         )
         detail_layout.addLayout(self._labelled_row("Mode", self.step_component_mode))
         self.component_status = QtWidgets.QLabel(COMPONENT_PENDING_TEXT)
@@ -544,8 +550,10 @@ class ControlPanel(QtWidgets.QWidget):
         self.show_newly_exposed_surface = self._check("Newly exposed surface", True)
         self.show_newly_exposed_surface.setEnabled(False)
         self.show_newly_exposed_surface.setToolTip(
-            "Unavailable: no newly exposed surfaces. Available when component subtraction "
-            "creates newly exposed surfaces."
+            wrap_tooltip(
+                "Unavailable: no newly exposed surfaces. Available when component subtraction "
+                "creates newly exposed surfaces."
+            )
         )
         self.detailed_overlay = self._check("Detailed overlay", False)
         self.detailed_overlay.setToolTip(
@@ -596,8 +604,10 @@ class ControlPanel(QtWidgets.QWidget):
         axis_grid.setVerticalSpacing(2)
         axis_label_widget = self._grid_label("Axis map")
         axis_label_widget.setToolTip(
-            "Choose which model axis becomes cadmetrics X, Y, and Z. "
-            "Use a minus sign for a reversed axis."
+            wrap_tooltip(
+                "Choose which model axis becomes cadmetrics X, Y, and Z. "
+                "Use a minus sign for a reversed axis."
+            )
         )
         axis_grid.addWidget(axis_label_widget, 1, 0)
         axis_grid.setColumnStretch(0, 0)
@@ -617,9 +627,11 @@ class ControlPanel(QtWidgets.QWidget):
         self.mesh_quality.addItem("Fast (default)", AUTO_MESH_DEFLECTION)
         self.mesh_quality.addItem("Precise", AUTO_PRECISE_MESH_DEFLECTION)
         self.mesh_quality.setToolTip(
-            "Preset for the Auto mesh deflection; an Auto angular deflection follows it. "
-            "Precise meshes much more finely and is slower; Fast projected areas can come out "
-            "slightly high or low depending on shape and attitude."
+            wrap_tooltip(
+                "Preset for the Auto mesh deflection; an Auto angular deflection follows it. "
+                "Precise meshes much more finely and is slower; Fast projected areas can come out "
+                "slightly high or low depending on shape and attitude."
+            )
         )
         self._add_row(advanced, "Mesh quality", self.mesh_quality)
         self.mesh_deflection = FlexibleDoubleSpinBox()
@@ -627,8 +639,10 @@ class ControlPanel(QtWidgets.QWidget):
         self.mesh_deflection.setDecimals(8)
         self.mesh_deflection.setValue(1.0e-3)
         self.mesh_deflection.setToolTip(
-            "Maximum distance between the STEP surface and its tessellation, "
-            "in the output length unit."
+            wrap_tooltip(
+                "Maximum distance between the STEP surface and its tessellation, "
+                "in the output length unit."
+            )
         )
         self.mesh_deflection_auto = self._check("Auto", True)
         self.mesh_deflection_auto.toggled.connect(self._sync_mesh_controls)
@@ -656,8 +670,10 @@ class ControlPanel(QtWidgets.QWidget):
         self.base_tolerance.setDecimals(12)
         self.base_tolerance.setValue(DEFAULT_BASE_TOLERANCE)
         self.base_tolerance.setToolTip(
-            "How close a face must be to Xmax to count as base area, relative to the "
-            "bounding-box diagonal (accepts scientific notation such as 1e-6)."
+            wrap_tooltip(
+                "How close a face must be to Xmax to count as base area, relative to the "
+                "bounding-box diagonal (accepts scientific notation such as 1e-6)."
+            )
         )
         self._add_row(advanced, "Base tolerance", self.base_tolerance)
         self.apply_advanced_button = QtWidgets.QPushButton(APPLY_BUTTON_TEXT)
@@ -1712,7 +1728,7 @@ class ControlPanel(QtWidgets.QWidget):
         field.setSingleStep(0.5)
         field.setSuffix("°")
         field.setValue(0.0)
-        field.setToolTip(tooltip)
+        field.setToolTip(wrap_tooltip(tooltip))
         return field
 
     @staticmethod

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -12,8 +13,18 @@ from PySide6 import QtWidgets
 
 from cadmetrics.gui.gui_types import ViewerOptions
 from cadmetrics.gui.jobs import CalculationRequest
-from cadmetrics.gui.viewer import EMPTY_STATE_TEXT, OVERLAY_MARGIN, ModelViewer
-from cadmetrics.gui.viewer_geometry import fit_overlay_text, overlay_reserved_fraction
+from cadmetrics.gui.viewer import (
+    EMPTY_STATE_TEXT,
+    OVERLAY_FONT_SIZE,
+    OVERLAY_MARGIN,
+    ModelViewer,
+)
+from cadmetrics.gui.viewer_geometry import (
+    axis_label_count,
+    fit_overlay_text,
+    limit_overlay_lines,
+    overlay_reserved_fraction,
+)
 from cadmetrics.types import MeasurementRow, ModelData
 
 
@@ -57,6 +68,8 @@ class _Plotter(QtWidgets.QWidget):
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
+        # An unshown widget is 30 px high, too short for the overlay.
+        self.resize(900, 560)
         self.actors: dict[_Actor, tuple[str, object, dict]] = {}
         self.lights: list = []
         self.camera = _Camera()
@@ -241,6 +254,81 @@ def test_fit_overlay_text_wraps_and_elides() -> None:
     assert len(long) == 3
     assert long[-1].endswith("…")
     assert all(len(line) <= 20 for line in long)
+
+
+def test_limit_overlay_lines_counts_what_it_leaves_out() -> None:
+    text = "a\nb\nc\nd"
+    assert limit_overlay_lines(text, 4) == text
+    assert limit_overlay_lines(text, 3) == "a\nb\n… 2 more lines"
+    assert limit_overlay_lines(text, 5, footer="end") == f"{text}\nend"
+    assert limit_overlay_lines(text, 4, footer="end") == "a\nb\n… 2 more lines\nend"
+    assert limit_overlay_lines("a\nb", 1) == "a\n… 1 more line"
+
+
+def test_axis_label_count_follows_the_room_on_screen() -> None:
+    assert axis_label_count(100.0, 1.0, 26.0) == 3
+    assert axis_label_count(40.0, 1.0, 26.0) == 2
+    assert axis_label_count(20.0, 1.0, 26.0) == 0
+    # Labels of an axis that points nearly at the viewer are too flat to read.
+    assert axis_label_count(100.0, 0.2, 26.0) == 0
+
+
+def test_short_view_says_how_many_overlay_lines_are_missing(viewer) -> None:
+    from cadmetrics.gui.gui_types import SectionDisplay
+
+    widget, plotter = viewer
+    widget.set_model(_model())
+    widget.set_section_mode(True)
+    widget.set_options(ViewerOptions(detailed_overlay=True))
+    widget.set_section(
+        SectionDisplay(
+            loops=(),
+            direction=(1.0, 0.0, 0.0),
+            x0=0.5,
+            overlay_lines=("Section x 0.5 m", "Section area 1 m²"),
+        )
+    )
+
+    def overlay() -> list[str]:
+        widget._update_overlay()
+        return [line.strip() for line in plotter.actors[widget._overlay_actor][1].splitlines()]
+
+    full = overlay()
+    assert not any("more line" in line for line in full)
+    plotter.resize(900, 140)
+    short = overlay()
+    assert len(short) <= (140 - 2 * OVERLAY_MARGIN) / OVERLAY_FONT_SIZE
+    # The values of the selected section stay in view.
+    assert short[-2:] == ["Section x 0.5 m", "Section area 1 m²"]
+    assert short[-3] == f"… {len(full) - len(short) + 1} more lines"
+
+
+def test_grid_labels_follow_the_camera(viewer) -> None:
+    widget, plotter = viewer
+    shown: dict[str, bool] = {}
+    widget._grid_actor = SimpleNamespace(
+        bounds=(-1.5, 1.5, -0.5, 0.5, -0.5, 0.5),
+        n_xlabels=3,
+        n_ylabels=3,
+        n_zlabels=3,
+        SetXAxisLabelVisibility=lambda visible: shown.update(x=visible),
+        SetYAxisLabelVisibility=lambda visible: shown.update(y=visible),
+        SetZAxisLabelVisibility=lambda visible: shown.update(z=visible),
+    )
+    grid = widget._grid_actor
+
+    def look(direction, unit_pixels: float) -> None:
+        plotter.camera.GetDirectionOfProjection = lambda: direction
+        plotter.camera.parallel_scale = plotter.height() / (2.0 * unit_pixels)
+        widget._sync_grid_labels()
+
+    look((-1.0, 0.0, 0.0), 200.0)
+    assert shown == {"x": False, "y": True, "z": True}
+    assert (grid.n_ylabels, grid.n_zlabels) == (3, 3)
+    look((-1.0, 0.0, 0.0), 40.0)
+    assert (grid.n_ylabels, grid.n_zlabels) == (2, 2)
+    look((0.0, -1.0, 0.0), 15.0)
+    assert shown == {"x": True, "y": False, "z": False}
 
 
 def test_overlay_reserved_fraction_is_bounded() -> None:

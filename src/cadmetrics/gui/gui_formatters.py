@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import textwrap
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -15,6 +16,14 @@ def format_cell(value: object) -> str:
         # Adding 0.0 turns -0.0 into 0.0 so the table does not show "-0".
         return f"{value + 0.0:.6g}"
     return str(value)
+
+
+def wrap_tooltip(text: str) -> str:
+    """Break a long tooltip into lines; Qt shows plain text on one line however long it is."""
+    return "\n".join(
+        textwrap.fill(line, width=80, break_long_words=False, break_on_hyphens=False)
+        for line in text.splitlines()
+    )
 
 
 def format_file_selection(paths: tuple[Path, ...]) -> str:
