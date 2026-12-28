@@ -191,16 +191,17 @@ def fit_overlay_text(text: str, max_chars: int, *, max_lines_per_entry: int = 3)
 
 
 def limit_overlay_lines(text: str, max_lines: int, *, footer: str = "") -> str:
-    """Leave out lines that do not fit above the footer, and say how many are missing."""
+    """Leave out lines that do not fit, those above the footer first, and say how many."""
     lines = text.splitlines()
     last = footer.splitlines()
     if len(lines) + len(last) <= max_lines:
         return "\n".join(lines + last)
-    kept = max(max_lines - 1 - len(last), 1)
-    hidden = len(lines) - kept
-    if hidden > 0:
-        lines = [*lines[:kept], f"… {hidden} more line{'s' if hidden > 1 else ''}"]
-    return "\n".join(lines + last)
+    room = max(max_lines - 1, 0)
+    hidden = len(lines) + len(last) - room
+    notice = f"… {hidden} more line{'s' if hidden > 1 else ''}"
+    if room < len(last):
+        return "\n".join([*last[:room], notice])
+    return "\n".join([*lines[: room - len(last)], notice, *last])
 
 
 def axis_label_count(length: float, foreshortening: float, label_width: float) -> int:

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import subprocess
+import sys
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -262,7 +264,10 @@ def test_limit_overlay_lines_counts_what_it_leaves_out() -> None:
     assert limit_overlay_lines(text, 3) == "a\nb\n… 2 more lines"
     assert limit_overlay_lines(text, 5, footer="end") == f"{text}\nend"
     assert limit_overlay_lines(text, 4, footer="end") == "a\nb\n… 2 more lines\nend"
-    assert limit_overlay_lines("a\nb", 1) == "a\n… 1 more line"
+    assert limit_overlay_lines("a\nb\nc", 2, footer="end") == "… 3 more lines\nend"
+    # Too short even for the footer: the text still keeps to the limit.
+    assert limit_overlay_lines("a", 2, footer="x\ny\nz") == "x\n… 3 more lines"
+    assert limit_overlay_lines("a\nb", 1) == "… 2 more lines"
 
 
 def test_axis_label_count_follows_the_room_on_screen() -> None:
@@ -314,6 +319,9 @@ def test_grid_labels_follow_the_camera(viewer) -> None:
         SetXAxisLabelVisibility=lambda visible: shown.update(x=visible),
         SetYAxisLabelVisibility=lambda visible: shown.update(y=visible),
         SetZAxisLabelVisibility=lambda visible: shown.update(z=visible),
+        SetXAxisRange=lambda low, high: None,
+        SetYAxisRange=lambda low, high: None,
+        SetZAxisRange=lambda low, high: None,
     )
     grid = widget._grid_actor
 
@@ -329,6 +337,62 @@ def test_grid_labels_follow_the_camera(viewer) -> None:
     assert (grid.n_ylabels, grid.n_zlabels) == (2, 2)
     look((0.0, -1.0, 0.0), 15.0)
     assert shown == {"x": True, "y": False, "z": False}
+    plotter.camera.parallel_scale = 0.0
+    widget._sync_grid_labels()
+
+
+_DRAW_GRID_LABELS = """
+from types import SimpleNamespace
+
+import pyvista as pv
+
+from cadmetrics.gui.viewer import ModelViewer
+
+
+# Draw one plotter at each zoom in turn; return the last image and the label count.
+def draw(*scales):
+    plotter = pv.Plotter(off_screen=True, window_size=(500, 400))
+    mesh = pv.Cube(center=(1000.0, 1000.0, 0.0))
+    plotter.add_mesh(mesh)
+    grid = plotter.show_grid(
+        mesh=mesh, font_size=12, use_3d_text=False, n_xlabels=3, n_ylabels=3, n_zlabels=3
+    )
+    plotter.enable_parallel_projection()
+    plotter.view_isometric()
+    viewer = SimpleNamespace(_grid_actor=grid, _plotter=plotter, _view_size=lambda: (500, 400))
+    plotter.renderer.AddObserver(
+        "StartEvent", lambda *_args: ModelViewer._sync_grid_labels(viewer)
+    )
+    for scale in scales:
+        # The viewer sets the bounds again whenever it is resized.
+        grid.bounds = mesh.bounds
+        plotter.camera.parallel_scale = scale
+        plotter.render()
+        image = plotter.screenshot(return_img=True)
+    return image, grid.n_xlabels
+
+
+pv.Plotter(off_screen=True).screenshot(return_img=True)
+print("can draw", flush=True)
+near, far = 1.0, 3.5
+for scales in ((near, far), (far, near), (near, far, near), (far, near, far)):
+    changed, count = draw(*scales)
+    fresh, fresh_count = draw(scales[-1])
+    assert count == fresh_count == (3 if scales[-1] == near else 2), (scales, count)
+    assert (changed == fresh).all(), scales
+print("done", flush=True)
+"""
+
+
+def test_changed_grid_labels_are_redrawn() -> None:
+    pytest.importorskip("pyvista")
+    # In its own process, because VTK can crash where nothing can be drawn.
+    result = subprocess.run(
+        [sys.executable, "-c", _DRAW_GRID_LABELS], capture_output=True, text=True, timeout=120
+    )
+    if "can draw" not in result.stdout:
+        pytest.skip("VTK cannot draw off screen here")
+    assert "done" in result.stdout, result.stderr
 
 
 def test_overlay_reserved_fraction_is_bounded() -> None:

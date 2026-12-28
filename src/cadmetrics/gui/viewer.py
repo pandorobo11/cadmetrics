@@ -1024,6 +1024,8 @@ class ModelViewer(QtWidgets.QWidget):
         if grid is None or self._plotter is None:
             return
         camera = self._plotter.camera
+        if not camera.parallel_scale > 0.0:
+            return
         direction = camera.GetDirectionOfProjection()
         # A parallel projection shows twice the parallel scale over the view height.
         pixels_per_unit = self._view_size()[1] / (2.0 * camera.parallel_scale)
@@ -1037,9 +1039,13 @@ class ModelViewer(QtWidgets.QWidget):
                 foreshortening,
                 characters * _GRID_LABEL_CHARACTER_WIDTH + _GRID_LABEL_GAP,
             )
-            # Setting the count rebuilds the labels, so set it only when it changes.
             if count and getattr(grid, f"n_{axis}labels") != count:
+                set_range = getattr(grid, f"Set{axis.upper()}AxisRange")
+                set_range(low, high)
                 setattr(grid, f"n_{axis}labels", count)
+                # VTK redraws the labels only when the range changes, so move its end by a
+                # rounding error that differs for each count.
+                set_range(low, high + count * math.ulp(max(abs(low), abs(high))))
             # Also hides the axis title. PyVista's own switch leaves the old labels drawn.
             getattr(grid, f"Set{axis.upper()}AxisLabelVisibility")(bool(count))
 
