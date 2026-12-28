@@ -80,7 +80,7 @@ OVERLAY_MARGIN = 10
 # Approximate advance of a proportional UI font relative to its pixel size.
 _CHARACTER_WIDTH_RATIO = 0.56
 # Average advance of a grid label's digits, and the gap to the next label.
-_GRID_LABEL_CHARACTER_WIDTH = 0.5 * GRID_LABEL_FONT_SIZE
+_GRID_LABEL_CHARACTER_WIDTH = 0.55 * GRID_LABEL_FONT_SIZE
 _GRID_LABEL_GAP = 2
 # Height of an overlay line relative to its font size when VTK cannot measure the text.
 _LINE_HEIGHT_RATIO = 1.2
@@ -1029,6 +1029,13 @@ class ModelViewer(QtWidgets.QWidget):
         direction = camera.GetDirectionOfProjection()
         # A parallel projection shows twice the parallel scale over the view height.
         pixels_per_unit = self._view_size()[1] / (2.0 * camera.parallel_scale)
+        # VTK sizes the labels for a perspective view from the camera's distance, so in this
+        # projection they grow and shrink with the model.
+        label_scale = (
+            camera.distance
+            * math.tan(math.radians(camera.view_angle) / 2.0)
+            / camera.parallel_scale
+        )
         bounds = tuple(grid.bounds)
         for index, axis in enumerate("xyz"):
             low, high = bounds[2 * index : 2 * index + 2]
@@ -1037,7 +1044,7 @@ class ModelViewer(QtWidgets.QWidget):
             count = axis_label_count(
                 (high - low) * foreshortening * pixels_per_unit,
                 foreshortening,
-                characters * _GRID_LABEL_CHARACTER_WIDTH + _GRID_LABEL_GAP,
+                (characters * _GRID_LABEL_CHARACTER_WIDTH + _GRID_LABEL_GAP) * label_scale,
             )
             if count and getattr(grid, f"n_{axis}labels") != count:
                 set_range = getattr(grid, f"Set{axis.upper()}AxisRange")

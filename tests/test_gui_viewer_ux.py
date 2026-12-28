@@ -56,6 +56,8 @@ REFIT_GRID_BOUNDS = (-9.0, 9.0, -9.0, 9.0, -9.0, 9.0)
 class _Camera:
     def __init__(self) -> None:
         self.parallel_scale = 1.0
+        self.distance = 1.0
+        self.view_angle = 90.0
         self.window_center = (0.0, 0.0)
 
     def zoom(self, factor) -> None:
@@ -327,13 +329,19 @@ def test_grid_labels_follow_the_camera(viewer) -> None:
 
     def look(direction, unit_pixels: float) -> None:
         plotter.camera.GetDirectionOfProjection = lambda: direction
+        # A camera whose labels are drawn at their nominal size.
         plotter.camera.parallel_scale = plotter.height() / (2.0 * unit_pixels)
+        plotter.camera.distance = plotter.camera.parallel_scale
         widget._sync_grid_labels()
 
     look((-1.0, 0.0, 0.0), 200.0)
     assert shown == {"x": False, "y": True, "z": True}
     assert (grid.n_ylabels, grid.n_zlabels) == (3, 3)
     look((-1.0, 0.0, 0.0), 40.0)
+    assert (grid.n_ylabels, grid.n_zlabels) == (2, 2)
+    # Zooming scales the labels with the model, so it does not make room for more.
+    plotter.camera.parallel_scale /= 5.0
+    widget._sync_grid_labels()
     assert (grid.n_ylabels, grid.n_zlabels) == (2, 2)
     look((0.0, -1.0, 0.0), 15.0)
     assert shown == {"x": True, "y": False, "z": False}
@@ -349,8 +357,8 @@ import pyvista as pv
 from cadmetrics.gui.viewer import ModelViewer
 
 
-# Draw one plotter at each zoom in turn; return the last image and the label count.
-def draw(*scales):
+# Draw one plotter at each window height in turn; return the last image and the label count.
+def draw(*heights):
     plotter = pv.Plotter(off_screen=True, window_size=(500, 400))
     mesh = pv.Cube(center=(1000.0, 1000.0, 0.0))
     plotter.add_mesh(mesh)
@@ -359,14 +367,14 @@ def draw(*scales):
     )
     plotter.enable_parallel_projection()
     plotter.view_isometric()
-    viewer = SimpleNamespace(_grid_actor=grid, _plotter=plotter, _view_size=lambda: (500, 400))
+    viewer = SimpleNamespace(_grid_actor=grid, _plotter=plotter, _view_size=lambda: plotter.window_size)
     plotter.renderer.AddObserver(
         "StartEvent", lambda *_args: ModelViewer._sync_grid_labels(viewer)
     )
-    for scale in scales:
+    for height in heights:
         # The viewer sets the bounds again whenever it is resized.
         grid.bounds = mesh.bounds
-        plotter.camera.parallel_scale = scale
+        plotter.window_size = (500, height)
         plotter.render()
         image = plotter.screenshot(return_img=True)
     return image, grid.n_xlabels
@@ -374,12 +382,12 @@ def draw(*scales):
 
 pv.Plotter(off_screen=True).screenshot(return_img=True)
 print("can draw", flush=True)
-near, far = 1.0, 3.5
-for scales in ((near, far), (far, near), (near, far, near), (far, near, far)):
-    changed, count = draw(*scales)
-    fresh, fresh_count = draw(scales[-1])
-    assert count == fresh_count == (3 if scales[-1] == near else 2), (scales, count)
-    assert (changed == fresh).all(), scales
+tall, short = 400, 130
+for heights in ((tall, short), (short, tall), (tall, short, tall), (short, tall, short)):
+    changed, count = draw(*heights)
+    fresh, fresh_count = draw(heights[-1])
+    assert count == fresh_count == (3 if heights[-1] == tall else 2), (heights, count, fresh_count)
+    assert (changed == fresh).all(), heights
 print("done", flush=True)
 """
 
