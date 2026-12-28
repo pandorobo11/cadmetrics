@@ -277,11 +277,15 @@ def test_limit_overlay_lines_counts_what_it_leaves_out() -> None:
 
 
 def test_axis_label_count_follows_the_room_on_screen() -> None:
-    assert axis_label_count(100.0, 1.0, 26.0) == 3
-    assert axis_label_count(40.0, 1.0, 26.0) == 2
-    assert axis_label_count(20.0, 1.0, 26.0) == 0
+    even = (26.0, 26.0, 26.0)
+    assert axis_label_count(100.0, 1.0, even) == 3
+    assert axis_label_count(40.0, 1.0, even) == 2
+    assert axis_label_count(20.0, 1.0, even) == 0
+    # The middle label needs room beside the wider end, as in 0.0, 2500.0, 5000.0.
+    assert axis_label_count(90.0, 1.0, (20.0, 50.0, 50.0)) == 2
+    assert axis_label_count(100.0, 1.0, (20.0, 50.0, 50.0)) == 3
     # Labels of an axis that points nearly at the viewer are too flat to read.
-    assert axis_label_count(100.0, 0.2, 26.0) == 0
+    assert axis_label_count(100.0, 0.2, even) == 0
 
 
 def test_axis_label_decimals_tell_the_middle_from_the_ends() -> None:
@@ -361,6 +365,12 @@ def test_grid_labels_follow_the_camera(viewer) -> None:
     assert (grid.n_ylabels, grid.n_zlabels) == (2, 2)
     look((0.0, -1.0, 0.0), 15.0)
     assert shown == {"x": True, "y": False, "z": False}
+    # 2500.0 is as wide as 5000.0, so the short 0.0 leaves no extra room for it.
+    grid.bounds = (0.0, 5000.0, 0.0, 5000.0, 0.0, 5000.0)
+    look((0.0, -1.0, 0.0), 105.0 / 5000.0)
+    assert grid.n_xlabels == 2
+    look((0.0, -1.0, 0.0), 130.0 / 5000.0)
+    assert grid.n_xlabels == 3
     plotter.camera.parallel_scale = 0.0
     widget._sync_grid_labels()
 

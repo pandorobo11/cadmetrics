@@ -81,10 +81,10 @@ GRID_LABEL_FONT_SIZE = 12
 OVERLAY_MARGIN = 10
 # Approximate advance of a proportional UI font relative to its pixel size.
 _CHARACTER_WIDTH_RATIO = 0.56
-# Measured widths in a grid label, and the gap to the next label.
+# Measured widths in a grid label, and a gap that keeps two labels from reading as one.
 _GRID_LABEL_DIGIT_WIDTH = 0.78 * GRID_LABEL_FONT_SIZE
 _GRID_LABEL_SIGN_WIDTH = 0.35 * GRID_LABEL_FONT_SIZE
-_GRID_LABEL_GAP = 2
+_GRID_LABEL_GAP = 0.8 * GRID_LABEL_FONT_SIZE
 # Height of an overlay line relative to its font size when VTK cannot measure the text.
 _LINE_HEIGHT_RATIO = 1.2
 # The overlay never claims more than this share of the view width.
@@ -113,6 +113,14 @@ def _ui_font_file() -> str | None:
         if Path(candidate).is_file():
             return candidate
     return None
+
+
+def _grid_label_width(label: str) -> float:
+    """Return the width of a grid label and the gap to the next, before VTK scales it."""
+    return _GRID_LABEL_GAP + sum(
+        _GRID_LABEL_DIGIT_WIDTH if character.isdigit() else _GRID_LABEL_SIGN_WIDTH
+        for character in label
+    )
 
 
 class ModelViewer(QtWidgets.QWidget):
@@ -1053,15 +1061,12 @@ class ModelViewer(QtWidgets.QWidget):
             low, high = bounds[2 * index : 2 * index + 2]
             foreshortening = math.sqrt(max(1.0 - direction[index] ** 2, 0.0))
             decimals = axis_label_decimals(high - low)
-            # Neighbouring labels are centred on their ticks, so each takes half its width.
-            label_width = _GRID_LABEL_GAP + 0.5 * sum(
-                _GRID_LABEL_DIGIT_WIDTH if character.isdigit() else _GRID_LABEL_SIGN_WIDTH
-                for character in f"{low:.{decimals}f}{high:.{decimals}f}"
-            )
+            widths = [
+                label_scale * _grid_label_width(f"{value:.{decimals}f}")
+                for value in (low, (low + high) / 2.0, high)
+            ]
             count = axis_label_count(
-                (high - low) * foreshortening * pixels_per_unit,
-                foreshortening,
-                label_width * label_scale,
+                (high - low) * foreshortening * pixels_per_unit, foreshortening, widths
             )
             shown = getattr(grid, f"Get{axis.upper()}AxisLabelVisibility")()
             if bool(shown) == bool(count) and count in (0, getattr(grid, f"n_{axis}labels")):

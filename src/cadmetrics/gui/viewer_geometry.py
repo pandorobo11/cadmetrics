@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 import textwrap
+from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
@@ -212,16 +213,18 @@ def axis_label_decimals(length: float) -> int:
     return max(1, -math.floor(math.log10(length / 2.0)))
 
 
-def axis_label_count(length: float, foreshortening: float, label_width: float) -> int:
+def axis_label_count(length: float, foreshortening: float, widths: Sequence[float]) -> int:
     """Return how many tick labels fit along a grid axis: 3, 2 (the ends), or 0.
 
     ``length`` is the length of the axis on screen, and ``foreshortening`` that length
-    relative to the same axis seen from the side. An axis pointing nearly at the viewer gets
-    no labels, because they are drawn too flat to read.
+    relative to the same axis seen from the side. ``widths`` are those of the labels at the
+    low end, the middle, and the high end, each centred on its tick. An axis pointing nearly
+    at the viewer gets no labels, because they are drawn too flat to read.
     """
-    if foreshortening < 0.35 or length < label_width:
+    low, middle, high = widths
+    if foreshortening < 0.35 or length < (low + high) / 2.0:
         return 0
-    return 3 if length >= 2.0 * label_width else 2
+    return 3 if length >= middle + max(low, high) else 2
 
 
 def overlay_reserved_fraction(overlay_width: float, view_width: float, *, limit: float) -> float:
