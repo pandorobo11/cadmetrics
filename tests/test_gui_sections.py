@@ -10,7 +10,7 @@ import pytest
 pytest.importorskip("PySide6")
 pytest.importorskip("shapely")
 
-from PySide6 import QtCore, QtWidgets  # noqa: E402
+from PySide6 import QtCore, QtTest, QtWidgets  # noqa: E402
 
 import cadmetrics.gui.pyside_app as pyside_app  # noqa: E402
 from cadmetrics.api import inspect_model  # noqa: E402
@@ -28,6 +28,7 @@ from cadmetrics.gui.sections_panel import (  # noqa: E402
     section_chart_data,
     term_chart_data,
 )
+from cadmetrics.gui.styles import application_stylesheet  # noqa: E402
 from cadmetrics.gui.viewer_geometry import section_plane_corners  # noqa: E402
 from cadmetrics.sections import calculate_sections, wind_axes  # noqa: E402
 
@@ -518,3 +519,28 @@ def test_results_of_a_reloaded_model_are_not_drawn_on_it(window, qtbot) -> None:
     window.controls.projection_mode_button.click()
     assert window.viewer.result_calls[-1] is None
     assert window.results.rows
+
+
+def test_long_roll_angle_list_scrolls_to_the_last_angle(qtbot) -> None:
+    window = QtWidgets.QMainWindow()
+    qtbot.addWidget(window)
+    panel = SectionsPanel()
+    window.setCentralWidget(panel)
+    window.setStyleSheet(application_stylesheet())
+    window.resize(900, 500)
+    window.show()
+    panel.set_result(_cube_result(mach=1.5, theta_count=24))
+    combo = panel.theta_combo
+    assert combo.count() > combo.maxVisibleItems()
+
+    combo.showPopup()
+    try:
+        view = combo.view()
+        qtbot.waitUntil(view.verticalScrollBar().isVisible)
+        QtTest.QTest.keyClick(view, QtCore.Qt.Key.Key_End)
+        last = view.visualRect(combo.model().index(combo.count() - 1, 0))
+        assert view.viewport().rect().contains(last)
+        QtTest.QTest.keyClick(view, QtCore.Qt.Key.Key_Return)
+        assert combo.currentIndex() == combo.count() - 1
+    finally:
+        combo.hidePopup()

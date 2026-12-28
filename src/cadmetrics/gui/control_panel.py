@@ -197,6 +197,8 @@ class PanelComboBox(QtWidgets.QComboBox):
         self.setFocusPolicy(QtCore.Qt.FocusPolicy.StrongFocus)
         # A list view lets the stylesheet size and highlight popup items consistently.
         self.setView(QtWidgets.QListView())
+        # A view set before the stylesheet applies would keep a menu popup's hidden scroll bar.
+        self.view().setVerticalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAsNeeded)
 
     def wheelEvent(self, event: QtGui.QWheelEvent) -> None:  # noqa: N802
         if not self.hasFocus():

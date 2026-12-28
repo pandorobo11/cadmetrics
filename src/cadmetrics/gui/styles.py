@@ -101,7 +101,9 @@ QLineEdit:focus, QComboBox:focus, QDoubleSpinBox:focus, QSpinBox:focus {
 QLineEdit:disabled, QComboBox:disabled, QDoubleSpinBox:disabled, QSpinBox:disabled {
     background: #f4f6f8; border-color: #d5dbe1; color: #7b8590;
 }
-QComboBox { padding-right: 26px; }
+/* Open a plain list, not a menu. The menu-like popup of the macOS and Fusion styles can
+   keep its scroll arrows after they are no longer needed, which hides rows of a short list. */
+QComboBox { padding-right: 26px; combobox-popup: 0; }
 QComboBox::drop-down {
     subcontrol-origin: padding; subcontrol-position: center right;
     width: 24px; border: 0; background: transparent;
