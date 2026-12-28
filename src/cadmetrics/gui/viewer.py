@@ -197,6 +197,8 @@ class ModelViewer(QtWidgets.QWidget):
         faces = np.column_stack(
             [np.full(model.faces.shape[0], 3, dtype=np.int64), model.faces]
         ).ravel()
+        # PyVista draws frames while the scene is cleared, which must not make a new grid.
+        self._grid_actor = None
         self._mesh_polydata = pv.PolyData(model.vertices, faces)
         self._component_polydata = {}
         self._section = None
@@ -501,6 +503,7 @@ class ModelViewer(QtWidgets.QWidget):
         self._overlay_actor = None
         self._empty_state_actor = None
         self._grid_actor = None
+        self._grid_layout = None
         self._component_preview_actors = []
         self._component_preview_notice = None
         self._component_preview_shown = False
@@ -513,9 +516,10 @@ class ModelViewer(QtWidgets.QWidget):
     def _update_grid(self) -> None:
         if self._plotter is None:
             return
-        self._plotter.remove_bounds_axes()
+        # PyVista draws a frame while removing, which must not bring the grid back.
         self._grid_actor = None
         self._grid_layout = None
+        self._plotter.remove_bounds_axes()
         if not self._options.show_grid or self._mesh_polydata is None:
             return
         self._add_grid([3, 3, 3])
@@ -528,6 +532,7 @@ class ModelViewer(QtWidgets.QWidget):
             labels[f"n_{axis}labels"] = max(count, 2)
             labels[f"show_{axis}labels"] = count > 0
             labels[f"{axis}title"] = f"{axis.upper()} Axis" if count else " "
+        self._grid_actor = None  # As above: this also removes the old grid.
         # Bind to geometry rather than the empty renderer or auxiliary actors.
         # Explicit text settings avoid theme-sized labels and VTK-version defaults.
         self._grid_actor = self._plotter.show_grid(
@@ -1052,6 +1057,7 @@ class ModelViewer(QtWidgets.QWidget):
 
     def _sync_grid_labels(self) -> None:
         """Show only the grid labels that fit along each axis in the current view."""
+        self._sync_grid_bounds()
         grid = self._grid_actor
         if grid is None or self._plotter is None:
             return

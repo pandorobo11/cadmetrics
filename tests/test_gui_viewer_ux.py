@@ -384,6 +384,7 @@ def test_grid_labels_follow_the_camera(viewer) -> None:
 
 _DRAW_GRID_LABELS = """
 import itertools
+from types import SimpleNamespace
 
 import pyvista as pv
 
@@ -396,7 +397,9 @@ from cadmetrics.gui.viewer import ModelViewer
 class Viewer:
     _component_preview_shown = False
     _grid_layout = None
+    _options = SimpleNamespace(show_grid=True)
     _add_grid = ModelViewer._add_grid
+    _update_grid = ModelViewer._update_grid
     _sync_grid_bounds = ModelViewer._sync_grid_bounds
     _sync_grid_labels = ModelViewer._sync_grid_labels
 
@@ -416,6 +419,8 @@ def draw(mesh, *steps):
     viewer._add_grid([3, 3, 3])
     plotter.enable_parallel_projection()
     plotter.renderer.AddObserver("StartEvent", lambda *_args: viewer._sync_grid_labels())
+    if not steps:
+        yield viewer
     for height, view in steps:
         # The size sets the camera, so it is the same for every plotter.
         plotter.window_size = (500, 500)
@@ -441,6 +446,18 @@ for mesh, tall, short, labels in (
     sequence = list(itertools.chain(*itertools.product(steps, repeat=3)))
     for index, (image, _) in enumerate(draw(mesh, *sequence)):
         assert (image == fresh[sequence[index]][0]).all(), sequence[: index + 1][-4:]
+
+# PyVista draws a frame while it removes a grid, which must not bring the grid back.
+viewer = next(draw(pv.Cube()))
+viewer._plotter.view_xy()
+viewer._plotter.screenshot(return_img=True)
+for shown in (False, True, False, True):
+    viewer._options = SimpleNamespace(show_grid=shown)
+    viewer._update_grid()
+    viewer._plotter.screenshot(return_img=True)
+    props = viewer._plotter.renderer.GetViewProps()
+    grids = [prop for prop in props if prop.IsA("vtkCubeAxesActor")]
+    assert len(grids) == shown, (shown, len(grids))
 print("done", flush=True)
 """
 
@@ -454,6 +471,24 @@ def test_grid_does_not_depend_on_what_was_drawn_before() -> None:
     if "can draw" not in result.stdout:
         pytest.skip("VTK cannot draw off screen here")
     assert "done" in result.stdout, result.stderr
+
+
+def test_frames_drawn_while_clearing_do_not_make_a_grid(viewer, monkeypatch) -> None:
+    widget, plotter = viewer
+    plotter.camera.GetDirectionOfProjection = lambda: (0.0, 0.0, -1.0)
+    widget.set_model(_model())
+    widget._sync_grid_labels()
+    made = []
+
+    def clear() -> None:
+        widget._sync_grid_labels()
+        made.append(widget._grid_actor)
+        plotter.actors.clear()
+
+    monkeypatch.setattr(plotter, "clear", clear)
+    widget.set_model(_model())
+    assert made == [None]
+    assert len(plotter.active("grid")) == 1
 
 
 def test_overlay_reserved_fraction_is_bounded() -> None:
