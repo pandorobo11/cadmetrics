@@ -23,6 +23,7 @@ from cadmetrics.gui.viewer import (
 )
 from cadmetrics.gui.viewer_geometry import (
     axis_label_count,
+    axis_label_decimals,
     fit_overlay_text,
     limit_overlay_lines,
     overlay_reserved_fraction,
@@ -42,6 +43,9 @@ class _Actor:
     def __init__(self) -> None:
         self.prop = _TextProperty()
         self.visible = True
+        self.x_label_format = "%.1f"
+        self.y_label_format = "%.1f"
+        self.z_label_format = "%.1f"
 
     def GetProperty(self):
         return self.prop
@@ -280,6 +284,12 @@ def test_axis_label_count_follows_the_room_on_screen() -> None:
     assert axis_label_count(100.0, 0.2, 26.0) == 0
 
 
+def test_axis_label_decimals_tell_the_middle_from_the_ends() -> None:
+    assert [axis_label_decimals(length) for length in (5000.0, 30.0, 1.0, 0.2)] == [1, 1, 1, 1]
+    assert [axis_label_decimals(length) for length in (0.1, 0.01, 0.0001)] == [2, 3, 5]
+    assert axis_label_decimals(0.0) == 1
+
+
 def test_short_view_says_how_many_overlay_lines_are_missing(viewer) -> None:
     from cadmetrics.gui.gui_types import SectionDisplay
 
@@ -312,15 +322,21 @@ def test_short_view_says_how_many_overlay_lines_are_missing(viewer) -> None:
 
 def test_grid_labels_follow_the_camera(viewer) -> None:
     widget, plotter = viewer
-    shown: dict[str, bool] = {}
+    shown = dict.fromkeys("xyz", True)
     widget._grid_actor = SimpleNamespace(
         bounds=(-1.5, 1.5, -0.5, 0.5, -0.5, 0.5),
         n_xlabels=3,
         n_ylabels=3,
         n_zlabels=3,
+        x_label_format="%.1f",
+        y_label_format="%.1f",
+        z_label_format="%.1f",
         SetXAxisLabelVisibility=lambda visible: shown.update(x=visible),
         SetYAxisLabelVisibility=lambda visible: shown.update(y=visible),
         SetZAxisLabelVisibility=lambda visible: shown.update(z=visible),
+        GetXAxisLabelVisibility=lambda: shown["x"],
+        GetYAxisLabelVisibility=lambda: shown["y"],
+        GetZAxisLabelVisibility=lambda: shown["z"],
         SetXAxisRange=lambda low, high: None,
         SetYAxisRange=lambda low, high: None,
         SetZAxisRange=lambda low, high: None,
@@ -350,44 +366,65 @@ def test_grid_labels_follow_the_camera(viewer) -> None:
 
 
 _DRAW_GRID_LABELS = """
-from types import SimpleNamespace
-
 import pyvista as pv
+
+pv.Plotter(off_screen=True).screenshot(return_img=True)
+print("can draw", flush=True)
 
 from cadmetrics.gui.viewer import ModelViewer
 
 
-# Draw one plotter at each window height in turn; return the last image and the label count.
-def draw(*heights):
-    plotter = pv.Plotter(off_screen=True, window_size=(500, 400))
-    mesh = pv.Cube(center=(1000.0, 1000.0, 0.0))
+class Viewer:
+    _component_preview_shown = False
+    _sync_grid_bounds = ModelViewer._sync_grid_bounds
+    _set_grid_decimals = ModelViewer._set_grid_decimals
+    _sync_grid_labels = ModelViewer._sync_grid_labels
+
+    def _view_size(self):
+        return tuple(self._plotter.window_size)
+
+
+# Draw one plotter at each window height in turn; return the last image and the X labels.
+def draw(mesh, *heights):
+    viewer = Viewer()
+    viewer._mesh_polydata = mesh
+    # The first size sets the camera, so it is the same for every plotter.
+    viewer._plotter = plotter = pv.Plotter(off_screen=True, window_size=(500, 500))
     plotter.add_mesh(mesh)
-    grid = plotter.show_grid(
+    viewer._grid_actor = grid = plotter.show_grid(
         mesh=mesh, font_size=12, use_3d_text=False, n_xlabels=3, n_ylabels=3, n_zlabels=3
     )
     plotter.enable_parallel_projection()
-    plotter.view_isometric()
-    viewer = SimpleNamespace(_grid_actor=grid, _plotter=plotter, _view_size=lambda: plotter.window_size)
-    plotter.renderer.AddObserver(
-        "StartEvent", lambda *_args: ModelViewer._sync_grid_labels(viewer)
-    )
+    plotter.view_xy()
+    # Keep the axis titles inside the image.
+    plotter.camera.zoom(0.6)
+    plotter.renderer.AddObserver("StartEvent", lambda *_args: viewer._sync_grid_labels())
     for height in heights:
-        # The viewer sets the bounds again whenever it is resized.
-        grid.bounds = mesh.bounds
         plotter.window_size = (500, height)
-        plotter.render()
+        # The viewer sets the bounds again whenever it is resized.
+        viewer._sync_grid_bounds()
         image = plotter.screenshot(return_img=True)
-    return image, grid.n_xlabels
+    return image, grid.x_labels
 
 
-pv.Plotter(off_screen=True).screenshot(return_img=True)
-print("can draw", flush=True)
-tall, short = 400, 130
-for heights in ((tall, short), (short, tall), (tall, short, tall), (short, tall, short)):
-    changed, count = draw(*heights)
-    fresh, fresh_count = draw(heights[-1])
-    assert count == fresh_count == (3 if heights[-1] == tall else 2), (heights, count, fresh_count)
-    assert (changed == fresh).all(), heights
+# VTK changes the decimals of the small box while drawing it.
+for mesh, tall, short, labels in (
+    (pv.Cube(center=(1000.0, 1000.0, 0.0)), 400, 110, ["999.5", "1000.0", "1000.5"]),
+    (pv.Box((0.0, 0.01, 0.0, 0.05, 0.0, 0.01)), 700, 350, ["0.000", "0.005", "0.010"]),
+):
+    for heights in (
+        (tall, short),
+        (short, tall),
+        (tall, short, tall),
+        (short, tall, short),
+        # Too short for any label at first or in between.
+        (40, tall),
+        (short, 40, 40, short),
+    ):
+        changed, shown = draw(mesh, *heights)
+        fresh, _ = draw(mesh, heights[-1])
+        assert shown == (labels if heights[-1] == tall else labels[::2]), (heights, shown)
+        assert (changed == fresh).all(), heights
 print("done", flush=True)
 """
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import re
 import sys
 from pathlib import Path
 from typing import Any, Callable
@@ -14,6 +15,7 @@ from cadmetrics.gui.gui_types import SectionDisplay, ViewerOptions
 from cadmetrics.gui.jobs import CalculationRequest
 from cadmetrics.gui.viewer_geometry import (
     axis_label_count,
+    axis_label_decimals,
     base_face_polydata,
     camera_geometry,
     fit_overlay_text,
@@ -79,8 +81,9 @@ GRID_LABEL_FONT_SIZE = 12
 OVERLAY_MARGIN = 10
 # Approximate advance of a proportional UI font relative to its pixel size.
 _CHARACTER_WIDTH_RATIO = 0.56
-# Average advance of a grid label's digits, and the gap to the next label.
-_GRID_LABEL_CHARACTER_WIDTH = 0.55 * GRID_LABEL_FONT_SIZE
+# Measured widths in a grid label, and the gap to the next label.
+_GRID_LABEL_DIGIT_WIDTH = 0.78 * GRID_LABEL_FONT_SIZE
+_GRID_LABEL_SIGN_WIDTH = 0.35 * GRID_LABEL_FONT_SIZE
 _GRID_LABEL_GAP = 2
 # Height of an overlay line relative to its font size when VTK cannot measure the text.
 _LINE_HEIGHT_RATIO = 1.2
@@ -1013,10 +1016,19 @@ class ModelViewer(QtWidgets.QWidget):
         bounds = [tuple(self._mesh_polydata.bounds)]
         if self._component_preview_shown:
             bounds.extend(self._component_preview_bounds)
+        low = [min(values) for values in tuple(zip(*bounds, strict=True))[::2]]
+        high = [max(values) for values in tuple(zip(*bounds, strict=True))[1::2]]
+        for axis, start, end in zip("xyz", low, high, strict=True):
+            self._set_grid_decimals(axis, axis_label_decimals(end - start))
         self._grid_actor.bounds = tuple(
-            function(values)
-            for function, values in zip((min, max) * 3, zip(*bounds, strict=True), strict=True)
+            value for ends in zip(low, high, strict=True) for value in ends
         )
+
+    def _set_grid_decimals(self, axis: str, decimals: int) -> None:
+        # VTK changes the decimals while drawing, and its versions write the format differently.
+        name = f"{axis}_label_format"
+        label_format = getattr(self._grid_actor, name)
+        setattr(self._grid_actor, name, re.sub(r"\.\d+f", f".{decimals}f", label_format))
 
     def _sync_grid_labels(self) -> None:
         """Show only the grid labels that fit along each axis in the current view."""
@@ -1040,21 +1052,30 @@ class ModelViewer(QtWidgets.QWidget):
         for index, axis in enumerate("xyz"):
             low, high = bounds[2 * index : 2 * index + 2]
             foreshortening = math.sqrt(max(1.0 - direction[index] ** 2, 0.0))
-            characters = max(len(f"{value:.1f}") for value in (low, high))
+            decimals = axis_label_decimals(high - low)
+            # Neighbouring labels are centred on their ticks, so each takes half its width.
+            label_width = _GRID_LABEL_GAP + 0.5 * sum(
+                _GRID_LABEL_DIGIT_WIDTH if character.isdigit() else _GRID_LABEL_SIGN_WIDTH
+                for character in f"{low:.{decimals}f}{high:.{decimals}f}"
+            )
             count = axis_label_count(
                 (high - low) * foreshortening * pixels_per_unit,
                 foreshortening,
-                (characters * _GRID_LABEL_CHARACTER_WIDTH + _GRID_LABEL_GAP) * label_scale,
+                label_width * label_scale,
             )
-            if count and getattr(grid, f"n_{axis}labels") != count:
-                set_range = getattr(grid, f"Set{axis.upper()}AxisRange")
-                set_range(low, high)
-                setattr(grid, f"n_{axis}labels", count)
-                # VTK redraws the labels only when the range changes, so move its end by a
-                # rounding error that differs for each count.
-                set_range(low, high + count * math.ulp(max(abs(low), abs(high))))
+            shown = getattr(grid, f"Get{axis.upper()}AxisLabelVisibility")()
+            if bool(shown) == bool(count) and count in (0, getattr(grid, f"n_{axis}labels")):
+                continue
             # Also hides the axis title. PyVista's own switch leaves the old labels drawn.
             getattr(grid, f"Set{axis.upper()}AxisLabelVisibility")(bool(count))
+            set_range = getattr(grid, f"Set{axis.upper()}AxisRange")
+            set_range(low, high)
+            if count:
+                self._set_grid_decimals(axis, decimals)
+                setattr(grid, f"n_{axis}labels", count)
+            # VTK lays out the labels and title again only when the range changes, so move its
+            # end by a rounding error that differs for each count.
+            set_range(low, high + (count or 1) * math.ulp(max(abs(low), abs(high))))
 
     def _update_component_preview(self, *, render: bool) -> None:
         if self._plotter is None:

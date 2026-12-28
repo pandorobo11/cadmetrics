@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import textwrap
 from typing import Any
 
@@ -202,6 +203,13 @@ def limit_overlay_lines(text: str, max_lines: int, *, footer: str = "") -> str:
     if room < len(last):
         return "\n".join([*last[:room], notice])
     return "\n".join([*lines[: room - len(last)], notice, *last])
+
+
+def axis_label_decimals(length: float) -> int:
+    """Return the decimals that tell the middle of a grid axis from its ends, at least 1."""
+    if length <= 0.0:
+        return 1
+    return max(1, -math.floor(math.log10(length / 2.0)))
 
 
 def axis_label_count(length: float, foreshortening: float, label_width: float) -> int:

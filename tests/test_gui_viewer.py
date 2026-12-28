@@ -28,6 +28,7 @@ class _Camera:
 
 class _Actor:
     prop = _Property()
+    x_label_format = y_label_format = z_label_format = "%.1f"
 
     def GetProperty(self):
         return self.prop
