@@ -158,6 +158,8 @@ class ModelViewer(QtWidgets.QWidget):
         self._overlay_reserve = 0.0
         self._empty_state_actor: Any | None = None
         self._grid_actor: Any | None = None
+        # Bounds and label counts that the grid was made for.
+        self._grid_layout: tuple[tuple[float, ...], list[int]] | None = None
         self._component_selection: ComponentSelection | None = None
         self._component_preview_actors: list[Any] = []
         self._component_preview_notice: Any | None = None
@@ -513,8 +515,19 @@ class ModelViewer(QtWidgets.QWidget):
             return
         self._plotter.remove_bounds_axes()
         self._grid_actor = None
+        self._grid_layout = None
         if not self._options.show_grid or self._mesh_polydata is None:
             return
+        self._add_grid([3, 3, 3])
+
+    def _add_grid(self, label_counts: list[int]) -> None:
+        """Draw a new grid; an axis with a count of 0 has no labels and no title."""
+        assert self._plotter is not None and self._mesh_polydata is not None
+        labels: dict[str, Any] = {}
+        for axis, count in zip("xyz", label_counts, strict=True):
+            labels[f"n_{axis}labels"] = max(count, 2)
+            labels[f"show_{axis}labels"] = count > 0
+            labels[f"{axis}title"] = f"{axis.upper()} Axis" if count else " "
         # Bind to geometry rather than the empty renderer or auxiliary actors.
         # Explicit text settings avoid theme-sized labels and VTK-version defaults.
         self._grid_actor = self._plotter.show_grid(
@@ -523,11 +536,16 @@ class ModelViewer(QtWidgets.QWidget):
             font_size=round(GRID_LABEL_FONT_SIZE * self._device_pixel_ratio()),
             bold=False,
             use_3d_text=False,
-            n_xlabels=3,
-            n_ylabels=3,
-            n_zlabels=3,
+            **labels,
         )
         self._sync_grid_bounds()
+        bounds = tuple(self._grid_actor.bounds)
+        for index, axis in enumerate("xyz"):
+            # The way to write the format depends on the VTK version, so change only the decimals.
+            name = f"{axis}_label_format"
+            decimals = axis_label_decimals(bounds[2 * index + 1] - bounds[2 * index])
+            label_format = re.sub(r"\.\d+f", f".{decimals}f", getattr(self._grid_actor, name))
+            setattr(self._grid_actor, name, label_format)
 
     def _configure_lighting(self) -> None:
         if self._plotter is None:
@@ -1024,19 +1042,13 @@ class ModelViewer(QtWidgets.QWidget):
         bounds = [tuple(self._mesh_polydata.bounds)]
         if self._component_preview_shown:
             bounds.extend(self._component_preview_bounds)
-        low = [min(values) for values in tuple(zip(*bounds, strict=True))[::2]]
-        high = [max(values) for values in tuple(zip(*bounds, strict=True))[1::2]]
-        for axis, start, end in zip("xyz", low, high, strict=True):
-            self._set_grid_decimals(axis, axis_label_decimals(end - start))
-        self._grid_actor.bounds = tuple(
-            value for ends in zip(low, high, strict=True) for value in ends
+        shown = tuple(
+            function(values)
+            for function, values in zip((min, max) * 3, zip(*bounds, strict=True), strict=True)
         )
-
-    def _set_grid_decimals(self, axis: str, decimals: int) -> None:
-        # VTK changes the decimals while drawing, and its versions write the format differently.
-        name = f"{axis}_label_format"
-        label_format = getattr(self._grid_actor, name)
-        setattr(self._grid_actor, name, re.sub(r"\.\d+f", f".{decimals}f", label_format))
+        if tuple(self._grid_actor.bounds) != shown:
+            self._grid_actor.bounds = shown
+            self._grid_layout = None  # Changing the bounds also remade the labels.
 
     def _sync_grid_labels(self) -> None:
         """Show only the grid labels that fit along each axis in the current view."""
@@ -1057,7 +1069,8 @@ class ModelViewer(QtWidgets.QWidget):
             / camera.parallel_scale
         )
         bounds = tuple(grid.bounds)
-        for index, axis in enumerate("xyz"):
+        counts = []
+        for index in range(3):
             low, high = bounds[2 * index : 2 * index + 2]
             foreshortening = math.sqrt(max(1.0 - direction[index] ** 2, 0.0))
             decimals = axis_label_decimals(high - low)
@@ -1065,22 +1078,16 @@ class ModelViewer(QtWidgets.QWidget):
                 label_scale * _grid_label_width(f"{value:.{decimals}f}")
                 for value in (low, (low + high) / 2.0, high)
             ]
-            count = axis_label_count(
-                (high - low) * foreshortening * pixels_per_unit, foreshortening, widths
+            counts.append(
+                axis_label_count(
+                    (high - low) * foreshortening * pixels_per_unit, foreshortening, widths
+                )
             )
-            shown = getattr(grid, f"Get{axis.upper()}AxisLabelVisibility")()
-            if bool(shown) == bool(count) and count in (0, getattr(grid, f"n_{axis}labels")):
-                continue
-            # Also hides the axis title. PyVista's own switch leaves the old labels drawn.
-            getattr(grid, f"Set{axis.upper()}AxisLabelVisibility")(bool(count))
-            set_range = getattr(grid, f"Set{axis.upper()}AxisRange")
-            set_range(low, high)
-            if count:
-                self._set_grid_decimals(axis, decimals)
-                setattr(grid, f"n_{axis}labels", count)
-            # VTK lays out the labels and title again only when the range changes, so move its
-            # end by a rounding error that differs for each count.
-            set_range(low, high + (count or 1) * math.ulp(max(abs(low), abs(high))))
+        # VTK leaves labels and titles missing, stale, or misplaced when an existing grid
+        # changes, so make a new one. This happens as a frame starts, and does not render.
+        if (bounds, counts) != self._grid_layout:
+            self._add_grid(counts)
+            self._grid_layout = (bounds, counts)
 
     def _update_component_preview(self, *, render: bool) -> None:
         if self._plotter is None:

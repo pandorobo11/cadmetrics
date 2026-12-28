@@ -46,6 +46,7 @@ class _Actor:
         self.x_label_format = "%.1f"
         self.y_label_format = "%.1f"
         self.z_label_format = "%.1f"
+        self.bounds: tuple[float, ...] = ()
 
     def GetProperty(self):
         return self.prop
@@ -120,6 +121,8 @@ class _Plotter(QtWidgets.QWidget):
         return actor
 
     def show_grid(self, **kwargs):
+        for grid in self.active("grid"):
+            del self.actors[grid]
         return self._add("grid", None, {**kwargs, "render": False})
 
     def add_mesh(self, mesh, **kwargs):
@@ -326,26 +329,17 @@ def test_short_view_says_how_many_overlay_lines_are_missing(viewer) -> None:
 
 def test_grid_labels_follow_the_camera(viewer) -> None:
     widget, plotter = viewer
-    shown = dict.fromkeys("xyz", True)
-    widget._grid_actor = SimpleNamespace(
-        bounds=(-1.5, 1.5, -0.5, 0.5, -0.5, 0.5),
-        n_xlabels=3,
-        n_ylabels=3,
-        n_zlabels=3,
-        x_label_format="%.1f",
-        y_label_format="%.1f",
-        z_label_format="%.1f",
-        SetXAxisLabelVisibility=lambda visible: shown.update(x=visible),
-        SetYAxisLabelVisibility=lambda visible: shown.update(y=visible),
-        SetZAxisLabelVisibility=lambda visible: shown.update(z=visible),
-        GetXAxisLabelVisibility=lambda: shown["x"],
-        GetYAxisLabelVisibility=lambda: shown["y"],
-        GetZAxisLabelVisibility=lambda: shown["z"],
-        SetXAxisRange=lambda low, high: None,
-        SetYAxisRange=lambda low, high: None,
-        SetZAxisRange=lambda low, high: None,
-    )
-    grid = widget._grid_actor
+    widget.set_model(_model())
+
+    def labels(axis: str) -> int:
+        """Return how many labels the axis shows; without labels it has no title either."""
+        ((_kind, _data, options),) = plotter.active("grid").values()
+        assert options[f"show_{axis}labels"] == bool(options[f"{axis}title"].strip())
+        return options[f"n_{axis}labels"] if options[f"show_{axis}labels"] else 0
+
+    def set_bounds(*bounds: float) -> None:
+        widget._mesh_polydata = SimpleNamespace(bounds=bounds)
+        widget._sync_grid_bounds()
 
     def look(direction, unit_pixels: float) -> None:
         plotter.camera.GetDirectionOfProjection = lambda: direction
@@ -354,28 +348,43 @@ def test_grid_labels_follow_the_camera(viewer) -> None:
         plotter.camera.distance = plotter.camera.parallel_scale
         widget._sync_grid_labels()
 
+    set_bounds(-1.5, 1.5, -0.5, 0.5, -0.5, 0.5)
     look((-1.0, 0.0, 0.0), 200.0)
-    assert shown == {"x": False, "y": True, "z": True}
-    assert (grid.n_ylabels, grid.n_zlabels) == (3, 3)
+    assert [labels(axis) for axis in "xyz"] == [0, 3, 3]
+    grid = widget._grid_actor
     look((-1.0, 0.0, 0.0), 40.0)
-    assert (grid.n_ylabels, grid.n_zlabels) == (2, 2)
+    assert [labels(axis) for axis in "xyz"] == [0, 2, 2]
+    # VTK does not redraw a changed grid reliably, so the labels need a new one.
+    assert widget._grid_actor is not grid
+    grid = widget._grid_actor
     # Zooming scales the labels with the model, so it does not make room for more.
     plotter.camera.parallel_scale /= 5.0
     widget._sync_grid_labels()
-    assert (grid.n_ylabels, grid.n_zlabels) == (2, 2)
+    assert widget._grid_actor is grid
     look((0.0, -1.0, 0.0), 15.0)
-    assert shown == {"x": True, "y": False, "z": False}
+    assert [labels(axis) for axis in "xyz"] == [2, 0, 0]
     # 2500.0 is as wide as 5000.0, so the short 0.0 leaves no extra room for it.
-    grid.bounds = (0.0, 5000.0, 0.0, 5000.0, 0.0, 5000.0)
+    set_bounds(0.0, 5000.0, 0.0, 5000.0, 0.0, 5000.0)
     look((0.0, -1.0, 0.0), 105.0 / 5000.0)
-    assert grid.n_xlabels == 2
+    assert labels("x") == 2
     look((0.0, -1.0, 0.0), 130.0 / 5000.0)
-    assert grid.n_xlabels == 3
+    assert labels("x") == 3
+    # The decimals follow the size of the model.
+    set_bounds(0.0, 0.01, 0.0, 0.1, 0.0, 1.0)
+    look((0.0, -1.0, 0.0), 130.0)
+    grid = widget._grid_actor
+    assert (grid.x_label_format, grid.y_label_format, grid.z_label_format) == (
+        "%.3f",
+        "%.2f",
+        "%.1f",
+    )
     plotter.camera.parallel_scale = 0.0
     widget._sync_grid_labels()
 
 
 _DRAW_GRID_LABELS = """
+import itertools
+
 import pyvista as pv
 
 pv.Plotter(off_screen=True).screenshot(return_img=True)
@@ -386,60 +395,57 @@ from cadmetrics.gui.viewer import ModelViewer
 
 class Viewer:
     _component_preview_shown = False
+    _grid_layout = None
+    _add_grid = ModelViewer._add_grid
     _sync_grid_bounds = ModelViewer._sync_grid_bounds
-    _set_grid_decimals = ModelViewer._set_grid_decimals
     _sync_grid_labels = ModelViewer._sync_grid_labels
+
+    def _device_pixel_ratio(self):
+        return 1.0
 
     def _view_size(self):
         return tuple(self._plotter.window_size)
 
 
-# Draw one plotter at each window height in turn; return the last image and the X labels.
-def draw(mesh, *heights):
+# Draw one plotter at each window height and view in turn; yield each image and the X labels.
+def draw(mesh, *steps):
     viewer = Viewer()
     viewer._mesh_polydata = mesh
-    # The first size sets the camera, so it is the same for every plotter.
     viewer._plotter = plotter = pv.Plotter(off_screen=True, window_size=(500, 500))
     plotter.add_mesh(mesh)
-    viewer._grid_actor = grid = plotter.show_grid(
-        mesh=mesh, font_size=12, use_3d_text=False, n_xlabels=3, n_ylabels=3, n_zlabels=3
-    )
+    viewer._add_grid([3, 3, 3])
     plotter.enable_parallel_projection()
-    plotter.view_xy()
-    # Keep the axis titles inside the image.
-    plotter.camera.zoom(0.6)
     plotter.renderer.AddObserver("StartEvent", lambda *_args: viewer._sync_grid_labels())
-    for height in heights:
+    for height, view in steps:
+        # The size sets the camera, so it is the same for every plotter.
+        plotter.window_size = (500, 500)
+        getattr(plotter, view)()
+        # Keep the axis titles inside the image.
+        plotter.camera.zoom(0.6)
         plotter.window_size = (500, height)
         # The viewer sets the bounds again whenever it is resized.
         viewer._sync_grid_bounds()
-        image = plotter.screenshot(return_img=True)
-    return image, grid.x_labels
+        yield plotter.screenshot(return_img=True), viewer._grid_actor.x_labels
 
 
 # VTK changes the decimals of the small box while drawing it.
 for mesh, tall, short, labels in (
-    (pv.Cube(center=(1000.0, 1000.0, 0.0)), 400, 110, ["999.5", "1000.0", "1000.5"]),
-    (pv.Box((0.0, 0.01, 0.0, 0.05, 0.0, 0.01)), 700, 350, ["0.000", "0.005", "0.010"]),
+    (pv.Cube(center=(1000.0, 1000.0, 0.0)), 500, 160, ["999.5", "1000.0", "1000.5"]),
+    (pv.Box((0.0, 0.01, 0.0, 0.05, 0.0, 0.01)), 900, 450, ["0.000", "0.005", "0.010"]),
 ):
-    for heights in (
-        (tall, short),
-        (short, tall),
-        (tall, short, tall),
-        (short, tall, short),
-        # Too short for any label at first or in between.
-        (40, tall),
-        (short, 40, 40, short),
-    ):
-        changed, shown = draw(mesh, *heights)
-        fresh, _ = draw(mesh, heights[-1])
-        assert shown == (labels if heights[-1] == tall else labels[::2]), (heights, shown)
-        assert (changed == fresh).all(), heights
+    # 40 is too short for any label.
+    steps = [(tall, "view_xy"), (short, "view_xy"), (40, "view_xy"), (tall, "view_isometric")]
+    fresh = {step: next(draw(mesh, step)) for step in steps}
+    assert fresh[steps[0]][1] == labels, fresh[steps[0]][1]
+    assert fresh[steps[1]][1] == labels[::2], fresh[steps[1]][1]
+    sequence = list(itertools.chain(*itertools.product(steps, repeat=3)))
+    for index, (image, _) in enumerate(draw(mesh, *sequence)):
+        assert (image == fresh[sequence[index]][0]).all(), sequence[: index + 1][-4:]
 print("done", flush=True)
 """
 
 
-def test_changed_grid_labels_are_redrawn() -> None:
+def test_grid_does_not_depend_on_what_was_drawn_before() -> None:
     pytest.importorskip("pyvista")
     # In its own process, because VTK can crash where nothing can be drawn.
     result = subprocess.run(
