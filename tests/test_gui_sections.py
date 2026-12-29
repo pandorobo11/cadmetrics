@@ -158,7 +158,7 @@ def test_sections_panel_shows_summary_chart_and_saves_csv(qtbot, tmp_path) -> No
     panel.set_result(_cube_result(), protected_paths=(CUBE,))
     panel.select_max_area()
 
-    assert panel.stack.currentWidget() is panel.chart
+    assert panel.chart.isVisible() and not panel.table.isVisible()
     assert len(panel.chart.data.series) == 1
     assert "Max area 1 m²" in panel.summary_label.text()
     assert "blunt" in panel.warning_label.text()

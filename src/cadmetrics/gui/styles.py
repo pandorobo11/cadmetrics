@@ -220,16 +220,15 @@ QProgressBar {
 QProgressBar::chunk { border-radius: 4px; background: #256fb4; }
 QTextEdit { border: 1px solid #c7d0d9; border-radius: 6px; background: white; padding: 7px; }
 QTableView {
-    gridline-color: #e2e7ec; selection-background-color: #bfdcfa;
+    selection-background-color: #bfdcfa;
     selection-color: #10263d; alternate-background-color: #f6f8fa;
     background: white; border: 0;
 }
 QTableView[stale="true"] { color: #8a949f; }
 QTableView[stale="true"]::item:selected { color: #5b6672; }
 QHeaderView::section {
-    min-height: 24px; padding: 4px 8px; border: 0;
-    border-right: 1px solid #d9dee4; border-bottom: 1px solid #d9dee4;
-    background: #f1f4f7; color: #43505d; font-weight: 600;
+    min-height: 24px; padding: 4px 8px; border: 0; border-bottom: 1px solid #dfe4ea;
+    background: #ffffff; color: #53606d; font-weight: 600;
 }
 /* Above the text: at the right edge it would cover the unit of a right-aligned header. */
 QHeaderView::up-arrow, QHeaderView::down-arrow {
@@ -237,7 +236,13 @@ QHeaderView::up-arrow, QHeaderView::down-arrow {
 }
 QHeaderView::up-arrow { image: url("__SPIN_UP_URL__"); }
 QHeaderView::down-arrow { image: url("__SPIN_DOWN_URL__"); }
-QStatusBar { border-top: 1px solid #d9dee4; background: #f7f9fb; }
+/* A thin line, with room beside it to grab. */
+QSplitter::handle { background: #ffffff; }
+QSplitter::handle:horizontal { border-left: 1px solid #dfe4ea; }
+QSplitter::handle:vertical { border-top: 1px solid #dfe4ea; }
+QSplitter::handle:hover { background: #eef3f8; }
+QStatusBar { border-top: 1px solid #dfe4ea; background: #ffffff; }
+QStatusBar QLabel { color: #53606d; padding-left: 12px; }
 QScrollArea { border: 0; background: #ffffff; }
 QLabel#modelSummaryLabel { color: #53606d; font-size: 12px; }
 QLabel#operationLabel { color: #165f9f; font-size: 12px; font-weight: 600; }
@@ -247,7 +252,7 @@ QLabel#resultsStaleLabel {
 QLabel#validationMessageLabel { color: #a23b32; font-size: 12px; }
 QLabel#validationMessageLabel[severity="hint"] { color: #5f6b78; }
 QLabel#fieldHint { color: #5f6b78; font-size: 12px; }
-QWidget#metricsBar { background: #ffffff; border-bottom: 1px solid #d9dee4; }
+QWidget#metricsBar { background: #ffffff; }
 QLabel#metricCaption { color: #5f6b78; font-size: 12px; }
 QLabel#metricResult { color: #17212b; font-size: 28px; font-weight: 600; }
 QLabel#metricValue { color: #17212b; font-size: 15px; font-weight: 600; }
@@ -256,28 +261,37 @@ QWidget#startScreen { background: #ffffff; }
 QFrame#dropArea { background: #f7f9fb; border: 2px dashed #bcc6d0; border-radius: 14px; }
 QFrame#dropArea[active="true"] { background: #e8f1fb; border-color: #2f78c4; }
 QLabel#startTitle { color: #17212b; font-size: 22px; font-weight: 600; }
-QWidget#viewerToolbar { background: #f7f9fb; border-bottom: 1px solid #d9dee4; }
+QWidget#viewerToolbar { background: #ffffff; border-bottom: 1px solid #dfe4ea; }
+/* Toolbar buttons show a frame only for the keyboard focus. */
 QToolButton#viewButton {
-    min-height: 24px; padding: 1px 6px; border: 1px solid #c7d0da;
-    border-radius: 5px; background: #ffffff; color: #1f2933; font-size: 12px;
+    min-height: 24px; padding: 1px 6px; border: 1px solid transparent;
+    border-radius: 6px; background: transparent; color: #1f2933; font-weight: 500;
 }
+QPushButton#toolbarButton {
+    min-height: 24px; padding: 1px 10px; border: 1px solid transparent;
+    background: transparent; color: #1f65a5;
+}
+QPushButton#toolbarButton:hover { background: #eef3f8; }
+QPushButton#toolbarButton:pressed { background: #e2eaf2; }
+QPushButton#toolbarButton:focus { border: 1px solid #2f78c4; }
+QPushButton#toolbarButton:disabled { background: transparent; color: #8a949f; }
 QToolButton#viewButton[menu="true"] { padding-right: 20px; }
 QToolButton#viewButton::menu-indicator {
     image: url("__SPIN_DOWN_URL__"); width: 10px; height: 6px;
     subcontrol-origin: padding; subcontrol-position: center right; right: 6px;
 }
-QToolButton#viewButton:hover { background: #eef3f8; border-color: #99a8b8; }
+QToolButton#viewButton:hover { background: #eef3f8; }
 QToolButton#viewButton:pressed { background: #e2eaf2; }
-QToolButton#viewButton:checked { background: #dcebfb; border-color: #2f78c4; color: #154f86; }
-QToolButton#viewButton:disabled { background: #f1f4f7; border-color: #dbe1e7; color: #66707b; }
-QPushButton#viewerSaveButton { min-height: 24px; padding: 1px 10px; font-size: 12px; }
-QLabel#sectionSummaryLabel { color: #3b4754; font-size: 12px; padding: 0 2px; }
+QToolButton#viewButton:checked { background: #dfe5eb; }
+QToolButton#viewButton:focus { border: 1px solid #2f78c4; }
+QToolButton#viewButton:disabled { color: #8a949f; }
+QLabel#sectionSummaryLabel { color: #3b4754; font-size: 12px; }
 QLabel#sectionWarningLabel {
     color: #925c12; background: #fff4d8; border-radius: 5px; padding: 4px 7px; font-size: 12px;
 }
-QWidget#resultToolbar { background: #f7f9fb; border-top: 1px solid #d9dee4; }
-QWidget#staleBanner { background: #f7f9fb; }
-QWidget#chartOptions { background: #f7f9fb; }
+QWidget#resultToolbar, QWidget#staleBanner, QWidget#chartOptions, QWidget#sectionSummary {
+    background: #ffffff;
+}
 QLabel#resultCountLabel { color: #5f6872; font-weight: 500; }
 QLabel#emptyStateTitle { color: #344150; font-size: 16px; font-weight: 600; }
 QLabel#emptyStateMessage { color: #58636f; font-size: 13px; }

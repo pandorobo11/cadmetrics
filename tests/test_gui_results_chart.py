@@ -82,7 +82,8 @@ def test_chart_view_follows_rows_and_selection(qtbot) -> None:
     panel.set_rows(rows)
 
     panel.chart_view_button.click()
-    assert panel.stack.currentWidget() is panel.chart
+    assert panel.stack.currentWidget() is panel.view
+    assert panel.chart.isVisible() and not panel.table.isVisible()
     assert len(panel.chart.data.series) == 2
     panel.chart.grab()  # Lays out the plot so points map to pixels.
 
@@ -99,7 +100,7 @@ def test_chart_view_follows_rows_and_selection(qtbot) -> None:
     assert panel.chart._selected is None
 
     panel.table_view_button.click()
-    assert panel.stack.currentWidget() is panel.table
+    assert panel.table.isVisible() and not panel.chart.isVisible()
 
 
 @pytest.mark.parametrize("scale", (1e-18, 1.0, 1e18))

@@ -123,7 +123,8 @@ def test_results_panel_displays_and_selects_rows(qtbot) -> None:
     panel.set_rows(rows)
     panel.select_last_row()
 
-    assert panel.stack.currentWidget() is panel.table
+    assert panel.stack.currentWidget() is panel.view
+    assert not panel.table.isHidden() and panel.chart.isHidden()
     assert panel.result_count.text() == "Rows: 2"
     assert selected == [rows[-1]]
     model = panel.table.model()

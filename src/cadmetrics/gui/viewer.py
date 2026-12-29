@@ -434,7 +434,7 @@ class ModelViewer(QtWidgets.QWidget):
         # buttons do not fit on one row they wrap onto another instead of being squeezed, and the
         # toolbar only needs the widest button's width, so it never blocks narrowing the viewer.
         row = FlowLayout(toolbar)
-        row.setContentsMargins(8, 4, 8, 4)
+        row.setContentsMargins(8, 2, 8, 4)
         row.setSpacing(4)
         self.controls_button = QtWidgets.QToolButton()
         self.controls_button.setObjectName("viewButton")
@@ -487,7 +487,7 @@ class ModelViewer(QtWidgets.QWidget):
         row.addWidget(self.display_button)
         row.addStretch()
         self.save_image_button = QtWidgets.QPushButton("Save View…")
-        self.save_image_button.setObjectName("viewerSaveButton")
+        self.save_image_button.setObjectName("toolbarButton")
         self.save_image_button.setToolTip("Save the current 3D view as a PNG image.")
         self.save_image_button.clicked.connect(self.choose_and_save_image)
         row.addWidget(self.save_image_button)

@@ -451,7 +451,7 @@ def test_viewer_toolbar_wraps_instead_of_squeezing_wide_buttons(viewer_window, q
     viewer = window.viewer
     toolbar = viewer.save_image_button.parentWidget()
     # Platform fonts can be much wider than the developer's (for example on Windows CI).
-    toolbar.setStyleSheet("#viewButton, #viewerSaveButton { font-size: 60px; }")
+    toolbar.setStyleSheet("#viewButton, #toolbarButton { font-size: 60px; }")
     window.resize(1320, 820)
     window.show_workspace()
     window.show()
