@@ -201,6 +201,9 @@ class SegmentedControl(QtWidgets.QFrame):
         button.setSizePolicy(
             QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Fixed
         )
+        # With a wide font, shorten the text instead of widening the panel: it does not scroll
+        # sideways, so the options on the right would be out of reach.
+        button.setMinimumWidth(24)
         self._group.addButton(button, len(self._data))
         self._data.append(data)
         self._layout.addWidget(button, 1)
