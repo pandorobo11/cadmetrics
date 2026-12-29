@@ -53,9 +53,9 @@ GUI
 
       cadmetrics-gui
 
-2. Choose ``File`` > ``Open Sample…``, open the ``satellite`` folder, and select ``satellite.step``.
-   The model appears in the 3D view, and the upper-left overlay shows volume ``2.56133 m³``,
-   surface area ``11.6803 m²``, and base area ``0.785398 m²``.
+2. On the start screen, click ``Satellite`` next to ``Or try a sample:``. The model appears in the
+   3D view, and the values above it show ``Volume`` ``2.56133 m³``, ``Surface area`` ``11.6803 m²``,
+   and ``Base area`` ``0.785398 m²``.
 
 3. Check the summary line below the file field (``STEP · 1 component · results in m``). If the
    output unit is not ``m``, change ``Output unit`` on the ``Model settings`` tab.
@@ -67,7 +67,7 @@ GUI
 5. Click ``Run``. Seven rows appear in the table.
 
 6. Click a row (for example alpha ``60``) to point the 3D view along that direction and show its
-   projected area (``3.17777 m²``) in the overlay.
+   projected area (``3.17777 m²``) above the view.
 
 7. Click ``Chart`` above the results to plot projected area against alpha.
 

@@ -120,20 +120,26 @@ uv sync --extra gui
 cadmetrics-gui
 ```
 
-It supports one combined calculation model at a time, immediate shape display after selecting
-files with `Open…`, a PyVista 3D view, a calculation switch (`Projected area` / `Sections`), a
-model summary line with a `Details` popup, `Run` and `Cancel` controls, a progress bar, a result
-table and chart, and CSV and image export. GUI file selection can load one file or a same-format
-multi-file assembly. Controls below the header are grouped into three tabs: `Attitude`
+Until the first model is opened, the window shows a start screen with a drop area, an `Open…`
+button, and sample links (`Satellite`, `Boxes in two files`, and `More…`). Once a file is opened, it
+supports one combined calculation model at a time, immediate shape display, a values bar above the
+3D view (selected projected or section area in large type alongside the loaded model's `Volume`,
+`Surface area`, and `Base area`), a PyVista 3D view, a calculation switch (`Projected area` /
+`Sections`), a model summary line with a `Details` popup, `Run` and `Cancel` controls, a progress
+bar, a result table and chart, and CSV and image export. GUI file selection can load one file or a
+same-format multi-file assembly. Controls below the header are grouped into three tabs: `Attitude`
 (`Cutting planes` in `Sections` mode), `Components` (STEP solid component selection with `Exclude`
 and `Subtract` modes for single STEP files and same-format multi-file STEP assemblies), and
 `Model settings` (units, axis map, mesh quality, STEP metrics, and mesh and base tolerances).
 Attitude input supports `Alpha / Beta`, `Roll / Pitch`, and `Vector` modes; angle modes switch each
 angle between `Single` (`Angle`) and `Range` (`From`, `To`, `Step`), while `Vector` calculates a
 single direction. Unapplied component or model-setting changes are shown in a bottom bar with
-`Update 3D View` and applied by `Update 3D View` or `Run`. The 3D viewer toolbar provides view
-presets, `Fit`, `Auto-align`, a `Display` menu (transparency, mesh and feature edges, base face,
-newly exposed surface, projection arrow, centroid, grid, and overlay options), and `Save View…`.
+`Update 3D View` and applied by `Update 3D View` or `Run` (while pending, the model values above the
+view are dimmed; after inputs change, the last selected area stays dimmed and marked `out of date`).
+The 3D viewer toolbar provides `Controls`, a `View` menu (angled and axis camera directions, plus
+`Auto-align` in `Projected area` mode), `Fit`, a `Display` menu (transparency, mesh and feature
+edges, base face, newly exposed surface, projection arrow, centroid, grid, and `Overlay` /
+`Detailed overlay` options, with `Overlay` off by default), and `Save View…`.
 
 ## CSV Columns
 

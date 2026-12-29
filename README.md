@@ -49,7 +49,7 @@ To update, run the same command with the new `.whl` file.
 Follow [Getting Started](docs/getting-started.rst) for a step-by-step walkthrough with a bundled
 sample model, or jump straight in:
 
-- **GUI**: run `cadmetrics-gui`, open a model (`File` > `Open Sample…` to try a sample), set the
+- **GUI**: run `cadmetrics-gui`, open a model (or pick a sample on the start screen), set the
   angles, and click `Run`.
 - **CLI**:
 
