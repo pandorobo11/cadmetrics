@@ -271,7 +271,7 @@ if QtWidgets is not None:
             except Exception as exc:
                 self._show_error(str(exc))
                 return
-            self.controls.mark_model_changes_applied()
+            self.controls.remember_requested_settings()
             self._request = request
             self._invalidate_results()
             self._invalidate_section_results()

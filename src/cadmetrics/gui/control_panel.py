@@ -97,6 +97,8 @@ class ControlPanel(QtWidgets.QWidget):
         self._model_loaded = False
         # Model settings the loaded model was read with.
         self._applied_settings: tuple[object, ...] | None = None
+        # The settings of the load or run in progress, until its model is in the 3D view.
+        self._requested_settings: tuple[object, ...] | None = None
         # Format and files of the loaded model, for STEP-only settings.
         self._loaded_format: str | None = None
         self._loaded_paths: tuple[Path, ...] = ()
@@ -109,7 +111,6 @@ class ControlPanel(QtWidgets.QWidget):
         self.setObjectName("controlPanel")
         self._build()
         self.set_busy(OperationState.IDLE)
-        self.mark_model_changes_applied()
         self._refresh_validation()
 
     def _build(self) -> None:
@@ -682,6 +683,12 @@ class ControlPanel(QtWidgets.QWidget):
     def set_busy(self, state: OperationState) -> None:
         busy = state is not OperationState.IDLE
         self._busy = busy
+        if state is OperationState.CALCULATING:
+            # The model is ready, also when the run could use the loaded one.
+            self._accept_requested_settings()
+        elif not busy:
+            # After a failed load, the changes are still not in the 3D view.
+            self._requested_settings = None
         for widget in (
             self.file_edit,
             self.browse_button,
@@ -739,13 +746,21 @@ class ControlPanel(QtWidgets.QWidget):
         except ValueError:
             self._loaded_paths = ()
         self._populate_components(model)
-        self.mark_model_changes_applied()
+        if self._requested_settings is None:
+            self.remember_requested_settings()
+        self._accept_requested_settings()
         self._refresh_validation()
 
-    def mark_model_changes_applied(self) -> None:
-        """Record the current Model settings as the ones the model uses."""
-        self._applied_settings = self._settings_values()
-        self._sync_pending_state()
+    def remember_requested_settings(self) -> None:
+        """Keep the Model settings a load starts with; the user can edit them while it runs."""
+        self._requested_settings = self._settings_values()
+
+    def _accept_requested_settings(self) -> None:
+        """Record the requested Model settings as the ones the model uses."""
+        if self._requested_settings is not None:
+            self._applied_settings = self._requested_settings
+            self._requested_settings = None
+            self._sync_pending_state()
 
     def pending_settings_count(self) -> int:
         """Number of Model settings that differ from those of the loaded model."""
@@ -934,22 +949,20 @@ class ControlPanel(QtWidgets.QWidget):
                 text = f"Run {count:,} direction{'s' if count != 1 else ''}"
         self.run_button.setText(text)
 
-    def _emit_request(self, signal: QtCore.SignalInstance) -> bool:
+    def _emit_request(self, signal: QtCore.SignalInstance) -> None:
         try:
             request = self.request()
         except Exception as exc:
             self.error.emit(str(exc))
-            return False
+            return
+        self.remember_requested_settings()
         signal.emit(request)
-        return True
 
     def _run_calculation(self) -> None:
-        if self._emit_request(self.calculation_requested):
-            self.mark_model_changes_applied()
+        self._emit_request(self.calculation_requested)
 
     def _apply_model_changes(self) -> None:
-        if self._emit_request(self.model_reload_requested):
-            self.mark_model_changes_applied()
+        self._emit_request(self.model_reload_requested)
 
     def _show_details(self) -> None:
         self.details_popup.resize(self.width() - 2 * PAGE_INSET, 340)

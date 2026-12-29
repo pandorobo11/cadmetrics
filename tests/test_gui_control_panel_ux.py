@@ -536,3 +536,30 @@ def test_segmented_control_picks_one_option(qtbot) -> None:
     control.button(2).setFocus()
     qtbot.keyClick(control.button(2), QtCore.Qt.Key.Key_Left)
     assert control.currentData() == "b"
+
+
+def test_long_notes_wrap_inside_a_narrow_panel(qtbot, tmp_path: Path) -> None:
+    from cadmetrics.gui.styles import application_stylesheet
+
+    panel = _panel(qtbot, tmp_path)
+    panel.setStyleSheet(application_stylesheet())
+    panel.resize(panel.minimumWidth(), 500)
+    panel.show()
+    qtbot.waitExposed(panel)
+    viewport = panel.scroll_area.viewport()
+    for sweep in ((0.0, 90.0, 0.000001), (-123.456, -123.452, 0.001)):
+        panel.alpha.set_values(*sweep)
+        QtWidgets.QApplication.processEvents()
+        for axis in (panel.alpha, panel.beta):
+            right = axis.kind.mapTo(viewport, QtCore.QPoint(axis.kind.width(), 0)).x()
+            assert right <= viewport.width()
+        note = panel.alpha.note
+        assert note.height() >= note.heightForWidth(note.width())
+
+
+def test_range_note_shows_the_precision_of_the_fields(qtbot, tmp_path: Path) -> None:
+    panel = _panel(qtbot, tmp_path)
+    panel.alpha.set_values(10.000001, 10.000003, 0.000001)
+    assert panel.alpha.note.text() == "10.000001°, 10.000002°, 10.000003°  ·  3 values"
+    panel.alpha.set_values(-1.0, 1.0, 0.5)
+    assert panel.alpha.note.text() == "-1°, -0.5°, 0°, 0.5°, 1°  ·  5 values"

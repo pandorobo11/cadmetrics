@@ -254,15 +254,25 @@ class FittedScrollArea(QtWidgets.QScrollArea):
         return super().viewportEvent(event)
 
 
+ANGLE_DECIMALS = 6
+
+
 def angle_field(value: float) -> FlexibleDoubleSpinBox:
     field = FlexibleDoubleSpinBox()
     field.setRange(-1.0e6, 1.0e6)
-    field.setDecimals(6)
+    field.setDecimals(ANGLE_DECIMALS)
     field.setSingleStep(1.0)
     field.setValue(value)
     field.setMinimumWidth(60)
     field.setSuffix("°")
     return field
+
+
+def format_angle(value: float) -> str:
+    """An angle with the precision of the angle fields, without trailing zeros."""
+    # Adding 0.0 turns -0.0 into 0.0.
+    text = f"{round(value, ANGLE_DECIMALS) + 0.0:.{ANGLE_DECIMALS}f}"
+    return f"{text.rstrip('0').rstrip('.')}°"
 
 
 class CaptionedField(QtWidgets.QWidget):
@@ -329,8 +339,10 @@ class SweepAxisInput(QtWidgets.QWidget):
         for box in (self._start_box, *self._range_boxes):
             row.addWidget(box, 1)
         layout.addLayout(row)
-        # Always takes its line, so the fields below do not move while the user types.
+        # Always takes a line, so the fields below rarely move while the user types. Longer
+        # text wraps: the panel does not scroll sideways.
         self.note = QtWidgets.QLabel()
+        self.note.setWordWrap(True)
         self.note.setObjectName("axisNote")
         layout.addWidget(self.note)
         self.kind.currentIndexChanged.connect(self._on_kind_changed)
@@ -403,7 +415,7 @@ class SweepAxisInput(QtWidgets.QWidget):
         if not self.is_range:
             return ""
         values = parse_sweep_values(SweepRange(*self.values()).spec)
-        shown = [f"{value:g}°" for value in values]
+        shown = [format_angle(value) for value in values]
         if len(shown) > 5:
             shown = [*shown[:3], "…", shown[-1]]
         plural = "s" if len(values) != 1 else ""

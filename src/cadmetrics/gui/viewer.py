@@ -456,6 +456,10 @@ class ModelViewer(QtWidgets.QWidget):
         action = QtWidgets.QWidgetAction(menu)
         action.setDefaultWidget(self.display_options)
         menu.addAction(action)
+        # The menu takes the focus while it opens, so move it on afterwards.
+        menu.aboutToShow.connect(
+            lambda: QtCore.QTimer.singleShot(0, self.display_options.focus_first)
+        )
         self.display_button.setMenu(menu)
         row.addWidget(self.display_button)
         row.addStretch()

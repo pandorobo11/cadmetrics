@@ -19,6 +19,7 @@ class DisplayOptions(QtWidgets.QWidget):
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("displayOptions")
+        self._checkboxes: list[QtWidgets.QCheckBox] = []
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(12, 8, 16, 8)
         layout.setSpacing(2)
@@ -48,6 +49,25 @@ class DisplayOptions(QtWidgets.QWidget):
             False,
             "Show geometry bounds, calculation metadata, and diagnostic values in the 3D view.",
         )
+
+    def focus_first(self) -> None:
+        """Let the keyboard act on the options as soon as the menu opens."""
+        self._checkboxes[0].setFocus(QtCore.Qt.FocusReason.PopupFocusReason)
+
+    def focusNextPrevChild(self, forward: bool) -> bool:  # noqa: N802
+        """Move with Tab and the arrow keys, also where macOS skips checkboxes with Tab."""
+        enabled = [checkbox for checkbox in self._checkboxes if checkbox.isEnabled()]
+        focused = self.focusWidget()
+        index = next((i for i, checkbox in enumerate(enabled) if checkbox is focused), -1)
+        if index < 0:
+            index = -1 if forward else 0
+        step = 1 if forward else -1
+        enabled[(index + step) % len(enabled)].setFocus(
+            QtCore.Qt.FocusReason.TabFocusReason
+            if forward
+            else QtCore.Qt.FocusReason.BacktabFocusReason
+        )
+        return True
 
     def options(self) -> ViewerOptions:
         return ViewerOptions(
@@ -105,6 +125,7 @@ class DisplayOptions(QtWidgets.QWidget):
         layout = self.layout()
         assert layout is not None
         layout.addWidget(checkbox)
+        self._checkboxes.append(checkbox)
         return checkbox
 
     @staticmethod

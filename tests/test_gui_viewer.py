@@ -202,8 +202,13 @@ def test_grid_toggle_preserves_camera_results_and_other_actors(viewer_window) ->
     mesh_actor = viewer._mesh_actor
     window.results.set_rows([_row()])
 
-    window.viewer.display_options.show_grid.setChecked(False)
+    window._request = window._results_request = request
 
+    window.viewer.display_options.show_grid.setChecked(False)
+    window._sync_stale_results()
+
+    assert window._request == request
+    assert not window.results.is_stale
     assert grid_actor not in plotter.actors
     assert not plotter.active("grid")
     assert mesh_actor in plotter.actors

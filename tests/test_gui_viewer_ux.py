@@ -8,7 +8,7 @@ import pytest
 
 pytest.importorskip("PySide6")
 
-from PySide6 import QtWidgets
+from PySide6 import QtCore, QtWidgets
 
 from cadmetrics.gui.gui_types import ViewerOptions
 from cadmetrics.gui.jobs import CalculationRequest
@@ -649,3 +649,31 @@ def test_detailed_overlay_uses_selected_sections_own_request(viewer) -> None:
     )
     texts = [entry[1] for entry in plotter.active("text").values()]
     assert any("mach: 1.5" in text and "mach: 2" not in text for text in texts)
+
+
+def test_display_menu_works_with_the_keyboard(viewer, qtbot) -> None:
+    view, _plotter = viewer
+    view.show()
+    qtbot.waitExposed(view)
+    options = view.display_options
+    menu = view.display_button.menu()
+    menu.popup(view.mapToGlobal(QtCore.QPoint(0, 0)))
+    qtbot.waitUntil(lambda: QtWidgets.QApplication.focusWidget() is options.transparent_shape)
+
+    def press(key) -> None:
+        qtbot.keyClick(QtWidgets.QApplication.focusWidget(), key)
+
+    press(QtCore.Qt.Key.Key_Space)
+    assert options.transparent_shape.isChecked()
+    press(QtCore.Qt.Key.Key_Down)
+    press(QtCore.Qt.Key.Key_Tab)
+    assert QtWidgets.QApplication.focusWidget() is options.feature_edges
+    # Unavailable options are skipped, and the ends are connected.
+    press(QtCore.Qt.Key.Key_Down)
+    assert QtWidgets.QApplication.focusWidget() is options.show_projection_arrow
+    for _ in range(4):
+        press(QtCore.Qt.Key.Key_Up)
+    assert QtWidgets.QApplication.focusWidget() is options.detailed_overlay
+    assert menu.isVisible()
+    press(QtCore.Qt.Key.Key_Escape)
+    assert not menu.isVisible()

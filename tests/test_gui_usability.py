@@ -239,7 +239,39 @@ def test_unit_changes_are_pending_without_reloading(qtbot, tmp_path: Path) -> No
     panel.apply_button.click()
     assert len(reloads) == 1
     assert reloads[0].input_unit == "mm"
+    # The change is in the 3D view when the model arrives, not when it is requested.
+    assert not panel.pending_bar.isHidden()
+    panel.set_model(_model(tmp_path / "model.stl"))
     assert panel.pending_bar.isHidden()
+
+
+def test_edits_during_a_load_stay_pending(qtbot, tmp_path: Path) -> None:
+    panel = _loaded_panel(qtbot, tmp_path, "model.step")
+    panel.output_unit.setCurrentText("mm")
+    panel.apply_button.click()
+    panel.set_busy(OperationState.LOADING)
+    panel.axis_x.setCurrentIndex(panel.axis_x.findData("-x"))
+    panel.set_model(_model(tmp_path / "model.step", fmt="step"))
+    panel.set_busy(OperationState.IDLE)
+    assert panel.pending_settings_count() == 1
+    assert panel.apply_button.isEnabled()
+
+
+def test_changes_stay_pending_after_a_failed_load(qtbot, tmp_path: Path) -> None:
+    panel = _loaded_panel(qtbot, tmp_path)
+    panel.output_unit.setCurrentText("mm")
+    panel.apply_button.click()
+    panel.set_busy(OperationState.LOADING)
+    panel.set_busy(OperationState.IDLE)
+    assert panel.pending_settings_count() == 1
+
+
+def test_run_with_the_loaded_model_clears_pending_changes(qtbot, tmp_path: Path) -> None:
+    panel = _loaded_panel(qtbot, tmp_path)
+    panel.output_unit.setCurrentText("mm")
+    panel.run_button.click()
+    panel.set_busy(OperationState.CALCULATING)
+    assert panel.pending_settings_count() == 0
 
 
 def test_unit_changes_before_a_model_loads_are_not_pending(qtbot, tmp_path: Path) -> None:
