@@ -7,7 +7,9 @@ check that it works as expected on your computer.
 Open a sample
 -------------
 
-- GUI: choose ``File`` > ``Open Sample…``. The file dialog opens in the sample folder.
+- GUI: click ``Satellite``, ``Boxes in two files``, or ``More…`` on the start screen, or choose
+  ``File`` > ``Open Sample…`` at any time. ``More…`` and ``File`` > ``Open Sample…`` open the file
+  dialog in the sample folder.
 - CLI: ``cadmetrics samples`` lists the sample files, and ``cadmetrics samples --path`` prints the
   sample folder.
 - Python: ``cadmetrics.samples.samples_dir()`` returns the sample folder.

@@ -888,6 +888,7 @@ def test_save_buttons_have_distinct_labels_with_ellipses(qtbot) -> None:
 
 
 def test_view_menu_and_controls_toggle_hide_and_restore_panel(window) -> None:
+    window.show_workspace()
     view_menu = window.menuBar().actions()[1]
     assert view_menu.text() == "View"
     assert window.toggle_controls_action.text() == "Hide Controls"
@@ -1085,6 +1086,7 @@ def test_settings_preserve_default_and_saved_controls_width(
     )
     qtbot.addWidget(first)
     first.resize(1320, 820)
+    first.show_workspace()
     first.show()
     qtbot.waitExposed(first)
     # Empty QSettings must keep the 400/920 initial split instead of stretching to 540px.
@@ -1101,6 +1103,7 @@ def test_settings_preserve_default_and_saved_controls_width(
     qtbot.addWidget(second)
     # Offscreen Qt's default screen is 800px wide, so resize back to 1320px after restoreGeometry.
     second.resize(1320, 820)
+    second.show_workspace()
     second.show()
     qtbot.waitExposed(second)
     assert second.controls.width() == pytest.approx(saved_width, abs=10)
@@ -1114,6 +1117,7 @@ def test_settings_preserve_default_and_saved_controls_width(
     )
     qtbot.addWidget(third)
     third.resize(1320, 820)
+    third.show_workspace()
     third.show()
     qtbot.waitExposed(third)
     assert third.controls_visible is False

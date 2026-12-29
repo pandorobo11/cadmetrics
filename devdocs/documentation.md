@@ -107,6 +107,7 @@ uv run python scripts/capture_gui_images.py
 It opens the GUI, sets up each state with the bundled samples, and overwrites `docs/assets/gui-*.png`.
 Commit only the images whose content changed, because every version stays in the git history.
 
+- `gui-start.png`: the start screen shown before a model is opened
 - `gui-main.png`: the whole window with an alpha sweep, used in the README and on the home page
 - `gui-layout.png`: the same window with numbered parts
 - `gui-chart-lines.png`: the chart of a sweep over two angles

@@ -42,7 +42,7 @@ pip install "./cadmetrics-X.Y.Z-py3-none-any.whl[step,gui]"
 
 付属のサンプルモデルを使った手順は[スタートガイド](docs/getting-started.rst)を参照してください。すぐに試す場合は次の方法を使えます。
 
-- **GUI**: `cadmetrics-gui` を起動してモデルを開き（サンプルを試すには `File` > `Open Sample…`）、角度を設定して `Run`（計算の実行）をクリックします。
+- **GUI**: `cadmetrics-gui` を起動してモデルを開き（またはスタート画面でサンプルを選び）、角度を設定して `Run`（計算の実行）をクリックします。
 - **CLI**:
 
   ```bash

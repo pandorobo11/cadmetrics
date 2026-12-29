@@ -247,8 +247,16 @@ QLabel#resultsStaleLabel {
 QLabel#validationMessageLabel { color: #a23b32; font-size: 12px; }
 QLabel#validationMessageLabel[severity="hint"] { color: #5f6b78; }
 QLabel#fieldHint { color: #5f6b78; font-size: 12px; }
+QWidget#metricsBar { background: #ffffff; border-bottom: 1px solid #d9dee4; }
+QLabel#metricCaption { color: #5f6b78; font-size: 12px; }
+QLabel#metricResult { color: #17212b; font-size: 28px; font-weight: 600; }
+QLabel#metricValue { color: #17212b; font-size: 15px; font-weight: 600; }
+QLabel#metricResult[stale="true"], QLabel#metricValue[stale="true"] { color: #8a949f; }
+QWidget#startScreen { background: #ffffff; }
+QFrame#dropArea { background: #f7f9fb; border: 2px dashed #bcc6d0; border-radius: 14px; }
+QFrame#dropArea[active="true"] { background: #e8f1fb; border-color: #2f78c4; }
+QLabel#startTitle { color: #17212b; font-size: 22px; font-weight: 600; }
 QWidget#viewerToolbar { background: #f7f9fb; border-bottom: 1px solid #d9dee4; }
-QLabel#viewerToolbarLabel { color: #4a5663; font-size: 12px; font-weight: 600; padding-right: 4px; }
 QToolButton#viewButton {
     min-height: 24px; padding: 1px 6px; border: 1px solid #c7d0da;
     border-radius: 5px; background: #ffffff; color: #1f2933; font-size: 12px;

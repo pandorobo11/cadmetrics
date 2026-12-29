@@ -126,7 +126,7 @@ def test_overlay_text_includes_selected_result_values() -> None:
         file="/tmp/model.stl",
         input_unit="mm",
         output_unit="m",
-        roll_deg=1.0,
+        roll_deg=157.5,
         pitch_deg=4.0,
         alpha_deg=2.0,
         beta_deg=3.0,
@@ -152,7 +152,7 @@ def test_overlay_text_includes_selected_result_values() -> None:
     assert "model.stl" in text
     assert "base_area: 7" in text
     assert "projected_area: 6" in text
-    assert "roll/pitch: 1, 4 deg" in text
+    assert "roll/pitch: 157.5, 4 deg" in text
     assert "alpha/beta: 2, 3 deg" in text
     assert "direction: (1, 0, 0)" in text
     assert "centroid: (4, 5, 6)" in text

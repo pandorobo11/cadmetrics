@@ -191,7 +191,7 @@ def test_empty_state_hint_is_shown_until_a_model_loads(viewer) -> None:
 def test_overlay_has_background_panel_and_wraps_long_lines(viewer) -> None:
     widget, plotter = viewer
     widget.set_model(_model())
-    widget.set_options(ViewerOptions(detailed_overlay=True))
+    widget.set_options(ViewerOptions(show_overlay=True, detailed_overlay=True))
     warning = "Mesh is not watertight; " * 12
     widget.set_result(replace(_row(), warnings=(warning,)), None)
 
@@ -205,6 +205,7 @@ def test_overlay_has_background_panel_and_wraps_long_lines(viewer) -> None:
 
 def test_overlay_reserves_space_and_shifts_scene_away_from_panel(viewer) -> None:
     widget, plotter = viewer
+    widget.display_options.show_overlay.setChecked(True)
     widget.set_model(_model())
     reserve = widget._overlay_reserve
     assert 0.0 < reserve <= 0.45
@@ -303,7 +304,7 @@ def test_short_view_says_how_many_overlay_lines_are_missing(viewer) -> None:
     widget, plotter = viewer
     widget.set_model(_model())
     widget.set_section_mode(True)
-    widget.set_options(ViewerOptions(detailed_overlay=True))
+    widget.set_options(ViewerOptions(show_overlay=True, detailed_overlay=True))
     widget.set_section(
         SectionDisplay(
             loops=(),
@@ -566,6 +567,7 @@ def _row() -> MeasurementRow:
 
 def test_overlay_is_anchored_to_render_area_below_toolbar(viewer) -> None:
     widget, plotter = viewer
+    widget.display_options.show_overlay.setChecked(True)
     widget.show()
     widget.set_model(_model())
     assert plotter.height() < widget.height()  # The view toolbar sits above the render area.
@@ -707,7 +709,7 @@ def test_toolbar_does_not_set_the_viewer_minimum_width(viewer, qtbot) -> None:
     # Platform fonts and button padding vary; a wide toolbar must never block a resize.
     toolbar = widget.save_image_button.parentWidget()
     font = toolbar.font()
-    font.setPointSizeF(font.pointSizeF() * 1.5)
+    font.setPointSizeF(font.pointSizeF() * 4)
     toolbar.setFont(font)
     widget.show()
     assert toolbar.sizeHint().width() > 700
@@ -778,6 +780,7 @@ def test_component_preview_never_shows_coarse_mesh_edges(viewer) -> None:
 
 def test_subtract_preview_notice_and_overlay_name_the_applied_values(viewer) -> None:
     widget, plotter = viewer
+    widget.display_options.show_overlay.setChecked(True)
     widget.set_model(_component_model((1, 2)))
     widget.set_component_selection(((1,), "subtract"))
     texts = [entry[1] for entry in plotter.active("text").values()]
@@ -883,7 +886,7 @@ def test_detailed_overlay_uses_selected_sections_own_request(viewer) -> None:
     widget, plotter = viewer
     widget.set_model(_model())
     widget.set_section_mode(True)
-    widget.set_options(ViewerOptions(detailed_overlay=True))
+    widget.set_options(ViewerOptions(show_overlay=True, detailed_overlay=True))
     widget.set_request(CalculationRequest(file=Path("model.stl"), analysis="sections", mach=2.0))
     stale_request = CalculationRequest(file=Path("model.stl"), analysis="sections", mach=1.5)
     widget.set_section(
@@ -921,6 +924,10 @@ def test_display_menu_works_with_the_keyboard(viewer, qtbot) -> None:
     assert QtWidgets.QApplication.focusWidget() is options.show_projection_arrow
     for _ in range(4):
         press(QtCore.Qt.Key.Key_Up)
+    # The detailed overlay is unavailable until the overlay is on.
+    assert QtWidgets.QApplication.focusWidget() is options.show_overlay
+    press(QtCore.Qt.Key.Key_Space)
+    press(QtCore.Qt.Key.Key_Down)
     assert QtWidgets.QApplication.focusWidget() is options.detailed_overlay
     assert menu.isVisible()
     press(QtCore.Qt.Key.Key_Escape)

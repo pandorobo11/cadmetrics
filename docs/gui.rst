@@ -14,11 +14,19 @@ Install cadmetrics with the GUI, and STEP support if you need it, as described i
 
    cadmetrics-gui
 
+Until a model is opened, the window shows only a drop area (``Drop an STL or STEP file here``), an
+``Open…`` button, and ``Or try a sample:`` with ``Satellite``, ``Boxes in two files``, and
+``More…`` (which opens the file dialog in the sample folder, the same as ``File`` >
+``Open Sample…``). The left panel, 3D view, and results appear once a file is opened.
+
+.. image:: assets/gui-start.png
+   :alt: cadmetrics start screen with a drop area, an Open button, and sample links
+
 Window layout
 -------------
 
 .. image:: assets/gui-layout.png
-   :alt: cadmetrics window with numbers 1 to 5 on its parts
+   :alt: cadmetrics window with numbers 1 to 6 on its parts
 
 1. **Top of the left panel**: always visible. Contains the calculation switch (``Projected area`` /
    ``Sections``), the file field with ``Open…``, a one-line summary of the loaded model (such as
@@ -33,13 +41,15 @@ Window layout
      ``Components 3/4``, when the model has several components)
    - ``Model settings``: units, axis map, and STEP mesh settings
 
-3. **3D view** (right): the model, with ``Controls``, view preset buttons, ``Fit``, ``Auto-align``,
-   ``Display``, and ``Save View…`` above it
-4. **Results** (below the 3D view): the result table or chart
-5. **Status bar** (bottom): progress and messages
+3. **Values** (above the 3D view): the area of the selected result in large type on the left, and
+   the loaded model's ``Volume``, ``Surface area``, and ``Base area`` on the right
+4. **3D view** (right): the model, with ``Controls``, ``View``, ``Fit``, ``Display``, and
+   ``Save View…`` above it
+5. **Results** (below the 3D view): the result table or chart
+6. **Status bar** (bottom): progress and messages
 
 To give the 3D view and results the full window width, click ``Controls`` above the view or choose
-``View`` > ``Hide Controls`` (⌘B / Ctrl+B).
+``View`` > ``Hide Controls`` from the menu bar (⌘B / Ctrl+B).
 
 Window size and position, panel split sizes, whether the left control panel is shown or hidden,
 preferred ``Output unit``, last opened folder, and recent files are remembered between launches.
@@ -68,8 +78,9 @@ Any of these opens a model:
 - drag files onto the window
 - type a path in the file field and press Enter
 
-To try cadmetrics on a sample model, choose ``File`` > ``Open Sample…``. The file dialog opens in the
-folder of :doc:`sample models <samples>`.
+To try cadmetrics on a sample model, click ``Satellite``, ``Boxes in two files``, or ``More…`` on
+the start screen, or choose ``File`` > ``Open Sample…`` at any time. ``More…`` and ``File`` >
+``Open Sample…`` open the file dialog in the folder of :doc:`sample models <samples>`.
 
 If you edit and overwrite the CAD file on disk, running a calculation or choosing ``File`` > ``Reload``
 (⇧⌘R / Ctrl+Shift+R) automatically reads the updated file from disk.
@@ -150,6 +161,20 @@ not match the model shown.
 Read the results
 ----------------
 
+The bar above the 3D view shows the key numbers at a glance:
+
+- On the left, the selected result's area in large type with its attitude (such as
+  ``Projected area · Alpha 45° · Beta 0°``), or in ``Sections`` mode the selected section's area
+  with its position (such as ``Section area · x 1.44441 m``).
+- On the right, the loaded model's ``Volume``, ``Surface area``, and ``Base area``.
+
+``—`` means nothing is selected or calculated yet; ``n/a`` means a value is not available (for
+example, volume on an open mesh). You can select any value with the mouse and copy it.
+
+After you change an input, the last selected area stays visible, dimmed, with ``out of date`` in its
+label. While model or component changes are not in the 3D view yet, ``Volume``, ``Surface area``,
+and ``Base area`` are dimmed because they still describe the loaded model.
+
 .. _gui-table:
 
 Table
@@ -159,7 +184,7 @@ The table shows the main columns: the chosen attitude mode's columns, ``Projecte
 attitude angles, centroid (the center of the silhouette), volume, surface area, base area, and the
 direction vector (which comes first in ``Vector`` mode).
 
-- Click a row to point the 3D view along that row's direction and show its values in the overlay.
+- Click a row to point the 3D view along that row's direction and show its area above the view.
 - Click a column header to sort.
 - Press ⌘C / Ctrl+C to copy the selected row, or ⇧⌘C / Ctrl+Shift+C to copy every row in the
   current sort order. Rows are copied with a header row as tab-separated text, ready to paste
@@ -252,20 +277,22 @@ Use the mouse to move the view:
 - scroll to zoom
 - Shift-drag (or drag with the middle button) to pan
 
-The buttons above the view show the model from ``+X``, ``-X``, ``+Y``, ``-Y``, ``+Z``, or ``-Z``, or from one
-of two angled views: ``-X-Y+Z`` (from above) and ``+X+Y-Z`` (from below). Each label names the side
-the camera looks from. The chosen view is kept when you open another model.
+Click ``View`` in the toolbar above the 3D view to choose where the camera looks from:
+``Angled from above (-X-Y+Z)``, ``Angled from below (+X+Y-Z)``, ``From +X``, ``From -X``,
+``From +Y``, ``From -Y``, ``From +Z``, or ``From -Z``. The chosen view is kept when you open another
+model. In ``Projected area`` mode, this menu also includes ``Auto-align`` (on by default), which
+automatically points the camera along each selected result row's projection direction; uncheck it to
+inspect a sweep from a fixed viewing angle.
 
 - ``Fit`` re-centers and fits the model without changing the current viewing angle.
-- ``Auto-align`` (on by default in ``Projected area`` mode) automatically points the camera along each
-  selected result row's projection direction. Turn it off to inspect a sweep from a fixed viewing
-  angle.
+- ``Display`` chooses which model features and annotations are drawn (see below).
 - ``Save View…`` above the view, or ``File`` > ``Save View Image…`` (⇧⌘S / Ctrl+Shift+S), saves the
   current view as PNG.
 
 After a sweep, selecting a result row shows the red projection direction arrow and the yellow
 projected-area centroid marker (and aligns the camera when ``Auto-align`` is on). The camera then looks
-along the arrow. To see the arrow from the side, click a view button such as ``-X-Y+Z``:
+along the arrow. To see the arrow from the side, choose a direction from the ``View`` button above
+the view, such as ``Angled from above (-X-Y+Z)``:
 
 .. image:: assets/gui-direction.png
    :alt: Red projection direction arrow and yellow centroid marker on the model
@@ -273,9 +300,13 @@ along the arrow. To see the arrow from the side, click a view button such as ``-
 The overlay
 ~~~~~~~~~~~
 
-The panel in the upper-left corner of the view shows the file, units, surface area, base area, and
-volume. When a result row is selected, it also shows that row's attitude and projected area.
-Values that are not available are shown as ``n/a``.
+Because the key values are shown above the 3D view, the overlay panel in the upper-left corner of
+the view is off by default. Turn on ``Display`` > ``Overlay`` to show it inside the 3D view and
+include the values in images saved with ``Save View…``.
+
+The overlay shows the file, units, surface area, base area, and volume, plus the selected result's
+attitude and projected area (or section position and area in ``Sections`` mode). Values that are not
+available are shown as ``n/a``.
 
 Display options
 ~~~~~~~~~~~~~~~
@@ -326,10 +357,10 @@ Annotations:
      - Coordinate grid with axis labels (also included in saved images).
      - on
    * - ``Overlay``
-     - The value panel in the upper-left corner.
-     - on
+     - The value panel in the upper-left corner (also included in saved images).
+     - off
    * - ``Detailed overlay``
-     - Add bounds and calculation details to the overlay (shown when ``Overlay`` is on).
+     - Add bounds and calculation details to the overlay (available only while ``Overlay`` is on).
      - off
 
 Choose STEP components
@@ -357,9 +388,9 @@ Changes are not applied immediately. The tab title gets a dot (such as ``Compone
 at the bottom of the left panel reports pending changes (such as ``1 change not in the 3D view yet``)
 with an ``Update 3D View`` button, and the 3D view shows a rough preview: checked parts in the
 model color, unchecked parts in faint grey (or translucent red when subtracting). The preview does
-not perform the cut, and the overlay values still describe the applied selection. Click
-``Update 3D View`` to apply the changes right away, or click ``Run``, which applies them before
-calculating.
+not perform the cut, and the values above the view (dimmed) and in the overlay still describe the
+applied selection. Click ``Update 3D View`` to apply the changes right away, or click ``Run``, which
+applies them before calculating.
 
 .. image:: assets/gui-components.png
    :alt: Component list with one part unchecked, and its previews when excluding and subtracting
@@ -383,7 +414,7 @@ to apply the changes when calculating.
 - ``Input unit``: the length unit of the model file. ``auto`` reads the unit from STEP files and
   assumes meters for STL files. STL files do not store a unit; if yours was exported in millimeters,
   choose ``mm``.
-- ``Output unit``: the unit for all results, the overlay, and CSV files.
+- ``Output unit``: the unit for all displayed values, results, and CSV files.
 - ``Axis map``: choose which of your model's axes becomes cadmetrics X, Y, and Z. Choose a minus
   sign, such as ``-Z``, for an axis that points the other way. See
   :ref:`Coordinate system <concepts-coordinate-system>`.
@@ -436,7 +467,7 @@ Keyboard shortcuts
    * - Save 3D view image (``File`` > ``Save View Image…``)
      - ``⇧⌘S``
      - ``Ctrl+Shift+S``
-   * - Show or hide left panel (``View`` > ``Hide Controls``)
+   * - Show or hide left panel (menu bar ``View`` > ``Hide Controls``)
      - ``⌘B``
      - ``Ctrl+B``
    * - Copy selected row (in table)

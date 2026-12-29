@@ -108,16 +108,16 @@ def overlay_text(
         lines.append(f"{model.source_format.upper()}  ·  {unit}")
     lines.extend(
         [
-            f"Surface area  {_format_metric(surface_area)} {unit}²",
-            f"Base area  {_format_metric(base_area)} {unit}²",
-            f"Volume  {_format_metric(volume)} {unit}³",
+            f"Surface area  {format_metric(surface_area)} {unit}²",
+            f"Base area  {format_metric(base_area)} {unit}²",
+            f"Volume  {format_metric(volume)} {unit}³",
         ]
     )
     if row is not None:
         lines.extend(
             [
-                _compact_result_attitude(row, request),
-                f"Projected area  {_format_metric(row.projected_area)} {unit}²",
+                result_attitude_text(row, request),
+                f"Projected area  {format_metric(row.projected_area)} {unit}²",
             ]
         )
     return "\n".join(line for line in lines if line)
@@ -146,14 +146,14 @@ def _detailed_overlay_text(
         lines.extend(
             [
                 "bounds: "
-                f"X[{_format_metric(row.x_min)}, {_format_metric(row.x_max)}], "
-                f"Y[{_format_metric(row.y_min)}, {_format_metric(row.y_max)}], "
-                f"Z[{_format_metric(row.z_min)}, {_format_metric(row.z_max)}]",
-                f"surface_area: {_format_metric(row.surface_area)}",
-                f"newly_exposed_surface_area: {_format_metric(row.newly_exposed_surface_area)}",
-                f"base_area: {_format_metric(row.base_area)}",
-                f"volume: {_format_metric(row.volume)}",
-                f"projected_area: {_format_metric(row.projected_area)}",
+                f"X[{format_metric(row.x_min)}, {format_metric(row.x_max)}], "
+                f"Y[{format_metric(row.y_min)}, {format_metric(row.y_max)}], "
+                f"Z[{format_metric(row.z_min)}, {format_metric(row.z_max)}]",
+                f"surface_area: {format_metric(row.surface_area)}",
+                f"newly_exposed_surface_area: {format_metric(row.newly_exposed_surface_area)}",
+                f"base_area: {format_metric(row.base_area)}",
+                f"volume: {format_metric(row.volume)}",
+                f"projected_area: {format_metric(row.projected_area)}",
                 "centroid: "
                 f"({_format_vector(row.centroid_x)}, {_format_vector(row.centroid_y)}, "
                 f"{_format_vector(row.centroid_z)})",
@@ -183,13 +183,13 @@ def _detailed_overlay_text(
                 f"format: {model.source_format}",
                 f"unit: {model.output_unit}",
                 "bounds: "
-                f"X[{_format_metric(model.x_min)}, {_format_metric(model.x_max)}], "
-                f"Y[{_format_metric(model.y_min)}, {_format_metric(model.y_max)}], "
-                f"Z[{_format_metric(model.z_min)}, {_format_metric(model.z_max)}]",
-                f"surface_area: {_format_metric(model.surface_area)}",
-                f"newly_exposed_surface_area: {_format_metric(model.newly_exposed_surface_area)}",
-                f"base_area: {_format_metric(model.base_area)}",
-                f"volume: {_format_metric(model.volume)}",
+                f"X[{format_metric(model.x_min)}, {format_metric(model.x_max)}], "
+                f"Y[{format_metric(model.y_min)}, {format_metric(model.y_max)}], "
+                f"Z[{format_metric(model.z_min)}, {format_metric(model.z_max)}]",
+                f"surface_area: {format_metric(model.surface_area)}",
+                f"newly_exposed_surface_area: {format_metric(model.newly_exposed_surface_area)}",
+                f"base_area: {format_metric(model.base_area)}",
+                f"volume: {format_metric(model.volume)}",
                 f"cadmetrics_version: {model.cadmetrics_version}",
                 f"cadmetrics_hash: {model.cadmetrics_hash}",
             ]
@@ -236,7 +236,7 @@ def _section_request_lines(request: CalculationRequest) -> list[str]:
     return lines
 
 
-def _compact_result_attitude(row: MeasurementRow, request: CalculationRequest | None) -> str:
+def result_attitude_text(row: MeasurementRow, request: CalculationRequest | None) -> str:
     mode = request.attitude_mode if request is not None else None
     if mode == "vector" or (
         mode is None
@@ -252,8 +252,8 @@ def _compact_result_attitude(row: MeasurementRow, request: CalculationRequest | 
     if mode == "roll_pitch" or (
         mode is None and row.alpha_deg is None and row.roll_deg is not None
     ):
-        return f"Roll {_format_angle(row.roll_deg)}°  ·  Pitch {_format_angle(row.pitch_deg)}°"
-    return f"Alpha {_format_angle(row.alpha_deg)}°  ·  Beta {_format_angle(row.beta_deg)}°"
+        return f"Roll {format_metric(row.roll_deg)}°  ·  Pitch {format_metric(row.pitch_deg)}°"
+    return f"Alpha {format_metric(row.alpha_deg)}°  ·  Beta {format_metric(row.beta_deg)}°"
 
 
 def model_info_text(model: ModelData) -> str:
@@ -262,12 +262,12 @@ def model_info_text(model: ModelData) -> str:
         f"format: {model.source_format}",
         f"vertices: {model.vertex_count}",
         f"faces: {model.face_count}",
-        f"x: [{_format_metric(model.x_min)}, {_format_metric(model.x_max)}]",
-        f"y: [{_format_metric(model.y_min)}, {_format_metric(model.y_max)}]",
-        f"z: [{_format_metric(model.z_min)}, {_format_metric(model.z_max)}]",
-        f"volume: {_format_metric(model.volume)}",
-        f"surface_area: {_format_metric(model.surface_area)}",
-        f"base_area: {_format_metric(model.base_area)}",
+        f"x: [{format_metric(model.x_min)}, {format_metric(model.x_max)}]",
+        f"y: [{format_metric(model.y_min)}, {format_metric(model.y_max)}]",
+        f"z: [{format_metric(model.z_min)}, {format_metric(model.z_max)}]",
+        f"volume: {format_metric(model.volume)}",
+        f"surface_area: {format_metric(model.surface_area)}",
+        f"base_area: {format_metric(model.base_area)}",
         f"watertight: {model.is_watertight}",
     ]
     if model.component_names:
@@ -279,7 +279,7 @@ def model_info_text(model: ModelData) -> str:
         lines.append(f"component_mode: {model.step_component_mode}")
     if model.newly_exposed_surface_area is not None:
         lines.append(
-            f"newly_exposed_surface_area: {_format_metric(model.newly_exposed_surface_area)}"
+            f"newly_exposed_surface_area: {format_metric(model.newly_exposed_surface_area)}"
         )
     if model.is_assembly:
         lines.insert(1, "assembly: True")
@@ -288,12 +288,12 @@ def model_info_text(model: ModelData) -> str:
     return "\n".join(lines)
 
 
-def _format_metric(value: float | None) -> str:
+def format_metric(value: float | None) -> str:
     return "n/a" if value is None else f"{value:.6g}"
 
 
 def _format_angle(value: float | None) -> str:
-    return "n/a" if value is None else f"{value:.3g}"
+    return "n/a" if value is None else f"{value:.6g}"
 
 
 def _format_vector(value: float | None) -> str:
@@ -301,4 +301,4 @@ def _format_vector(value: float | None) -> str:
 
 
 def _format_sweep(start: float, end: float, step: float) -> str:
-    return f"{start:.3g}" if start == end else f"{start:.3g}:{end:.3g}:{step:.3g}"
+    return f"{start:.6g}" if start == end else f"{start:.6g}:{end:.6g}:{step:.6g}"

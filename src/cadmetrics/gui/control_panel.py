@@ -84,6 +84,8 @@ class ControlPanel(QtWidgets.QWidget):
     component_hovered = QtCore.Signal(object)
     # "projection" or "sections"
     analysis_changed = QtCore.Signal(str)
+    # Whether some settings are not in the loaded model yet.
+    pending_changed = QtCore.Signal(bool)
     error = QtCore.Signal(str)
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
@@ -1326,6 +1328,7 @@ class ControlPanel(QtWidgets.QWidget):
             f"{count} change{'s' if count != 1 else ''} not in the 3D view yet"
         )
         self.pending_bar.setVisible(count > 0)
+        self.pending_changed.emit(count > 0)
         self.apply_button.setEnabled(count > 0 and self.can_reload_model())
         self._sync_tab_titles()
 

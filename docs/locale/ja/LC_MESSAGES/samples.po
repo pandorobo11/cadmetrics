@@ -17,8 +17,8 @@ msgstr "cadmetrics には、正解値が分かっている小さなテスト用�
 msgid "Open a sample"
 msgstr "サンプルを開く"
 
-msgid "GUI: choose ``File`` > ``Open Sample…``. The file dialog opens in the sample folder."
-msgstr "GUI: ``File`` > ``Open Sample…`` を選びます。ファイルダイアログがサンプルフォルダで開きます。"
+msgid "GUI: click ``Satellite``, ``Boxes in two files``, or ``More…`` on the start screen, or choose ``File`` > ``Open Sample…`` at any time. ``More…`` and ``File`` > ``Open Sample…`` open the file dialog in the sample folder."
+msgstr "GUI: スタート画面で ``Satellite``、``Boxes in two files``、``More…`` のいずれかをクリックするか、いつでも ``File`` > ``Open Sample…`` を選べます。``More…`` と ``File`` > ``Open Sample…`` はサンプルフォルダでファイルダイアログを開きます。"
 
 msgid "CLI: ``cadmetrics samples`` lists the sample files, and ``cadmetrics samples --path`` prints the sample folder."
 msgstr "CLI: ``cadmetrics samples`` でサンプルファイルの一覧を表示し、``cadmetrics samples --path`` でサンプルフォルダのパスを出力します。"

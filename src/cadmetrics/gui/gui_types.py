@@ -26,7 +26,7 @@ class ViewerOptions:
     show_centroid: bool = True
     show_base_face: bool = False
     show_newly_exposed_surface: bool = True
-    show_overlay: bool = True
+    show_overlay: bool = False
     detailed_overlay: bool = False
     show_grid: bool = True
 
