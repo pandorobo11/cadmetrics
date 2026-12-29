@@ -57,12 +57,14 @@ GUI
    The model appears in the 3D view, and the upper-left overlay shows volume ``2.56133 m³``,
    surface area ``11.6803 m²``, and base area ``0.785398 m²``.
 
-3. In ``Setup``, check that ``Input unit`` is ``auto`` and ``Output unit`` is ``m``.
+3. Check the summary line below the file field (``STEP · 1 component · results in m``). If the
+   output unit is not ``m``, change ``Output unit`` on the ``Model settings`` tab.
 
-4. In ``Attitude``, choose ``Alpha / Beta``. Set ``Alpha`` ``Start`` to ``0``, ``End`` to ``90``, and ``Step``
-   to ``15``. Set ``Beta`` ``Start`` and ``End`` to ``0``.
+4. On the ``Attitude`` tab, choose ``Alpha / Beta``. For ``Alpha``, choose ``Range`` and set
+   ``From`` to ``0``, ``To`` to ``90``, and ``Step`` to ``15``. For ``Beta``, choose ``Single`` and
+   set ``Angle`` to ``0``.
 
-5. Click ``Run Sweep``. Seven rows appear in the table.
+5. Click ``Run``. Seven rows appear in the table.
 
 6. Click a row (for example alpha ``60``) to point the 3D view along that direction and show its
    projected area (``3.17777 m²``) in the overlay.

@@ -59,11 +59,11 @@ msgstr "モデルを開きます。"
 msgid "Click ``Sections`` at the top of the left panel."
 msgstr "左パネルの上部にある ``Sections`` をクリックします。"
 
-msgid "Set ``Sections`` (the number of cutting planes) and ``Mach``, and ``Alpha`` and ``Beta`` if the sections should follow the cruise attitude. Above Mach 1, also set ``Roll angles``, and check ``Mirror-symmetric about XZ`` if the left and right halves of the model are mirror images."
-msgstr "``Sections``\\ （切断面の数）と ``Mach`` を設定します。巡航姿勢に合わせる場合は ``Alpha`` と ``Beta`` も設定します。マッハ 1 を超える場合は ``Roll angles`` も設定し、モデルの左右が対称な場合は ``Mirror-symmetric about XZ`` にチェックを入れます。"
+msgid "On the ``Cutting planes`` tab, set ``Sections`` (the number of cutting planes) and ``Mach``, and ``Alpha`` and ``Beta`` if the sections should follow the cruise attitude. Above Mach 1, also set ``Roll angles``, and check ``Mirror-symmetric about XZ`` if the left and right halves of the model are mirror images."
+msgstr "``Cutting planes`` タブで ``Sections``\\ （切断面の数）と ``Mach`` を設定します。巡航姿勢に合わせる場合は ``Alpha`` と ``Beta`` も設定します。マッハ 1 を超える場合は ``Roll angles`` も設定し、モデルの左右が対称な場合は ``Mirror-symmetric about XZ`` にチェックを入れます。"
 
-msgid "Click ``Run Sections``."
-msgstr "``Run Sections`` をクリックします。"
+msgid "Click ``Run``."
+msgstr "``Run`` をクリックします。"
 
 msgid "The results appear below the 3D view as a chart of area against x, with one line per roll angle. Click a point, or a table row, to show that cutting plane and the outline of the section in the 3D view. The section with the largest area is selected when the calculation finishes."
 msgstr "計算が終わると、3D ビューの下に x に対する断面積のグラフがロール角ごとに 1 本の線として表示されます。グラフ上の点またはテーブルの行をクリックすると、その切断面と断面の輪郭が 3D ビューに表示されます。計算完了時には、断面積が最大の断面が自動的に選択されます。"

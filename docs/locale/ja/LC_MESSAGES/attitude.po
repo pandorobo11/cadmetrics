@@ -71,8 +71,8 @@ msgstr "``roll-pitch``"
 msgid "Unit vector"
 msgstr "単位ベクトル"
 
-msgid "``Unit vector``"
-msgstr "``Unit vector``"
+msgid "``Vector``"
+msgstr "``Vector``"
 
 msgid "``vector``"
 msgstr "``vector``"

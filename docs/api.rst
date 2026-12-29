@@ -267,7 +267,7 @@ keyword arguments:
      - How close to the rear end a face must be to count as base area, as a fraction of the model size.
 
 These match the CLI options of the same name (see :ref:`Using the CLI <cli-options>`) and the GUI's
-``Advanced`` settings. For the mesh options, see :doc:`Accuracy and Mesh Settings <accuracy>`.
+``Model settings`` and ``Components`` tabs. For the mesh options, see :doc:`Accuracy and Mesh Settings <accuracy>`.
 
 Version and sample models
 -------------------------

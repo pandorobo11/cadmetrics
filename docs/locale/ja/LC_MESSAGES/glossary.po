@@ -185,8 +185,8 @@ msgstr "モデルを平面の三角形の集まりとして保存する 3D メ�
 msgid "Subtract mode"
 msgstr "差し引きモード（subtract mode）"
 
-msgid "A STEP component mode (``subtract``, GUI ``Subtract unchecked``) that cuts unselected components away from the selected components instead of simply leaving them out. See :ref:`STEP components <concepts-step-components>`."
-msgstr "選択外のコンポーネントを単に除外するのではなく、選択したコンポーネントから切り取る STEP コンポーネントモード（``subtract``、GUI では ``Subtract unchecked``）。詳しくは :ref:`STEP コンポーネント <concepts-step-components>`\\ を参照してください。"
+msgid "A STEP component mode (``subtract``, GUI ``Subtract``) that cuts unselected components away from the selected components instead of simply leaving them out. See :ref:`STEP components <concepts-step-components>`."
+msgstr "選択外のコンポーネントを単に除外するのではなく、選択したコンポーネントから切り取る STEP コンポーネントモード（``subtract``、GUI では ``Subtract``）。詳しくは :ref:`STEP コンポーネント <concepts-step-components>`\\ を参照してください。"
 
 msgid "Sweep"
 msgstr "スイープ（sweep）"

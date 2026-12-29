@@ -120,14 +120,20 @@ uv sync --extra gui
 cadmetrics-gui
 ```
 
-It supports one combined calculation model at a time, immediate shape display after Browse file
-selection, a PyVista 3D view, unit controls, sweep execution, a progress bar, cancellation for
-sweep jobs, a result table, and CSV export. GUI file selection can load one file or a same-format
-multi-file assembly. GUI attitude input can be alpha/beta, roll/pitch, or unit-vector components.
-Angle modes use separate Start, End, and Step fields. Unit-vector mode is a single direction
-without sweep. The viewer supports transparency and mesh-edge toggles, a conditions and results
-overlay, row-selection camera alignment, PNG image export, and STEP solid component filters in
-Advanced settings for single STEP files and same-format multi-file STEP assemblies.
+It supports one combined calculation model at a time, immediate shape display after selecting
+files with `Open…`, a PyVista 3D view, a calculation switch (`Projected area` / `Sections`), a
+model summary line with a `Details` popup, `Run` and `Cancel` controls, a progress bar, a result
+table and chart, and CSV and image export. GUI file selection can load one file or a same-format
+multi-file assembly. Controls below the header are grouped into three tabs: `Attitude`
+(`Cutting planes` in `Sections` mode), `Components` (STEP solid component selection with `Exclude`
+and `Subtract` modes for single STEP files and same-format multi-file STEP assemblies), and
+`Model settings` (units, axis map, mesh quality, STEP metrics, and mesh and base tolerances).
+Attitude input supports `Alpha / Beta`, `Roll / Pitch`, and `Vector` modes; angle modes switch each
+angle between `Single` (`Angle`) and `Range` (`From`, `To`, `Step`), while `Vector` calculates a
+single direction. Unapplied component or model-setting changes are shown in a bottom bar with
+`Update 3D View` and applied by `Update 3D View` or `Run`. The 3D viewer toolbar provides view
+presets, `Fit`, `Auto-align`, a `Display` menu (transparency, mesh and feature edges, base face,
+newly exposed surface, projection arrow, centroid, grid, and overlay options), and `Save View…`.
 
 ## CSV Columns
 
@@ -178,8 +184,8 @@ Advanced settings for single STEP files and same-format multi-file STEP assembli
 - Large curved STEP files can be slow because cadmetrics currently tessellates STEP geometry
   when projected area, mesh metrics, or GUI display are needed.
 - `measure` and CLI `inspect` avoid STEP tessellation in default B-Rep mode.
-- The GUI reuses the loaded display model for calculation so `Run Sweep` does not reload the same
-  model immediately after Browse or Apply & Reload.
+- The GUI reuses the loaded display model for calculation so `Run` does not reload the same
+  model immediately after `Open…` or `Update 3D View`.
 
 ## Accuracy Target
 

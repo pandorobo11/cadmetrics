@@ -44,7 +44,7 @@ Three ways to give the direction
      - ``roll-pitch``
      - yes
    * - Unit vector
-     - ``Unit vector``
+     - ``Vector``
      - ``vector``
      - no, one direction only
 

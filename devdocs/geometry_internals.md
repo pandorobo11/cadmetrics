@@ -473,7 +473,7 @@ Mesh generation is still required for:
 - GUI model display
 - the rare exact base-area fallback
 
-The GUI reuses the loaded display model for `Run Sweep`, so it does not reload and tessellate the
+The GUI reuses the loaded display model for `Run`, so it does not reload and tessellate the
 same model again. The GUI's component preview meshes are tessellated once at load from copies of
 the components, much more coarsely than the measurement mesh (about a twentieth of the triangles
 on curved parts). They are never used for measurements and their time is not included in

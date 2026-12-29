@@ -20,26 +20,26 @@ Window layout
 .. image:: assets/gui-layout.png
    :alt: cadmetrics window with numbers 1 to 5 on its parts
 
-1. **Left panel**: settings, from top to bottom:
+1. **Top of the left panel**: always visible. Contains the calculation switch (``Projected area`` /
+   ``Sections``), the file field with ``Open…``, a one-line summary of the loaded model (such as
+   ``STEP · 1 component · results in m``, or ``STL · read as m · results in m``) with ``Details``
+   beside it (reading ``1 warning`` or ``2 warnings`` when the model has warnings), and the ``Run``
+   button (with ``Cancel`` beside it during a calculation).
+2. **Tabs below it**:
 
-   - ``Projected area`` / ``Sections``: which calculation to run
-   - ``Setup``: file and units
-   - ``Attitude``: the directions to calculate (``Sections`` with the ``Sections`` calculation)
-   - ``Components``: which STEP solids to include
-   - ``Shape Display``: what the 3D view shows
-   - ``Advanced``: axis map and mesh settings
-   - ``Model Details``: a summary of the loaded model
+   - ``Attitude`` (named ``Cutting planes`` in ``Sections`` mode): the directions or cutting planes to
+     calculate
+   - ``Components``: which STEP solids to include (shows checked and total counts, such as
+     ``Components 3/4``, when the model has several components)
+   - ``Model settings``: units, axis map, and STEP mesh settings
 
-2. **Bottom of the left panel**: the loaded model's name, ``Run Sweep`` or ``Run Sections``, and
-   ``Cancel`` during a calculation
-3. **3D view** (right): the model, with ``Controls``, view preset, ``Fit``, ``Auto-align``, and
-   ``Save View…`` buttons above it
+3. **3D view** (right): the model, with ``Controls``, view preset buttons, ``Fit``, ``Auto-align``,
+   ``Display``, and ``Save View…`` above it
 4. **Results** (below the 3D view): the result table or chart
 5. **Status bar** (bottom): progress and messages
 
-``Components``, ``Shape Display``, ``Advanced``, and ``Model Details`` are collapsed until you need them.
-Click a section title to open or close it. To give the 3D view and results the full window width,
-click ``Controls`` above the view or choose ``View`` > ``Hide Controls`` (⌘B / Ctrl+B).
+To give the 3D view and results the full window width, click ``Controls`` above the view or choose
+``View`` > ``Hide Controls`` (⌘B / Ctrl+B).
 
 Window size and position, panel split sizes, whether the left control panel is shown or hidden,
 preferred ``Output unit``, last opened folder, and recent files are remembered between launches.
@@ -50,9 +50,10 @@ Basic workflow
 --------------
 
 1. Open one or more STL files, or one or more STEP files.
-2. Check ``Input unit`` and ``Output unit``.
-3. Choose the attitude mode and enter the angles.
-4. Click ``Run Sweep`` (⌘R / Ctrl+R).
+2. Check the model summary line below the file field, and adjust units on the ``Model settings``
+   tab if needed.
+3. On the ``Attitude`` tab, choose the attitude mode and enter the angles.
+4. Click ``Run`` (⌘R / Ctrl+R).
 5. Click a row in the results to see that direction in the 3D view.
 6. Click ``Save CSV…`` (⌘S / Ctrl+S) to save the results.
 
@@ -61,11 +62,11 @@ Open a model
 
 Any of these opens a model:
 
-- click ``Browse``
+- click ``Open…``
 - choose ``File`` > ``Open…`` (⌘O / Ctrl+O)
 - choose ``File`` > ``Open Recent`` to reopen a recently loaded model
 - drag files onto the window
-- type a path in the ``File`` field and press Enter
+- type a path in the file field and press Enter
 
 To try cadmetrics on a sample model, choose ``File`` > ``Open Sample…``. The file dialog opens in the
 folder of :doc:`sample models <samples>`.
@@ -77,67 +78,70 @@ The model appears in the 3D view as soon as it loads. To open several files as o
 them together. They must all be STL or all be STEP (see
 :ref:`Several files as one model <concepts-several-files-as-one-model>`).
 
-After a file opens, the ``File`` field shows only its name. Hover over it to see the full path.
+After a file opens, the file field shows only its name. Hover over it to see the full path.
 
-Set the units
--------------
-
-- ``Input unit``: the length unit of the model file. ``auto`` reads the unit from STEP files and
-  assumes meters for STL files.
-- ``Output unit``: the unit for all results, the overlay, and CSV files.
-
-STL files do not store a unit. If yours was exported in millimeters, choose ``mm``.
-
-After a model is loaded, changing ``Input unit`` or ``Output unit`` shows an ``Apply & Reload`` button
-in ``Setup`` so you can reload the 3D view and model metrics right away, or wait for the next
-``Run Sweep`` / ``Run Sections`` to apply them.
+The line below the file field summarizes the loaded model, such as ``STEP · 4 components · results in m``
+(or ``STL · read as m · results in m`` for an STL file). Click ``Details`` beside it to open a small
+window showing the format, vertex and face counts, bounds, volume, surface area, base area,
+whether the shape is closed (``watertight``, meaning it has no holes or gaps), the number of
+selected components, and any warnings. When the model has warnings, the button reads ``1 warning`` or
+``2 warnings`` instead of ``Details``. Check it after loading if a value looks wrong; see
+:doc:`Troubleshooting <troubleshooting>` for common warnings.
 
 .. _gui-set-the-attitude:
 
 Set the attitude
 ----------------
 
-Choose a ``Mode`` in the ``Attitude`` section:
+Choose an attitude mode on the ``Attitude`` tab:
 
 - ``Alpha / Beta``: angle of attack and sideslip
 - ``Roll / Pitch``: roll and pitch
-- ``Unit vector``: one direction given as X, Y, Z
+- ``Vector``: one direction given as ``X``, ``Y``, ``Z``
 
-For the angle modes, each angle has ``Start``, ``End``, and ``Step`` fields in degrees. cadmetrics
-calculates every value from ``Start`` to ``End`` in steps of ``Step``, for every combination of the two
-angles. For example, alpha 0 to 90 step 5 and beta −10 to 10 step 5 gives 19 × 5 = 95 results.
-The number of results is shown below the fields.
+For ``Alpha / Beta`` and ``Roll / Pitch``, each angle has a ``Single`` / ``Range`` switch:
 
-- To calculate a single angle, set ``Start`` and ``End`` to the same value. ``Step`` is then ignored.
-- ``End`` is included when the steps land on it exactly. Otherwise the last value is the last step
-  before ``End``.
-- To count down, enter a ``Start`` larger than ``End`` and a negative ``Step``.
+- Choose ``Single`` for one value, entered in the ``Angle`` field in degrees.
+- Choose ``Range`` for a sweep, with ``From``, ``To``, and ``Step`` fields in degrees. A line below
+  the fields lists the values and count, such as ``0°, 15°, 30°, … 90°  ·  7 values``.
+
+cadmetrics calculates every combination of the two angles. For example, alpha 0 to 90 step 5 and
+beta −10 to 10 step 5 gives 19 × 5 = 95 directions. The total appears on the ``Run`` button (such as
+``Run 95 directions``).
+
+- ``To`` is included when the steps land on it exactly. Otherwise the last value is the last step
+  before ``To``.
+- To count down, enter a ``From`` larger than ``To`` and a negative ``Step``.
 - One sweep can have at most 10,000 results.
 
-``Unit vector`` calculates exactly one direction. The vector does not need to have length 1, but it
-cannot be (0, 0, 0).
+``Vector`` calculates one direction. The vector does not need to have length 1, but it cannot be
+(0, 0, 0).
 
 See :doc:`Attitude Angles <attitude>` for what each angle means.
 
 Run and cancel
 --------------
 
-Click ``Run Sweep`` (⌘R / Ctrl+R). Rows appear in the results as each direction finishes, and the
-status bar shows progress.
+The ``Run`` button names what it calculates, such as ``Run 7 directions``, ``Run 1 direction``, or
+``Run 101 sections``. Click ``Run`` (⌘R / Ctrl+R, or ``File`` > ``Run``). Rows appear in the results
+as each direction finishes, and the status bar shows progress.
 
-If ``Run Sweep`` is disabled, the reason is shown just above it, for example a missing file, an
-invalid step, a zero unit vector, or no component selected.
+If an input is invalid, the button reads ``Run`` and is disabled. An invalid angle range is marked
+on the ``Attitude`` tab with the reason below it, and the panel says ``Fix the marked value.`` below
+``Run``. When another tab is open, or for other problems (such as a missing file, a zero vector, an
+invalid axis map, or no component selected), the full reason appears below ``Run``.
 
-``Cancel`` (⌘. / Ctrl+.) stops the sweep after the direction currently being calculated. Rows that
-are already finished stay in the table. Loading a STEP file and merging solids cannot be
-interrupted; if you close the window during one of these steps, the app waits for it to finish.
+``Cancel`` (⌘. / Ctrl+.), shown beside ``Run`` during a calculation, stops the sweep after the
+direction currently being calculated. Rows that are already finished stay in the table. Loading a
+STEP file and merging solids cannot be interrupted; if you close the window during one of these
+steps, the app waits for it to finish.
 
-If you change a setting after a sweep, the old rows stay visible but are dimmed and marked
-``Results are out of date — Run Sweep to update.`` You can still look at them and save them; each
-row keeps the settings it was calculated with.
+If you change a setting after a calculation, the old rows stay visible but are dimmed and marked
+``Results are out of date. Run again to update them.`` You can still look at them and save them;
+each row keeps the settings it was calculated with.
 
-Opening a different model, ``Apply & Reload``, and ``File`` > ``Reload`` clear both the projected-area and
-the section results. Save the results you need first.
+Opening a different model, ``Update 3D View``, and ``File`` > ``Reload`` clear both the
+projected-area and the section results. Save the results you need first.
 
 If the model was loaded again with other units, components, or axes for the other calculation
 (projected area or sections), the old results are not drawn in the 3D view, because they would
@@ -153,7 +157,7 @@ Table
 
 The table shows the main columns: the chosen attitude mode's columns, ``Projected area``, the other
 attitude angles, centroid (the center of the silhouette), volume, surface area, base area, and the
-direction vector (which comes first in ``Unit vector`` mode).
+direction vector (which comes first in ``Vector`` mode).
 
 - Click a row to point the 3D view along that row's direction and show its values in the overlay.
 - Click a column header to sort.
@@ -166,8 +170,8 @@ direction vector (which comes first in ``Unit vector`` mode).
 - Column headers include the unit, for example ``Projected area (m²)``.
 
 Other columns (such as the file, settings, and warnings) are hidden on screen because they are
-mostly the same in every row. Check ``Model Details`` for bounds, watertightness, and warnings.
-Copied rows and CSV files still include every column.
+mostly the same in every row. Check ``Details`` below the file field for bounds, watertightness,
+and warnings. Copied rows and CSV files still include every column.
 
 See :doc:`Result Columns <results>` for the meaning of each column.
 
@@ -188,7 +192,7 @@ For example, alpha 0 to 90 step 5 and beta 0 to 40 step 10 give five lines, one 
   or drag from a point along a curve to scrub smoothly through points.
 - Up to 8 lines get their own colors and a legend. With 9 to 24 lines, the lines go from light to
   dark blue in value order.
-- Unit-vector results, a single direction, and sweeps with more than 24 lines cannot be charted;
+- ``Vector`` mode results, a single direction, and sweeps with more than 24 lines cannot be charted;
   use the table instead.
 
 ``Save Chart…`` saves the chart as PNG or SVG. SVG is useful for documents because it stays sharp
@@ -207,11 +211,10 @@ Cross sections
 To calculate the cross-sectional area distribution for area-rule studies instead of projected
 area:
 
-1. Click ``Sections`` at the top of the left panel. The ``Attitude`` section is replaced by
-   ``Sections``, and ``Run Sweep`` becomes ``Run Sections``.
+1. Click ``Sections`` at the top of the left panel. The first tab becomes ``Cutting planes``.
 2. Set ``Sections`` (number of cutting planes), ``Mach``, ``Alpha``, and ``Beta``. Above Mach 1, also set
    ``Roll angles`` and check ``Mirror-symmetric about XZ`` if the left and right halves match.
-3. Click ``Run Sections`` (⌘R / Ctrl+R).
+3. Click ``Run`` (⌘R / Ctrl+R).
 
 The results appear below the 3D view as a ``Chart`` or ``Table``. The 3D view shows the cutting plane of
 the selected section and its outline in red:
@@ -235,7 +238,7 @@ Switching between ``Projected area`` and ``Sections`` keeps both sets of results
 supports column sorting and copying the same way as the :ref:`result table <gui-table>`. On screen,
 it shows roll angle, x, area, slopes, wave drag, Sears-Haack reference values, and ``Open``; the
 mean D/q and warnings about the sections appear above the table. Warnings about the model itself are
-in ``Model Details``. Copied rows and CSV files include every
+in ``Details``. Copied rows and CSV files include every
 :ref:`section result column <sections-result-columns>`.
 
 See :doc:`Cross Sections and the Area Rule <sections>` for what the values mean.
@@ -274,12 +277,12 @@ The panel in the upper-left corner of the view shows the file, units, surface ar
 volume. When a result row is selected, it also shows that row's attitude and projected area.
 Values that are not available are shown as ``n/a``.
 
-Shape Display options
-~~~~~~~~~~~~~~~~~~~~~
+Display options
+~~~~~~~~~~~~~~~
 
-Open ``Shape Display`` to change what the view shows.
+Click ``Display`` above the 3D view to change what it shows.
 
-Rendering:
+Model:
 
 .. list-table::
    :header-rows: 1
@@ -297,6 +300,12 @@ Rendering:
    * - ``Feature edges``
      - Draw sharp edges.
      - on
+   * - ``Base face``
+     - Highlight the base face in yellow (available when a base face is found).
+     - off
+   * - ``Newly exposed surface``
+     - Highlight surfaces created by subtraction in orange (available in ``Subtract`` mode when any exist).
+     - on
 
 Annotations:
 
@@ -307,85 +316,91 @@ Annotations:
    * - option
      - what it shows
      - default
-   * - ``Overlay``
-     - The value panel in the upper-left corner.
-     - on
-   * - ``Detailed overlay``
-     - Add bounds and calculation details to the overlay (shown when ``Overlay`` is on).
-     - off
-   * - ``Grid``
-     - Coordinate grid with axis labels (also included in saved images).
-     - on
    * - ``Projection arrow``
      - The red direction arrow (available in ``Projected area`` mode only).
      - on
    * - ``Centroid``
      - The yellow centroid marker for the selected result (available in ``Projected area`` mode only).
      - on
-   * - ``Base face``
-     - Highlight the base face in yellow (available when a base face is found).
-     - off
-   * - ``Newly exposed surface``
-     - Highlight surfaces created by subtraction in orange (available in ``Subtract unchecked`` mode when any exist).
+   * - ``Grid``
+     - Coordinate grid with axis labels (also included in saved images).
      - on
+   * - ``Overlay``
+     - The value panel in the upper-left corner.
+     - on
+   * - ``Detailed overlay``
+     - Add bounds and calculation details to the overlay (shown when ``Overlay`` is on).
+     - off
 
 Choose STEP components
 ----------------------
 
-When a STEP file contains several solids, the ``Components`` section opens and lists them. Names
-come from the STEP file; unnamed solids are listed as ``Component 1``, ``Component 2``, and so on.
-With several files, the list is grouped by file name.
+When a STEP file contains several solids, the ``Components`` tab title shows the checked and total
+count (such as ``Components 4/4``). Open the ``Components`` tab to see the list. Names come from
+the STEP file; unnamed solids are listed as ``Component 1``, ``Component 2``, and so on. With
+several files, the list is grouped by file name.
 
 - Clear a checkbox to leave that solid out. ``All`` and ``None`` check or clear the whole list.
 - Point at a name to highlight that solid in the 3D view (in violet, drawn on top so hidden parts
   can be found).
-- Double-click a part in the 3D view to toggle its checkbox.
+- Double-click a part in the 3D view to toggle its checkbox and open the ``Components`` tab.
 - With nine or more components, a ``Filter components`` field lets you narrow the list. ``All`` and
   ``None`` then act on the listed components only.
 
-``Mode`` decides what happens to unchecked components:
+Below the list, ``Unchecked components`` decides what happens to unchecked solids:
 
-- ``Exclude unchecked (default)``: they are left out.
-- ``Subtract unchecked``: they are cut away from the checked components. Faces created by the cut
-  are shown in orange and reported as ``newly_exposed_surface_area`` instead of ``surface_area``.
+- ``Exclude`` (default): they are left out.
+- ``Subtract``: they are cut away from the checked components. Faces created by the cut are shown in
+  orange and reported as ``newly_exposed_surface_area`` instead of ``surface_area``.
 
-Changes are not applied immediately. The section title shows ``Components · changes pending``, and
-the 3D view shows a rough preview: checked parts in the model color, unchecked parts in faint grey
-(or translucent red when subtracting). The preview does not perform the cut, and the overlay
-values still describe the applied selection. Click ``Apply & Reload`` to apply the change, or just
-click ``Run Sweep`` or ``Run Sections``, which applies it too.
+Changes are not applied immediately. The tab title gets a dot (such as ``Components 3/4 •``), a bar
+at the bottom of the left panel reports pending changes (such as ``1 change not in the 3D view yet``)
+with an ``Update 3D View`` button, and the 3D view shows a rough preview: checked parts in the
+model color, unchecked parts in faint grey (or translucent red when subtracting). The preview does
+not perform the cut, and the overlay values still describe the applied selection. Click
+``Update 3D View`` to apply the changes right away, or click ``Run``, which applies them before
+calculating.
 
 .. image:: assets/gui-components.png
    :alt: Component list with one part unchecked, and its previews when excluding and subtracting
 
-From left to right: the list with ``2: Component 2`` unchecked, the preview with
-``Exclude unchecked (default)``, and the preview with ``Subtract unchecked``.
+From left to right: the list with ``2: Component 2`` unchecked, the preview with ``Exclude``, and
+the preview with ``Subtract``.
 
 The checked components are saved in the ``step_components`` and ``step_component_names`` columns, so
 you can always tell which parts a result includes. Component selection is available for STEP
 files only.
 
-Advanced settings
------------------
+Model settings
+--------------
 
-Open ``Advanced`` when you need to change the axes or the mesh settings. Changes are marked
-``Advanced · changes pending`` and are used on the next ``Run Sweep`` or ``Run Sections``. Click ``Apply & Reload`` to
-reload the model with them right away.
+Open the ``Model settings`` tab to change units, axes, or STEP mesh settings. Changing any setting
+after a model is loaded adds a dot to the tab title (``Model settings •``) and shows the
+pending-changes bar at the bottom of the left panel (for example ``2 changes not in the 3D view yet``)
+with ``Update 3D View``. Click ``Update 3D View`` to reload the model right away, or click ``Run``
+to apply the changes when calculating.
 
+- ``Input unit``: the length unit of the model file. ``auto`` reads the unit from STEP files and
+  assumes meters for STL files. STL files do not store a unit; if yours was exported in millimeters,
+  choose ``mm``.
+- ``Output unit``: the unit for all results, the overlay, and CSV files.
 - ``Axis map``: choose which of your model's axes becomes cadmetrics X, Y, and Z. Choose a minus
   sign, such as ``-Z``, for an axis that points the other way. See
   :ref:`Coordinate system <concepts-coordinate-system>`.
+- ``Mesh quality``: ``Fast (default)`` is good for exploring many directions quickly. ``Precise`` makes a
+  finer mesh for more accurate projected area but is several times slower.
 - ``STEP metrics``: where STEP volume and surface area come from. ``B-Rep (default)`` uses the exact
   CAD geometry (boundary representation). ``Mesh`` uses the generated triangle mesh, which is useful
   when comparing with an STL export.
-- ``Mesh quality``: ``Fast (default)`` is good for exploring many directions quickly. ``Precise`` makes a
-  finer mesh for more accurate projected area but is several times slower.
+
+Click ``Mesh and base tolerances`` at the bottom of the tab to expand the fine-tuning fields:
+
 - ``Mesh deflection``: with ``Auto`` checked (default), follows ``Mesh quality``. Uncheck ``Auto`` to enter
   the deflection (the largest allowed gap between the true surface and the mesh), in the output
   unit.
 - ``Angular deflection``: with ``Auto`` checked (default), follows ``Mesh quality`` (``0.3``, or ``0.1`` with
-  ``Precise``). It is ``0.3`` if you entered your own ``Mesh deflection``. Uncheck ``Auto`` to enter the largest angle between neighboring mesh triangles, in
-  radians.
+  ``Precise``). It is ``0.3`` if you entered your own ``Mesh deflection``. Uncheck ``Auto`` to enter
+  the largest angle between neighboring mesh triangles, in radians.
 - ``Base tolerance``: how close to the rear end (largest X) a face must be to count as base area,
   as a fraction of the model size. Displayed in scientific notation (such as ``1e-6``), and rarely
   needs changing.
@@ -393,14 +408,6 @@ reload the model with them right away.
 The mesh settings only affect STEP files. They change projected area, cross sections, and the 3D display, but not
 the default B-Rep volume and surface area. See :doc:`Accuracy and Mesh Settings <accuracy>` for
 guidance.
-
-Model Details
--------------
-
-``Model Details`` shows a text summary of the loaded model: format, number of vertices and faces,
-bounds, volume, surface area, base area, whether the shape is closed (``watertight``, meaning it has
-no holes or gaps), the number of selected components, and any warnings. Check it after loading if
-a value looks wrong; see :doc:`Troubleshooting <troubleshooting>` for common warnings.
 
 Keyboard shortcuts
 ------------------
@@ -417,7 +424,7 @@ Keyboard shortcuts
    * - Reload model from disk (``File`` > ``Reload``)
      - ``⇧⌘R``
      - ``Ctrl+Shift+R``
-   * - Run calculation (``Run Sweep`` / ``Run Sections``)
+   * - Run calculation (``File`` > ``Run``)
      - ``⌘R``
      - ``Ctrl+R``
    * - Cancel calculation

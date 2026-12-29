@@ -60,7 +60,7 @@ measured.
 If your CAD model uses different axes, you do not need to change the CAD file. Use the axis map
 to tell cadmetrics which of your axes is its X, Y, and Z:
 
-- GUI: ``Advanced`` > ``Axis map``
+- GUI: ``Model settings`` > ``Axis map``
 - CLI: ``--axis-map`` (for example ``--axis-map x,-z,y``)
 - Python: ``axis_map="x,-z,y"``
 
