@@ -4,7 +4,7 @@ import pytest
 
 pytest.importorskip("PySide6")
 
-from PySide6.QtCore import QtMsgType, qInstallMessageHandler  # noqa: E402
+from PySide6.QtCore import Qt, QtMsgType, qInstallMessageHandler  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
     QApplication,
     QCheckBox,
@@ -139,3 +139,35 @@ def test_long_dropdown_has_a_scroll_bar(app):
     finally:
         combo.hidePopup()
         parent.close()
+
+
+def test_sort_arrow_does_not_cover_a_right_aligned_header(app):
+    table = QTableWidget(1, 1)
+    table.setStyleSheet(application_stylesheet())
+    table.setHorizontalHeaderLabels(["Projected area (m²)"])
+    alignment = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+    table.horizontalHeaderItem(0).setTextAlignment(alignment)
+    table.setColumnWidth(0, 170)
+    header = table.horizontalHeader()
+    header.setSortIndicatorShown(True)
+    header.setSortIndicator(-1, Qt.SortOrder.AscendingOrder)
+    table.show()
+    app.processEvents()
+    try:
+        plain = header.grab().toImage()
+        for order in (Qt.SortOrder.AscendingOrder, Qt.SortOrder.DescendingOrder):
+            header.setSortIndicator(0, order)
+            app.processEvents()
+            arrow = header.grab().toImage()
+            changed = {
+                (x, y)
+                for x in range(plain.width())
+                for y in range(plain.height())
+                if plain.pixelColor(x, y) != arrow.pixelColor(x, y)
+            }
+            assert changed
+            # The arrow keeps to a blank strip, so every changed pixel was background before.
+            background = plain.pixelColor(plain.width() // 2, 2)
+            assert all(plain.pixelColor(x, y) == background for x, y in changed)
+    finally:
+        table.close()

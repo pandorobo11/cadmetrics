@@ -6,7 +6,7 @@ from typing import Iterable
 from PySide6 import QtCore, QtWidgets
 
 from cadmetrics.gui.export import write_rows_csv
-from cadmetrics.gui.gui_formatters import default_export_path
+from cadmetrics.gui.gui_formatters import default_export_path, wrap_tooltip
 from cadmetrics.gui.results_chart import AXES, IMAGE_SUFFIXES, ResultsChart
 from cadmetrics.gui.results_model import DISPLAY_FIELDS
 from cadmetrics.gui.results_model import RESULT_HEADER_LABELS as RESULT_HEADER_LABELS
@@ -22,8 +22,8 @@ from cadmetrics.types import MeasurementRow
 
 DEFAULT_COLUMN_WIDTH = 130
 FILE_COLUMN_WIDTH = 180
-# Room for the sort indicator, which sectionSizeHint does not include.
-SORT_INDICATOR_ALLOWANCE = 18
+# Extra room around a header's text.
+HEADER_WIDTH_ALLOWANCE = 18
 STALE_MESSAGE = "Results are out of date. Run again to update them."
 # Columns shown first for each attitude mode: the swept angles, then the projected area.
 # Only the on-screen order changes; copied rows and CSV keep DISPLAY_FIELDS order.
@@ -101,8 +101,10 @@ class ResultsPanel(QtWidgets.QWidget):
         self.x_axis_combo = QtWidgets.QComboBox()
         self.x_axis_combo.setObjectName("chartXAxisCombo")
         self.x_axis_combo.setToolTip(
-            "Angle along the chart's x axis; each value of the other angle is one line. "
-            "Auto puts the angle with more values on the x axis."
+            wrap_tooltip(
+                "Angle along the chart's x axis; each value of the other angle is one line. "
+                "Auto puts the angle with more values on the x axis."
+            )
         )
         self.x_axis_combo.currentIndexChanged.connect(self._x_axis_changed)
         toolbar_layout.addWidget(self.result_count)
@@ -396,7 +398,7 @@ class ResultsPanel(QtWidgets.QWidget):
         """Widen columns whose header, which carries the output unit, would be clipped."""
         header = self.table.horizontalHeader()
         for section in range(header.count()):
-            needed = header.sectionSizeHint(section) + SORT_INDICATOR_ALLOWANCE
+            needed = header.sectionSizeHint(section) + HEADER_WIDTH_ALLOWANCE
             if header.sectionSize(section) < needed:
                 header.resizeSection(section, needed)
 

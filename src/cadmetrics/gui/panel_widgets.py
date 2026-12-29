@@ -7,6 +7,7 @@ import re
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from cadmetrics.gui.gui_formatters import wrap_tooltip
 from cadmetrics.sweep import SweepRange, parse_sweep_values
 
 
@@ -196,7 +197,7 @@ class SegmentedControl(QtWidgets.QFrame):
         button = QtWidgets.QToolButton()
         button.setObjectName("segmentButton")
         button.setText(text)
-        button.setToolTip(tooltip)
+        button.setToolTip(wrap_tooltip(tooltip))
         button.setCheckable(True)
         button.setSizePolicy(
             QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Fixed
@@ -407,7 +408,7 @@ class SweepAxisInput(QtWidgets.QWidget):
             box.setVisible(self.is_range)
         problem = self.problem()
         self.note.setText(problem or self._summary())
-        self.note.setToolTip(problem or "")
+        self.note.setToolTip(wrap_tooltip(problem or ""))
         refresh_style(self.note, "invalid", problem is not None)
         refresh_style(self.step, "invalid", problem is not None)
 

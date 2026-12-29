@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from PySide6 import QtCore, QtWidgets
 
+from cadmetrics.gui.gui_formatters import wrap_tooltip
 from cadmetrics.gui.gui_types import ViewerOptions
 
 ARROW_TOOLTIP = "Show the projection direction of the selected result."
@@ -31,8 +32,10 @@ class DisplayOptions(QtWidgets.QWidget):
         self.show_newly_exposed_surface = self._check("Newly exposed surface", True)
         self.show_base_face.setToolTip("Available when an Xmax base face is found.")
         self.show_newly_exposed_surface.setToolTip(
-            "Unavailable: no newly exposed surfaces. Available when component subtraction "
-            "creates newly exposed surfaces."
+            wrap_tooltip(
+                "Unavailable: no newly exposed surfaces. Available when component subtraction "
+                "creates newly exposed surfaces."
+            )
         )
         for checkbox in (self.show_base_face, self.show_newly_exposed_surface):
             checkbox.setEnabled(False)

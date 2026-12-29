@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import math
+import re
 import sys
 from pathlib import Path
 from typing import Any, Callable
@@ -13,9 +15,12 @@ from cadmetrics.gui.gui_formatters import default_export_path, overlay_text
 from cadmetrics.gui.gui_types import SectionDisplay, ViewerOptions
 from cadmetrics.gui.jobs import CalculationRequest
 from cadmetrics.gui.viewer_geometry import (
+    axis_label_count,
+    axis_label_decimals,
     base_face_polydata,
     camera_geometry,
     fit_overlay_text,
+    limit_overlay_lines,
     newly_exposed_surface_polydata,
     overlay_reserved_fraction,
     projection_arrow_geometry,
@@ -77,6 +82,12 @@ GRID_LABEL_FONT_SIZE = 12
 OVERLAY_MARGIN = 10
 # Approximate advance of a proportional UI font relative to its pixel size.
 _CHARACTER_WIDTH_RATIO = 0.56
+# Measured widths in a grid label, and a gap that keeps two labels from reading as one.
+_GRID_LABEL_DIGIT_WIDTH = 0.78 * GRID_LABEL_FONT_SIZE
+_GRID_LABEL_SIGN_WIDTH = 0.35 * GRID_LABEL_FONT_SIZE
+_GRID_LABEL_GAP = 0.8 * GRID_LABEL_FONT_SIZE
+# Height of an overlay line relative to its font size when VTK cannot measure the text.
+_LINE_HEIGHT_RATIO = 1.2
 # The overlay never claims more than this share of the view width.
 _OVERLAY_MAX_WIDTH_FRACTION = 0.42
 _TEXT_COLOR = "#1f2933"
@@ -103,6 +114,14 @@ def _ui_font_file() -> str | None:
         if Path(candidate).is_file():
             return candidate
     return None
+
+
+def _grid_label_width(label: str) -> float:
+    """Return the width of a grid label and the gap to the next, before VTK scales it."""
+    return _GRID_LABEL_GAP + sum(
+        _GRID_LABEL_DIGIT_WIDTH if character.isdigit() else _GRID_LABEL_SIGN_WIDTH
+        for character in label
+    )
 
 
 class ModelViewer(QtWidgets.QWidget):
@@ -140,6 +159,8 @@ class ModelViewer(QtWidgets.QWidget):
         self._overlay_reserve = 0.0
         self._empty_state_actor: Any | None = None
         self._grid_actor: Any | None = None
+        # Bounds and label counts that the grid was made for.
+        self._grid_layout: tuple[tuple[float, ...], list[int]] | None = None
         self._component_selection: ComponentSelection | None = None
         self._component_preview_actors: list[Any] = []
         self._component_preview_notice: Any | None = None
@@ -177,6 +198,8 @@ class ModelViewer(QtWidgets.QWidget):
         faces = np.column_stack(
             [np.full(model.faces.shape[0], 3, dtype=np.int64), model.faces]
         ).ravel()
+        # PyVista draws frames while the scene is cleared, which must not make a new grid.
+        self._grid_actor = None
         self._mesh_polydata = pv.PolyData(model.vertices, faces)
         self._component_polydata = {}
         self._section = None
@@ -295,7 +318,7 @@ class ModelViewer(QtWidgets.QWidget):
     def set_section(self, section: SectionDisplay | None) -> None:
         self._section = section
         self._update_section(render=False)
-        self._update_overlay(render=False)
+        self._update_overlay()
         if self._plotter is not None:
             self._plotter.render()
 
@@ -385,6 +408,13 @@ class ModelViewer(QtWidgets.QWidget):
         self._configure_lighting()
         self._plotter.add_axes(viewport=AXES_VIEWPORT)
         self._plotter.enable_parallel_projection()
+        try:
+            # Rotating, zooming, and resizing all change which grid labels fit.
+            self._plotter.renderer.AddObserver(
+                "StartEvent", lambda *_args: self._sync_grid_labels()
+            )
+        except AttributeError:
+            pass
         try:
             self._plotter.track_click_position(
                 callback=lambda _point: self._on_double_click(), side="left", double=True
@@ -494,6 +524,7 @@ class ModelViewer(QtWidgets.QWidget):
         self._overlay_actor = None
         self._empty_state_actor = None
         self._grid_actor = None
+        self._grid_layout = None
         self._component_preview_actors = []
         self._component_preview_notice = None
         self._component_preview_shown = False
@@ -506,10 +537,23 @@ class ModelViewer(QtWidgets.QWidget):
     def _update_grid(self) -> None:
         if self._plotter is None:
             return
-        self._plotter.remove_bounds_axes()
+        # PyVista draws a frame while removing, which must not bring the grid back.
         self._grid_actor = None
+        self._grid_layout = None
+        self._plotter.remove_bounds_axes()
         if not self._options.show_grid or self._mesh_polydata is None:
             return
+        self._add_grid([3, 3, 3])
+
+    def _add_grid(self, label_counts: list[int]) -> None:
+        """Draw a new grid; an axis with a count of 0 has no labels and no title."""
+        assert self._plotter is not None and self._mesh_polydata is not None
+        labels: dict[str, Any] = {}
+        for axis, count in zip("xyz", label_counts, strict=True):
+            labels[f"n_{axis}labels"] = max(count, 2)
+            labels[f"show_{axis}labels"] = count > 0
+            labels[f"{axis}title"] = f"{axis.upper()} Axis" if count else " "
+        self._grid_actor = None  # As above: this also removes the old grid.
         # Bind to geometry rather than the empty renderer or auxiliary actors.
         # Explicit text settings avoid theme-sized labels and VTK-version defaults.
         self._grid_actor = self._plotter.show_grid(
@@ -518,11 +562,16 @@ class ModelViewer(QtWidgets.QWidget):
             font_size=round(GRID_LABEL_FONT_SIZE * self._device_pixel_ratio()),
             bold=False,
             use_3d_text=False,
-            n_xlabels=3,
-            n_ylabels=3,
-            n_zlabels=3,
+            **labels,
         )
         self._sync_grid_bounds()
+        bounds = tuple(self._grid_actor.bounds)
+        for index, axis in enumerate("xyz"):
+            # The way to write the format depends on the VTK version, so change only the decimals.
+            name = f"{axis}_label_format"
+            decimals = axis_label_decimals(bounds[2 * index + 1] - bounds[2 * index])
+            label_format = re.sub(r"\.\d+f", f".{decimals}f", getattr(self._grid_actor, name))
+            setattr(self._grid_actor, name, label_format)
 
     def _configure_lighting(self) -> None:
         if self._plotter is None:
@@ -772,10 +821,11 @@ class ModelViewer(QtWidgets.QWidget):
         else:
             self._remove_actor("_centroid_actor")
 
-    def _update_overlay(self, *, render: bool = True) -> None:
+    def _update_overlay(self) -> None:
+        """Rebuild the overlay text; the caller renders."""
         if self._plotter is None:
             return
-        self._remove_actor("_overlay_actor", render=render)
+        self._remove_actor("_overlay_actor", render=False)
         section = self.section
         overlay_request = (
             section.request
@@ -792,45 +842,49 @@ class ModelViewer(QtWidgets.QWidget):
             if self._options.show_overlay
             else ""
         )
-        if text and section is not None and section.overlay_lines:
-            text += "\n" + "\n".join(section.overlay_lines)
+        # Lines that stay visible when the view is too short for the whole overlay.
+        footer: list[str] = []
+        if text and section is not None:
+            footer.extend(section.overlay_lines)
         if text and self._component_preview_pending():
             assert self._model is not None
             applied = len(self._model.selected_components) or len(self._model.component_meshes)
             # The preview shows the edited selection; the values still describe the loaded one.
-            text += f"\nValues: applied {applied}/{len(self._model.component_meshes)} components"
+            footer.append(
+                f"Values: applied {applied}/{len(self._model.component_meshes)} components"
+            )
         if not text:
             self._set_overlay_reserve(0.0)
             return
         ratio = self._device_pixel_ratio()
-        font_size = self._text_font_size(OVERLAY_FONT_SIZE)
         view_width, view_height = self._view_size()
-        max_chars = int(
-            view_width * _OVERLAY_MAX_WIDTH_FRACTION / (OVERLAY_FONT_SIZE * _CHARACTER_WIDTH_RATIO)
+        max_chars = max(
+            int(
+                view_width
+                * _OVERLAY_MAX_WIDTH_FRACTION
+                / (OVERLAY_FONT_SIZE * _CHARACTER_WIDTH_RATIO)
+            ),
+            24,
         )
-        text = fit_overlay_text(text, max(max_chars, 24))
+        body = fit_overlay_text(text, max_chars)
+        last = fit_overlay_text("\n".join(footer), max_chars)
+        text = f"{body}\n{last}" if last else body
         margin = OVERLAY_MARGIN * ratio
-        # Indent each line so the background panel has horizontal padding.
-        padded = "\n".join(f" {line} " for line in text.splitlines())
-        actor = self._plotter.add_text(
-            padded,
-            position=(margin, view_height * ratio - margin),
-            font_size=OVERLAY_FONT_SIZE,
-            color=_TEXT_COLOR,
-            shadow=False,
-            render=render,
+        actor = self._add_overlay_text(text)
+        line_count = len(text.splitlines())
+        size = self._text_size(actor)
+        line_height = (
+            size[1] / line_count if size else OVERLAY_FONT_SIZE * _LINE_HEIGHT_RATIO * ratio
         )
-        self._overlay_actor = actor
-        self._style_text(
-            actor,
-            font_size=font_size,
-            color=_TEXT_COLOR,
-            horizontal="left",
-            vertical="top",
-            panel=True,
-        )
-        width = self._text_width(actor)
-        if width is None:
+        max_lines = int((view_height * ratio - 2 * margin) / line_height)
+        if line_count > max_lines:
+            self._remove_actor("_overlay_actor", render=False)
+            text = limit_overlay_lines(body, max_lines, footer=last)
+            actor = self._add_overlay_text(text)
+            size = self._text_size(actor)
+        if size is not None:
+            width = size[0]
+        else:
             longest = max(len(line) for line in text.splitlines()) + 2
             width = longest * OVERLAY_FONT_SIZE * _CHARACTER_WIDTH_RATIO * ratio
         self._set_overlay_reserve(
@@ -840,6 +894,30 @@ class ModelViewer(QtWidgets.QWidget):
                 limit=_OVERLAY_MAX_WIDTH_FRACTION + 0.03,
             )
         )
+
+    def _add_overlay_text(self, text: str) -> Any:
+        assert self._plotter is not None
+        ratio = self._device_pixel_ratio()
+        margin = OVERLAY_MARGIN * ratio
+        actor = self._plotter.add_text(
+            # Indent each line so the background panel has horizontal padding.
+            "\n".join(f" {line} " for line in text.splitlines()),
+            position=(margin, self._view_size()[1] * ratio - margin),
+            font_size=OVERLAY_FONT_SIZE,
+            color=_TEXT_COLOR,
+            shadow=False,
+            render=False,
+        )
+        self._overlay_actor = actor
+        self._style_text(
+            actor,
+            font_size=self._text_font_size(OVERLAY_FONT_SIZE),
+            color=_TEXT_COLOR,
+            horizontal="left",
+            vertical="top",
+            panel=True,
+        )
+        return actor
 
     def _view_size(self) -> tuple[int, int]:
         """Size of the 3D render area in logical pixels, excluding the toolbar."""
@@ -908,7 +986,8 @@ class ModelViewer(QtWidgets.QWidget):
         except (AttributeError, ImportError):
             pass
 
-    def _text_width(self, actor: Any) -> float | None:
+    def _text_size(self, actor: Any) -> tuple[float, float] | None:
+        """Return the width and height of drawn text in render-window pixels."""
         if self._plotter is None:
             return None
         try:
@@ -916,8 +995,8 @@ class ModelViewer(QtWidgets.QWidget):
             actor.GetBoundingBox(self._plotter.renderer, bounds)
         except (AttributeError, TypeError):
             return None
-        width = float(bounds[1] - bounds[0])
-        return width if width > 0.0 else None
+        width, height = float(bounds[1] - bounds[0]), float(bounds[3] - bounds[2])
+        return (width, height) if width > 0.0 and height > 0.0 else None
 
     def _set_overlay_reserve(self, reserve: float) -> None:
         """Shift the scene right so geometry stays clear of the upper-left overlay."""
@@ -989,10 +1068,53 @@ class ModelViewer(QtWidgets.QWidget):
         bounds = [tuple(self._mesh_polydata.bounds)]
         if self._component_preview_shown:
             bounds.extend(self._component_preview_bounds)
-        self._grid_actor.bounds = tuple(
+        shown = tuple(
             function(values)
             for function, values in zip((min, max) * 3, zip(*bounds, strict=True), strict=True)
         )
+        if tuple(self._grid_actor.bounds) != shown:
+            self._grid_actor.bounds = shown
+            self._grid_layout = None  # Changing the bounds also remade the labels.
+
+    def _sync_grid_labels(self) -> None:
+        """Show only the grid labels that fit along each axis in the current view."""
+        self._sync_grid_bounds()
+        grid = self._grid_actor
+        if grid is None or self._plotter is None:
+            return
+        camera = self._plotter.camera
+        if not camera.parallel_scale > 0.0:
+            return
+        direction = camera.GetDirectionOfProjection()
+        # A parallel projection shows twice the parallel scale over the view height.
+        pixels_per_unit = self._view_size()[1] / (2.0 * camera.parallel_scale)
+        # VTK sizes the labels for a perspective view from the camera's distance, so in this
+        # projection they grow and shrink with the model.
+        label_scale = (
+            camera.distance
+            * math.tan(math.radians(camera.view_angle) / 2.0)
+            / camera.parallel_scale
+        )
+        bounds = tuple(grid.bounds)
+        counts = []
+        for index in range(3):
+            low, high = bounds[2 * index : 2 * index + 2]
+            foreshortening = math.sqrt(max(1.0 - direction[index] ** 2, 0.0))
+            decimals = axis_label_decimals(high - low)
+            widths = [
+                label_scale * _grid_label_width(f"{value:.{decimals}f}")
+                for value in (low, (low + high) / 2.0, high)
+            ]
+            counts.append(
+                axis_label_count(
+                    (high - low) * foreshortening * pixels_per_unit, foreshortening, widths
+                )
+            )
+        # VTK leaves labels and titles missing, stale, or misplaced when an existing grid
+        # changes, so make a new one. This happens as a frame starts, and does not render.
+        if (bounds, counts) != self._grid_layout:
+            self._add_grid(counts)
+            self._grid_layout = (bounds, counts)
 
     def _update_component_preview(self, *, render: bool) -> None:
         if self._plotter is None:
@@ -1026,7 +1148,7 @@ class ModelViewer(QtWidgets.QWidget):
             self._add_component_preview_actors()
             self._update_component_preview_notice()
         if overlay_changed and self._model is not None and self._model.vertex_count > 0:
-            self._update_overlay(render=False)
+            self._update_overlay()
         self._sync_grid_bounds()
         if render:
             self._plotter.render()

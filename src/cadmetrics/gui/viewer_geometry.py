@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import math
 import textwrap
+from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
@@ -188,6 +190,41 @@ def fit_overlay_text(text: str, max_chars: int, *, max_lines_per_entry: int = 3)
             wrapped[-1] = (last[: width - 1] if len(last) >= width else last) + "…"
         fitted.extend(wrapped)
     return "\n".join(fitted)
+
+
+def limit_overlay_lines(text: str, max_lines: int, *, footer: str = "") -> str:
+    """Leave out lines that do not fit, those above the footer first, and say how many."""
+    lines = text.splitlines()
+    last = footer.splitlines()
+    if len(lines) + len(last) <= max_lines:
+        return "\n".join(lines + last)
+    room = max(max_lines - 1, 0)
+    hidden = len(lines) + len(last) - room
+    notice = f"… {hidden} more line{'s' if hidden > 1 else ''}"
+    if room < len(last):
+        return "\n".join([*last[:room], notice])
+    return "\n".join([*lines[: room - len(last)], notice, *last])
+
+
+def axis_label_decimals(length: float) -> int:
+    """Return the decimals that tell the middle of a grid axis from its ends, at least 1."""
+    if length <= 0.0:
+        return 1
+    return max(1, -math.floor(math.log10(length / 2.0)))
+
+
+def axis_label_count(length: float, foreshortening: float, widths: Sequence[float]) -> int:
+    """Return how many tick labels fit along a grid axis: 3, 2 (the ends), or 0.
+
+    ``length`` is the length of the axis on screen, and ``foreshortening`` that length
+    relative to the same axis seen from the side. ``widths`` are those of the labels at the
+    low end, the middle, and the high end, each centred on its tick. An axis pointing nearly
+    at the viewer gets no labels, because they are drawn too flat to read.
+    """
+    low, middle, high = widths
+    if foreshortening < 0.35 or length < (low + high) / 2.0:
+        return 0
+    return 3 if length >= middle + max(low, high) else 2
 
 
 def overlay_reserved_fraction(overlay_width: float, view_width: float, *, limit: float) -> float:

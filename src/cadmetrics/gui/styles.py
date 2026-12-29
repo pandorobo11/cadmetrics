@@ -231,6 +231,12 @@ QHeaderView::section {
     border-right: 1px solid #d9dee4; border-bottom: 1px solid #d9dee4;
     background: #f1f4f7; color: #43505d; font-weight: 600;
 }
+/* Above the text: at the right edge it would cover the unit of a right-aligned header. */
+QHeaderView::up-arrow, QHeaderView::down-arrow {
+    subcontrol-origin: border; subcontrol-position: top center; width: 10px; height: 6px;
+}
+QHeaderView::up-arrow { image: url("__SPIN_UP_URL__"); }
+QHeaderView::down-arrow { image: url("__SPIN_DOWN_URL__"); }
 QStatusBar { border-top: 1px solid #d9dee4; background: #f7f9fb; }
 QScrollArea { border: 0; background: #ffffff; }
 QLabel#modelSummaryLabel { color: #53606d; font-size: 12px; }
