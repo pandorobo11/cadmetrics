@@ -101,7 +101,7 @@ def test_empty_state_text_resets_after_busy(qtbot, reset: str) -> None:
         panel.set_busy(False)
 
     assert panel.empty_title.text() == "No results yet"
-    assert panel.empty_message.text() == "Run Sweep to generate results."
+    assert panel.empty_message.text() == "Click Run to calculate the projected area."
     assert panel.stack.currentWidget() is panel.empty_state
 
 
@@ -139,18 +139,18 @@ def test_input_edit_keeps_results_as_stale_and_updates_status(window, tmp_path) 
     assert window.results.stale_label.isHidden()
     assert window.results.table.property("stale") is False
 
-    window.controls.alpha_fields[1].setValue(10.0)
+    window.controls.alpha.set_values(0.0, 10.0, 1.0)
 
     assert window.results.rows == [_row()]
     assert window.results.is_stale
     assert not window.results.stale_label.isHidden()
-    assert window.results.stale_label.text() == ("Results are out of date — Run Sweep to update.")
+    assert window.results.stale_label.text() == "Results are out of date. Run again to update them."
     assert window.results.table.property("stale") is True
     assert "out of date" in window.status.text()
     assert "Done" not in window.status.text()
     assert window.viewer.result_calls[-1][0] is None
 
-    window.controls.alpha_fields[1].setValue(0.0)
+    window.controls.alpha.set_values(0.0, 0.0, 1.0)
 
     assert not window.results.is_stale
     assert window.results.table.property("stale") is False
@@ -176,7 +176,7 @@ def test_selecting_stale_row_renders_it_with_its_own_request(window, tmp_path) -
 
 def test_stale_results_can_be_saved_to_csv(window, tmp_path) -> None:
     _calculated_window(window, tmp_path)
-    window.controls.alpha_fields[1].setValue(10.0)
+    window.controls.alpha.set_values(0.0, 10.0, 1.0)
     assert window.results.is_stale
     assert window.results.save_button.isEnabled()
     assert window.save_csv_action.isEnabled()
@@ -348,7 +348,7 @@ def test_file_menu_actions_and_shortcuts(window, monkeypatch) -> None:
         "Open Sample…",
         "Open Recent",
         "Reload",
-        "Run Sweep",
+        "Run",
         "Cancel",
         "Save CSV…",
         "Save View Image…",

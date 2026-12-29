@@ -368,7 +368,7 @@ def test_unapplied_component_changes_preview_per_component(viewer) -> None:
     assert previews[1]["opacity"] < 0.5
     filter_disabled_color = previews[1]["color"]
     texts = [entry[1] for entry in plotter.active("text").values()]
-    assert any("Apply & Reload" in text for text in texts)
+    assert any("Update 3D View" in text for text in texts)
 
     widget.set_component_selection(((1,), "subtract"))
     previews = [kwargs for actor, kwargs in _meshes(plotter, widget) if actor is not union]
@@ -379,7 +379,7 @@ def test_unapplied_component_changes_preview_per_component(viewer) -> None:
     assert widget.component_preview_active is False
     assert union.visible is True
     assert len(_meshes(plotter, widget)) == 1
-    assert not any("Apply & Reload" in entry[1] for entry in plotter.active("text").values())
+    assert not any("Update 3D View" in entry[1] for entry in plotter.active("text").values())
 
 
 def test_loading_a_model_with_the_new_selection_ends_the_preview(viewer) -> None:
@@ -493,7 +493,7 @@ def test_resizing_during_a_component_preview_only_moves_the_notice(viewer, qtbot
     assert set(widget._component_preview_actors) == previews
     assert tuple(widget._grid_actor.bounds) == preview_bounds
     texts = [entry[1] for entry in plotter.active("text").values()]
-    assert sum("Apply & Reload" in text for text in texts) == 1
+    assert sum("Update 3D View" in text for text in texts) == 1
 
 
 def test_projection_updates_keep_the_grid_on_the_component_preview(viewer) -> None:
@@ -539,21 +539,6 @@ def test_subtract_preview_notice_and_overlay_name_the_applied_values(viewer) -> 
     widget.set_component_selection(((1, 2), "subtract"))
     texts = [entry[1] for entry in plotter.active("text").values()]
     assert not any("Values: applied" in text for text in texts)
-
-
-def test_preview_notice_names_the_run_button_of_the_mode(viewer) -> None:
-    widget, plotter = viewer
-    widget.set_model(_component_model((1, 2)))
-    widget.set_component_selection(((1,), "filter"))
-
-    def notice() -> str:
-        return " ".join(
-            text for _, text, _ in plotter.active("text").values() if "Approximate" in text
-        )
-
-    assert "Run Sweep" in notice()
-    widget.set_section_mode(True)
-    assert "Run Sections" in notice() and "Run Sweep" not in notice()
 
 
 def test_highlighted_component_is_drawn_and_cleared(viewer) -> None:

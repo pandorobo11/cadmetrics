@@ -24,7 +24,7 @@ DEFAULT_COLUMN_WIDTH = 130
 FILE_COLUMN_WIDTH = 180
 # Room for the sort indicator, which sectionSizeHint does not include.
 SORT_INDICATOR_ALLOWANCE = 18
-STALE_MESSAGE = "Results are out of date — Run Sweep to update."
+STALE_MESSAGE = "Results are out of date. Run again to update them."
 # Columns shown first for each attitude mode: the swept angles, then the projected area.
 # Only the on-screen order changes; copied rows and CSV keep DISPLAY_FIELDS order.
 LEADING_COLUMNS = {
@@ -132,7 +132,7 @@ class ResultsPanel(QtWidgets.QWidget):
         self.empty_title = QtWidgets.QLabel("No results yet")
         self.empty_title.setObjectName("emptyStateTitle")
         self.empty_title.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
-        self.empty_message = QtWidgets.QLabel("Run Sweep to generate results.")
+        self.empty_message = QtWidgets.QLabel("Click Run to calculate the projected area.")
         self.empty_message.setObjectName("emptyStateMessage")
         self.empty_message.setWordWrap(True)
         self.empty_message.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
@@ -424,7 +424,7 @@ class ResultsPanel(QtWidgets.QWidget):
                 self.empty_message.setText("Results will appear here as each case finishes.")
             else:
                 self.empty_title.setText("No results yet")
-                self.empty_message.setText("Run Sweep to generate results.")
+                self.empty_message.setText("Click Run to calculate the projected area.")
             self.stack.setCurrentWidget(self.empty_state)
         self.rows_changed.emit()
 

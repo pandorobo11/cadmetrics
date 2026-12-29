@@ -11,6 +11,7 @@ from PySide6 import QtCore, QtWidgets
 
 import cadmetrics.gui.pyside_app as pyside_app
 from cadmetrics.gui.gui_types import OperationState
+from cadmetrics.gui.panel_widgets import SegmentedControl
 from cadmetrics.types import MeasurementRow, ModelData
 
 
@@ -107,7 +108,7 @@ def test_advanced_edit_marks_results_stale_and_reverting_restores_them(window, n
     original = window._results_request
     rows = window.results.rows
     field = getattr(window.controls, name)
-    if isinstance(field, QtWidgets.QComboBox):
+    if isinstance(field, QtWidgets.QComboBox | SegmentedControl):
         previous = field.currentIndex()
         value = field.findData(value)
         set_value = field.setCurrentIndex
@@ -201,11 +202,3 @@ def test_edit_during_calculation_marks_retained_rows_stale_at_every_terminal(win
     assert window.results.can_save
     if terminal == "failure":
         assert window.status.text() == "Error: projection failed"
-
-
-@pytest.mark.parametrize("name", ["show_overlay", "show_grid"])
-def test_display_only_changes_do_not_mark_results_stale(window, name):
-    original = window._results_request
-    getattr(window.controls, name).setChecked(False)
-    assert window._request == original
-    assert not window.results.is_stale

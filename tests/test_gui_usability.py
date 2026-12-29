@@ -17,12 +17,14 @@ import cadmetrics.gui.pyside_app as pyside_app  # noqa: E402
 from cadmetrics.api import inspect_model  # noqa: E402
 from cadmetrics.gui.calculation_controller import CalculationController  # noqa: E402
 from cadmetrics.gui.control_panel import (  # noqa: E402
+    SETTINGS_TAB,
     AXIS_MAP_MESSAGE,
     EMPTY_FILE_MESSAGE,
     STL_ONLY_TOOLTIP,
     ControlPanel,
 )
 from cadmetrics.gui.gui_formatters import default_export_path, overlay_text  # noqa: E402
+from cadmetrics.gui.display_options import DisplayOptions  # noqa: E402
 from cadmetrics.gui.gui_types import ModelLoadKey, OperationState  # noqa: E402
 from cadmetrics.gui.jobs import CalculationRequest  # noqa: E402
 from cadmetrics.gui.results_chart import ResultsChart  # noqa: E402
@@ -215,98 +217,76 @@ def test_reload_action_reads_the_model_again(window, monkeypatch, tmp_path: Path
         assert window.reload_action.isEnabled() is (state is OperationState.IDLE)
 
 
-# 2. Pending Setup, Components, and Advanced changes.
+# 2. Pending component and model setting changes.
 
 
-def test_unit_changes_show_apply_and_reload_without_reloading(qtbot, tmp_path: Path) -> None:
+def test_unit_changes_are_pending_without_reloading(qtbot, tmp_path: Path) -> None:
     panel = _loaded_panel(qtbot, tmp_path)
     reloads = []
     panel.model_reload_requested.connect(reloads.append)
-    assert panel.setup_status.isHidden() and panel.setup_apply_button.isHidden()
+    assert panel.pending_bar.isHidden()
 
     panel.output_unit.setCurrentText("mm")
     assert reloads == []
-    assert panel.setup_pending is True
-    assert not panel.setup_status.isHidden()
-    assert "next Run Sweep" in panel.setup_status.text()
-    assert panel.setup_apply_button.text() == "Apply && Reload"
-    assert panel.setup_apply_button.isEnabled()
-    assert panel.setup_apply_button.property("emphasis") is True
-    # Units do not flag the Advanced section, but every Apply & Reload applies them.
-    assert panel._section_toggles["Advanced"].text() == "Advanced"
-    assert panel.apply_advanced_button.isEnabled()
+    assert panel.pending_settings_count() == 1
+    assert not panel.pending_bar.isHidden()
+    assert panel.apply_button.isEnabled()
 
     panel.output_unit.setCurrentText("m")
-    assert panel.setup_status.isHidden() and not panel.apply_advanced_button.isEnabled()
+    assert panel.pending_bar.isHidden()
 
     panel.input_unit.setCurrentText("mm")
-    panel.sections_mode_button.click()
-    assert "next Run Sections" in panel.setup_status.text()
-    assert "Run Sections" in panel.setup_apply_button.toolTip()
-    panel.setup_apply_button.click()
+    panel.apply_button.click()
     assert len(reloads) == 1
     assert reloads[0].input_unit == "mm"
-    assert panel.setup_status.isHidden()
+    assert panel.pending_bar.isHidden()
 
 
 def test_unit_changes_before_a_model_loads_are_not_pending(qtbot, tmp_path: Path) -> None:
     panel, _ = _panel(qtbot, tmp_path)
     panel.output_unit.setCurrentText("mm")
-    assert panel.setup_pending is False
-    assert panel.setup_status.isHidden()
+    assert panel.pending_settings_count() == 0
+    assert panel.pending_bar.isHidden()
 
 
-def test_reverting_an_advanced_edit_clears_the_pending_state(qtbot, tmp_path: Path) -> None:
+def test_reverting_a_setting_clears_the_pending_state(qtbot, tmp_path: Path) -> None:
     panel = _loaded_panel(qtbot, tmp_path, "model.step")
-    toggle = panel._section_toggles["Advanced"]
     original = panel.base_tolerance.value()
 
     panel.base_tolerance.setValue(1.0e-3)
-    assert panel.advanced_pending is True
-    assert toggle.text() == "Advanced · changes pending"
+    assert panel.pending_settings_count() == 1
+    assert panel.tabs.tabText(SETTINGS_TAB) == "Model settings •"
 
     panel.base_tolerance.setValue(original)
-    assert panel.advanced_pending is False
-    assert panel.advanced_status.isHidden()
-    assert toggle.text() == "Advanced"
-    assert not panel.apply_advanced_button.isEnabled()
+    assert panel.pending_settings_count() == 0
+    assert panel.pending_bar.isHidden()
+    assert panel.tabs.tabText(SETTINGS_TAB) == "Model settings"
 
     # Settings that the load ignores, such as a deflection under Auto, are not pending.
     panel.mesh_deflection_auto.setChecked(False)
     panel.mesh_deflection.setValue(0.25)
-    assert panel.advanced_pending is True
+    assert panel.pending_settings_count() == 1
     panel.mesh_deflection_auto.setChecked(True)
-    assert panel.advanced_pending is False
-
-    panel.sections_mode_button.click()
-    panel.axis_x.setCurrentIndex(panel.axis_x.findData("-x"))
-    assert "next Run Sections" in panel.advanced_status.text()
+    assert panel.pending_settings_count() == 0
 
 
-def test_every_apply_button_applies_every_pending_change(qtbot, tmp_path: Path) -> None:
+def test_apply_button_applies_every_pending_change(qtbot, tmp_path: Path) -> None:
     panel = _loaded_panel(qtbot, tmp_path, "model.step", ("A", "B", "C"))
     reloads = []
     panel.model_reload_requested.connect(reloads.append)
 
     panel._component_checkboxes[2].setChecked(False)
-    assert panel.component_apply_button.isEnabled()
-    assert panel.apply_advanced_button.isEnabled()
-    assert not panel.apply_advanced_button.property("emphasis")
-    assert panel._section_toggles["Advanced"].text() == "Advanced"
-
     panel.axis_x.setCurrentIndex(panel.axis_x.findData("-x"))
-    assert panel.apply_advanced_button.property("emphasis") is True
-    assert panel._section_toggles["Components"].text() == "Components · changes pending"
+    assert panel.pending_label.text() == "2 changes not in the 3D view yet"
 
-    panel.apply_advanced_button.click()
+    panel.apply_button.click()
     assert len(reloads) == 1
     assert reloads[0].step_components == (1, 2)
     assert reloads[0].axis_map == "-x,y,z"
 
     panel.set_busy(OperationState.LOADING)
     panel.axis_x.setCurrentIndex(panel.axis_x.findData("x"))
-    assert not panel.component_apply_button.isEnabled()
-    assert not panel.apply_advanced_button.isEnabled()
+    assert not panel.apply_button.isEnabled()
 
 
 # 3. Live validation.
@@ -314,33 +294,29 @@ def test_every_apply_button_applies_every_pending_change(qtbot, tmp_path: Path) 
 
 def test_sweeps_over_the_combination_limit_are_reported(qtbot, tmp_path: Path) -> None:
     panel, _ = _panel(qtbot, tmp_path)
-    for field, value in zip(panel.alpha_fields, (0.0, 200.0, 1.0), strict=True):
-        field.setValue(value)
-    for field, value in zip(panel.beta_fields, (0.0, 100.0, 1.0), strict=True):
-        field.setValue(value)
+    panel.alpha.set_values(0.0, 200.0, 1.0)
+    panel.beta.set_values(0.0, 100.0, 1.0)
 
-    assert panel.case_count.text() == f"20,301 results (max {MAX_SWEEP_COMBINATIONS:,})"
-    assert panel.case_count.property("invalid") is True
     message = panel.validation_label.text()
-    assert "sweep" in message.lower() and f"{MAX_SWEEP_COMBINATIONS:,}" in message
+    assert "20,301" in message and f"{MAX_SWEEP_COMBINATIONS:,}" in message
     assert not panel.run_button.isEnabled()
 
-    panel.beta_fields[1].setValue(0.0)
-    assert panel.case_count.text() == "201 results"
+    panel.beta.kind.button(0).click()
+    assert panel.run_button.text() == "Run 201 directions"
     assert panel.run_button.isEnabled()
 
 
 def test_sweep_errors_explain_the_reason(qtbot, tmp_path: Path) -> None:
     panel, _ = _panel(qtbot, tmp_path)
-    for field, value in zip(panel.alpha_fields, (10.0, 0.0, 5.0), strict=True):
-        field.setValue(value)
-    message = panel.validation_label.text()
+    panel.alpha.set_values(10.0, 0.0, 5.0)
+    message = panel.validation_message()
     assert "Alpha sweep" in message and "negative" in message
+    assert "negative" in panel.alpha.note.text()
     assert not panel.run_button.isEnabled()
 
-    panel.alpha_fields[2].setValue(-5.0)
+    panel.alpha.step.setValue(-5.0)
     assert panel.run_button.isEnabled()
-    assert panel.case_count.text() == "3 results"
+    assert panel.run_button.text() == "Run 3 directions"
 
 
 def test_duplicate_axis_map_blocks_run_and_reload(qtbot, tmp_path: Path) -> None:
@@ -353,8 +329,8 @@ def test_duplicate_axis_map_blocks_run_and_reload(qtbot, tmp_path: Path) -> None
     assert panel.validation_label.text() == AXIS_MAP_MESSAGE
     assert panel.validation_label.property("severity") == "error"
     assert not panel.run_button.isEnabled()
-    assert panel.advanced_pending is True
-    assert not panel.apply_advanced_button.isEnabled()
+    assert panel.pending_settings_count() == 1
+    assert not panel.apply_button.isEnabled()
     assert not panel.can_reload_model()
     qtbot.keyClick(panel.file_edit, QtCore.Qt.Key.Key_Return)
     assert reloads == []
@@ -369,8 +345,7 @@ def test_enter_in_file_field_loads_the_model_whatever_the_sweep(
 ) -> None:
     panel = ControlPanel()
     qtbot.addWidget(panel)
-    panel.alpha_fields[1].setValue(10.0)
-    panel.alpha_fields[2].setValue(alpha_step)
+    panel.alpha.set_values(0.0, 10.0, alpha_step)
     path = tmp_path / "typed.stl"
     path.touch()
     requests = []
@@ -432,14 +407,14 @@ def test_section_roll_angle_controls_explain_and_step_by_two(qtbot, tmp_path: Pa
 
 
 def test_projection_only_annotations_are_disabled_for_sections(qtbot) -> None:
-    panel = ControlPanel()
-    qtbot.addWidget(panel)
-    panel.sections_mode_button.click()
-    for checkbox in (panel.show_projection_arrow, panel.show_centroid):
+    display = DisplayOptions()
+    qtbot.addWidget(display)
+    display.set_section_mode(True)
+    for checkbox in (display.show_projection_arrow, display.show_centroid):
         assert not checkbox.isEnabled()
         assert "Sections" in checkbox.toolTip()
-    panel.projection_mode_button.click()
-    assert panel.show_projection_arrow.isEnabled() and panel.show_centroid.isEnabled()
+    display.set_section_mode(False)
+    assert display.show_projection_arrow.isEnabled() and display.show_centroid.isEnabled()
 
 
 def test_step_only_settings_are_disabled_for_a_loaded_stl(qtbot, tmp_path: Path) -> None:
@@ -469,48 +444,22 @@ def test_step_only_settings_are_disabled_for_a_loaded_stl(qtbot, tmp_path: Path)
     assert panel.step_metrics.isEnabled()
 
 
-def test_shape_display_options_share_two_columns(qtbot) -> None:
-    panel = ControlPanel()
-    qtbot.addWidget(panel)
-    panel.setStyleSheet(application_stylesheet())
-    panel._section_toggles["Shape Display"].setChecked(True)
-    panel.show_base_face.setEnabled(True)
-    panel.resize(440, 1200)
-    panel.show()
-    qtbot.waitExposed(panel)
-    content = panel.scroll_area.widget()
-
-    def left(widget) -> int:
-        return widget.mapTo(content, QtCore.QPoint(0, 0)).x()
-
-    first = {left(w) for w in (panel.transparent_shape, panel.feature_edges, panel.show_grid)}
-    second = {
-        left(w)
-        for w in (
-            panel.mesh_edges,
-            panel.detailed_overlay,
-            panel.show_projection_arrow,
-            panel.show_base_face,
-        )
-    }
-    assert len(first) == 1 and len(second) == 1
-    assert next(iter(first)) < next(iter(second))
-
-
-def test_newly_exposed_surface_follows_availability(window) -> None:
-    checkbox = window.controls.show_newly_exposed_surface
-    window._set_newly_exposed_surface_available(True)
+def test_newly_exposed_surface_follows_availability(qtbot) -> None:
+    display = DisplayOptions()
+    qtbot.addWidget(display)
+    checkbox = display.show_newly_exposed_surface
+    display.set_newly_exposed_surface_available(True)
     assert checkbox.isEnabled() and checkbox.isChecked()
 
     # A choice made while available is kept for the next model with such surfaces.
     checkbox.setChecked(False)
-    window._set_newly_exposed_surface_available(True)
+    display.set_newly_exposed_surface_available(True)
     assert not checkbox.isChecked()
 
-    window._set_newly_exposed_surface_available(False)
+    display.set_newly_exposed_surface_available(False)
     assert not checkbox.isEnabled() and not checkbox.isChecked()
     # Newly available surfaces are highlighted again automatically.
-    window._set_newly_exposed_surface_available(True)
+    display.set_newly_exposed_surface_available(True)
     assert checkbox.isChecked()
 
 
@@ -935,7 +884,8 @@ def test_view_menu_and_controls_toggle_hide_and_restore_panel(window) -> None:
 def test_base_tolerance_key_editing_preserves_value_on_invalid_input(qtbot) -> None:
     panel = ControlPanel()
     qtbot.addWidget(panel)
-    panel._section_toggles["Advanced"].setChecked(True)
+    panel.tabs.setCurrentIndex(SETTINGS_TAB)
+    panel.tolerances_toggle.setChecked(True)
     panel.show()
     qtbot.waitExposed(panel)
     field = panel.base_tolerance
@@ -1105,8 +1055,8 @@ def test_settings_preserve_default_and_saved_controls_width(
     first.resize(1320, 820)
     first.show()
     qtbot.waitExposed(first)
-    # Empty QSettings must keep the 440/880 initial split instead of stretching to 540px.
-    assert first.controls.width() == pytest.approx(440, abs=10)
+    # Empty QSettings must keep the 400/920 initial split instead of stretching to 540px.
+    assert first.controls.width() == pytest.approx(400, abs=10)
 
     first.root_splitter.setSizes([475, 845])
     qtbot.waitUntil(lambda: abs(first.controls.width() - 475) <= 10, timeout=2000)
