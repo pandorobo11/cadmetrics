@@ -33,16 +33,20 @@ from cadmetrics.types import MeasurementRow, ModelData
 
 PlotterFactory = Callable[[QtWidgets.QWidget], Any]
 
-# (button label, tooltip, direction the camera looks from)
-CAMERA_VIEWS: tuple[tuple[str, str, tuple[float, float, float]], ...] = (
-    ("+X", "View from +X", (1.0, 0.0, 0.0)),
-    ("-X", "View from -X", (-1.0, 0.0, 0.0)),
-    ("+Y", "View from +Y", (0.0, 1.0, 0.0)),
-    ("-Y", "View from -Y", (0.0, -1.0, 0.0)),
-    ("+Z", "View from +Z", (0.0, 0.0, 1.0)),
-    ("-Z", "View from -Z", (0.0, 0.0, -1.0)),
-    ("-X-Y+Z", "Isometric view from -X -Y +Z", (-1.0, -1.0, 1.0)),
-    ("+X+Y-Z", "Isometric view from below (+X +Y -Z)", (1.0, 1.0, -1.0)),
+# (menu label, direction the camera looks from), in groups
+CAMERA_VIEWS: tuple[tuple[tuple[str, tuple[float, float, float]], ...], ...] = (
+    (
+        ("Angled from above (-X-Y+Z)", (-1.0, -1.0, 1.0)),
+        ("Angled from below (+X+Y-Z)", (1.0, 1.0, -1.0)),
+    ),
+    (
+        ("From +X", (1.0, 0.0, 0.0)),
+        ("From -X", (-1.0, 0.0, 0.0)),
+        ("From +Y", (0.0, 1.0, 0.0)),
+        ("From -Y", (0.0, -1.0, 0.0)),
+        ("From +Z", (0.0, 0.0, 1.0)),
+        ("From -Z", (0.0, 0.0, -1.0)),
+    ),
 )
 DEFAULT_CAMERA_DIRECTION = (-1.0, -1.0, 1.0)
 # Keep the orientation triad in the lower-right corner, away from the upper-left overlay.
@@ -280,7 +284,7 @@ class ModelViewer(QtWidgets.QWidget):
     @property
     def auto_align_enabled(self) -> bool:
         """Whether selecting a result turns the camera to its projection direction."""
-        return self.auto_align_button.isChecked()
+        return self.auto_align_action.isChecked()
 
     def fit_view(self) -> None:
         """Fit the model in the view, keeping the current viewing direction."""
@@ -309,7 +313,7 @@ class ModelViewer(QtWidgets.QWidget):
         self._section_mode = enabled
         self.display_options.set_section_mode(enabled)
         # Sections have no projection direction to align the camera with.
-        self.auto_align_button.setVisible(not enabled)
+        self.auto_align_action.setVisible(not enabled)
         if not enabled:
             self._section = None
         self._update_section(render=False)
@@ -441,48 +445,38 @@ class ModelViewer(QtWidgets.QWidget):
         self.controls_button.toggled.connect(self.controls_toggled)
         row.addWidget(self.controls_button)
         row.addSpacing(8)
-        label = QtWidgets.QLabel("View")
-        label.setObjectName("viewerToolbarLabel")
-        label.setToolTip(MOUSE_HINT)
-        row.addWidget(label)
-        self.view_buttons: list[QtWidgets.QToolButton] = []
-        for text, tooltip, direction in CAMERA_VIEWS:
-            button = QtWidgets.QToolButton()
-            button.setObjectName("viewButton")
-            button.setText(text)
-            button.setToolTip(tooltip)
-            button.clicked.connect(
-                lambda _checked=False, direction=direction: self.set_view_direction(direction)
-            )
-            row.addWidget(button)
-            self.view_buttons.append(button)
-        row.addSpacing(8)
+        self.view_button, view_menu = self._menu_button(
+            "View", f"Choose where to look at the model from.\n{MOUSE_HINT}"
+        )
+        view_menu.setToolTipsVisible(True)
+        self.view_actions: list[QtGui.QAction] = []
+        for group in CAMERA_VIEWS:
+            for text, direction in group:
+                view_action = view_menu.addAction(text)
+                view_action.setToolTip("")
+                view_action.triggered.connect(
+                    lambda _checked=False, direction=direction: self.set_view_direction(direction)
+                )
+                self.view_actions.append(view_action)
+            view_menu.addSeparator()
+        self.auto_align_action = view_menu.addAction("Auto-align")
+        self.auto_align_action.setCheckable(True)
+        self.auto_align_action.setChecked(True)
+        self.auto_align_action.setToolTip(AUTO_ALIGN_TOOLTIP)
+        row.addWidget(self.view_button)
         self.fit_button = QtWidgets.QToolButton()
         self.fit_button.setObjectName("viewButton")
         self.fit_button.setText("Fit")
         self.fit_button.setToolTip(f"Fit the model in the view.\n{MOUSE_HINT}")
         self.fit_button.clicked.connect(self.fit_view)
         row.addWidget(self.fit_button)
-        self.auto_align_button = QtWidgets.QToolButton()
-        self.auto_align_button.setObjectName("viewButton")
-        self.auto_align_button.setText("Auto-align")
-        self.auto_align_button.setCheckable(True)
-        self.auto_align_button.setChecked(True)
-        self.auto_align_button.setToolTip(AUTO_ALIGN_TOOLTIP)
-        row.addWidget(self.auto_align_button)
         self.display_options = DisplayOptions()
         self.display_options.changed.connect(self.set_options)
         self.base_face_available.connect(self.display_options.set_base_face_available)
         self.newly_exposed_surface_available.connect(
             self.display_options.set_newly_exposed_surface_available
         )
-        self.display_button = QtWidgets.QToolButton()
-        self.display_button.setObjectName("viewButton")
-        self.display_button.setProperty("menu", True)
-        self.display_button.setText("Display")
-        self.display_button.setToolTip("Choose what the 3D view shows.")
-        self.display_button.setPopupMode(QtWidgets.QToolButton.ToolButtonPopupMode.InstantPopup)
-        menu = QtWidgets.QMenu(self.display_button)
+        self.display_button, menu = self._menu_button("Display", "Choose what the 3D view shows.")
         action = QtWidgets.QWidgetAction(menu)
         action.setDefaultWidget(self.display_options)
         menu.addAction(action)
@@ -490,7 +484,6 @@ class ModelViewer(QtWidgets.QWidget):
         menu.aboutToShow.connect(
             lambda: QtCore.QTimer.singleShot(0, self.display_options.focus_first)
         )
-        self.display_button.setMenu(menu)
         row.addWidget(self.display_button)
         row.addStretch()
         self.save_image_button = QtWidgets.QPushButton("Save View…")
@@ -499,6 +492,18 @@ class ModelViewer(QtWidgets.QWidget):
         self.save_image_button.clicked.connect(self.choose_and_save_image)
         row.addWidget(self.save_image_button)
         return toolbar
+
+    @staticmethod
+    def _menu_button(text: str, tooltip: str) -> tuple[QtWidgets.QToolButton, QtWidgets.QMenu]:
+        button = QtWidgets.QToolButton()
+        button.setObjectName("viewButton")
+        button.setProperty("menu", True)
+        button.setText(text)
+        button.setToolTip(tooltip)
+        button.setPopupMode(QtWidgets.QToolButton.ToolButtonPopupMode.InstantPopup)
+        menu = QtWidgets.QMenu(button)
+        button.setMenu(menu)
+        return button, menu
 
     def set_controls_visible(self, visible: bool) -> None:
         """Keep the Controls toggle button in sync with the View menu."""
@@ -509,8 +514,8 @@ class ModelViewer(QtWidgets.QWidget):
         ready = (
             self._plotter is not None and self._model is not None and self._model.vertex_count > 0
         )
-        for button in self.view_buttons:
-            button.setEnabled(ready)
+        for action in self.view_actions:
+            action.setEnabled(ready)
         self.fit_button.setEnabled(ready)
         self.save_image_button.setEnabled(ready)
 

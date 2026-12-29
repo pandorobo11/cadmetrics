@@ -132,6 +132,7 @@ def test_model_viewer_renders_model_and_result(viewer_window) -> None:
     viewer = window.viewer
     request = CalculationRequest(file=Path("model.stl"))
     model = _model()
+    viewer.display_options.show_overlay.setChecked(True)
     viewer.set_request(request)
     viewer.set_model(model)
 
@@ -199,6 +200,7 @@ def test_grid_toggle_preserves_camera_results_and_other_actors(viewer_window) ->
     viewer = window.viewer
     model = _model()
     request = CalculationRequest(file=model.path)
+    viewer.display_options.show_overlay.setChecked(True)
     viewer.set_model(model)
     viewer.set_result(_row(), request, align_camera=True)
     camera = plotter.camera_position
@@ -283,6 +285,7 @@ def test_invalid_vector_preview_clears_arrow_and_reports_calculation_error(
     viewer_window, monkeypatch, tmp_path: Path
 ) -> None:
     window, plotter = viewer_window
+    window.viewer.display_options.show_overlay.setChecked(True)
     source = tmp_path / "model.stl"
     source.touch()
     errors = []
@@ -376,29 +379,31 @@ def _view_direction(plotter) -> np.ndarray:
 def test_viewer_toolbar_owns_camera_presets_and_image_export(viewer_window) -> None:
     window, plotter = viewer_window
     viewer = window.viewer
-    assert [button.text() for button in viewer.view_buttons][:6] == [
-        "+X",
-        "-X",
-        "+Y",
-        "-Y",
-        "+Z",
-        "-Z",
+    assert [action.text() for action in viewer.view_actions] == [
+        "Angled from above (-X-Y+Z)",
+        "Angled from below (+X+Y-Z)",
+        "From +X",
+        "From -X",
+        "From +Y",
+        "From -Y",
+        "From +Z",
+        "From -Z",
     ]
-    assert not any(button.isEnabled() for button in viewer.view_buttons)
+    assert not any(action.isEnabled() for action in viewer.view_actions)
     assert not viewer.save_image_button.isEnabled()
 
     viewer.set_model(_model())
-    assert all(button.isEnabled() for button in viewer.view_buttons)
+    assert all(action.isEnabled() for action in viewer.view_actions)
     assert viewer.save_image_button.isEnabled()
     assert _view_direction(plotter) == pytest.approx(np.array([-1.0, -1.0, 1.0]) / np.sqrt(3))
 
-    top = viewer.view_buttons[4]
-    top.click()
+    top = viewer.view_actions[6]
+    top.trigger()
     assert _view_direction(plotter) == pytest.approx((0.0, 0.0, 1.0))
 
-    # Clicking the same preset again re-applies it after the user has moved the camera.
+    # Choosing the same preset again re-applies it after the user has moved the camera.
     plotter.camera_position = ((1.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 1.0))
-    top.click()
+    top.trigger()
     assert _view_direction(plotter) == pytest.approx((0.0, 0.0, 1.0))
 
     # The chosen preset is kept for the next model.
@@ -409,9 +414,9 @@ def test_viewer_toolbar_owns_camera_presets_and_image_export(viewer_window) -> N
 def _toolbar_buttons(viewer) -> list:
     return [
         viewer.controls_button,
-        *viewer.view_buttons,
+        viewer.view_button,
         viewer.fit_button,
-        viewer.auto_align_button,
+        viewer.display_button,
         viewer.save_image_button,
     ]
 
@@ -426,6 +431,7 @@ def _assert_toolbar_buttons_fit(viewer) -> None:
 def test_viewer_toolbar_buttons_fit_at_the_default_window_size(viewer_window, qtbot) -> None:
     window, _ = viewer_window
     window.resize(1320, 820)
+    window.show_workspace()
     window.show()
     qtbot.waitExposed(window)
     viewer = window.viewer
@@ -445,8 +451,9 @@ def test_viewer_toolbar_wraps_instead_of_squeezing_wide_buttons(viewer_window, q
     viewer = window.viewer
     toolbar = viewer.save_image_button.parentWidget()
     # Platform fonts can be much wider than the developer's (for example on Windows CI).
-    toolbar.setStyleSheet("#viewButton, #viewerSaveButton { font-size: 26px; }")
+    toolbar.setStyleSheet("#viewButton, #viewerSaveButton { font-size: 60px; }")
     window.resize(1320, 820)
+    window.show_workspace()
     window.show()
     qtbot.waitExposed(window)
     qtbot.waitUntil(lambda: toolbar.width() == viewer.width() > 0)
@@ -463,7 +470,7 @@ def test_fit_keeps_the_view_direction_and_auto_align_can_be_turned_off(viewer_wi
     viewer = window.viewer
     assert not viewer.fit_button.isEnabled()
     assert viewer.auto_align_enabled is True
-    assert "projection direction" in viewer.auto_align_button.toolTip()
+    assert "projection direction" in viewer.auto_align_action.toolTip()
 
     viewer.set_model(_model())
     assert viewer.fit_button.isEnabled()
@@ -479,7 +486,7 @@ def test_fit_keeps_the_view_direction_and_auto_align_can_be_turned_off(viewer_wi
         original(row, request, align_camera=align_camera),
     )
     window._show_result(_row())
-    viewer.auto_align_button.click()
+    viewer.auto_align_action.trigger()
     assert viewer.auto_align_enabled is False
     plotter.camera_position = ((0.0, 5.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 1.0))
     window._show_result(_row())
@@ -488,9 +495,9 @@ def test_fit_keeps_the_view_direction_and_auto_align_can_be_turned_off(viewer_wi
     assert _view_direction(plotter) == pytest.approx((0.0, 1.0, 0.0))
 
     viewer.set_section_mode(True)
-    assert viewer.auto_align_button.isHidden()
+    assert not viewer.auto_align_action.isVisible()
     viewer.set_section_mode(False)
-    assert not viewer.auto_align_button.isHidden()
+    assert viewer.auto_align_action.isVisible()
 
 
 def test_view_image_name_suggests_the_model_name(viewer_window, monkeypatch) -> None:

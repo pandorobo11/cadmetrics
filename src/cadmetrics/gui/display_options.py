@@ -46,12 +46,16 @@ class DisplayOptions(QtWidgets.QWidget):
         self.show_grid = self._check(
             "Grid", True, "Show coordinate grid lines, axis titles, and tick labels."
         )
-        self.show_overlay = self._check("Overlay", True)
+        self.show_overlay = self._check(
+            "Overlay", False, "Show the values in the 3D view, also in its saved image."
+        )
         self.detailed_overlay = self._check(
             "Detailed overlay",
             False,
-            "Show geometry bounds, calculation metadata, and diagnostic values in the 3D view.",
+            "Show geometry bounds, calculation metadata, and diagnostic values in the overlay.",
         )
+        self.detailed_overlay.setEnabled(False)
+        self.show_overlay.toggled.connect(self.detailed_overlay.setEnabled)
 
     def focus_first(self) -> None:
         """Let the keyboard act on the options as soon as the menu opens."""

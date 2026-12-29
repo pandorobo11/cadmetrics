@@ -47,9 +47,10 @@ def main() -> None:
 if QtWidgets is not None:
     from cadmetrics.gui.calculation_controller import CalculationController
     from cadmetrics.gui.control_panel import ControlPanel
-    from cadmetrics.gui.gui_formatters import format_file_selection
+    from cadmetrics.gui.gui_formatters import format_file_selection, result_attitude_text
     from cadmetrics.gui.gui_types import OperationState, SectionDisplay
     from cadmetrics.gui.jobs import AnalysisMode, CalculationRequest
+    from cadmetrics.gui.metrics_bar import MetricsBar
     from cadmetrics.gui.results_panel import ResultsPanel
     from cadmetrics.gui.sections_panel import SectionsPanel
     from cadmetrics.sections import (
@@ -60,6 +61,7 @@ if QtWidgets is not None:
         prepare_section_mesh,
         section_outline,
     )
+    from cadmetrics.gui.start_screen import StartScreen
     from cadmetrics.gui.styles import application_stylesheet
     from cadmetrics.gui.viewer import ModelViewer
     from cadmetrics.types import MeasurementRow, ModelData
@@ -86,6 +88,9 @@ if QtWidgets is not None:
             # The model the projection rows were calculated on. Calculating the other
             # analysis can reload the model while these rows are kept.
             self._results_model: ModelData | None = None
+            # The rows last selected, whose values stay above the 3D view when they go stale.
+            self._shown_row: MeasurementRow | None = None
+            self._shown_section: SectionRow | None = None
             self._running_analysis: AnalysisMode = "projection"
             self._calculation_running = False
             self._close_when_idle = False
@@ -93,7 +98,9 @@ if QtWidgets is not None:
             self._documentation_tempdir: tempfile.TemporaryDirectory[str] | None = None
             self._documentation_index: Path | None = None
             self.controller = CalculationController(self)
+            self.start_screen = StartScreen(self)
             self.controls = ControlPanel(self)
+            self.metrics = MetricsBar(self)
             self.viewer = ModelViewer(self)
             self.results = ResultsPanel(self)
             self.sections = SectionsPanel(self)
@@ -119,7 +126,10 @@ if QtWidgets is not None:
         def _build_ui(self) -> None:
             self.setStyleSheet(application_stylesheet())
             self.root_splitter = QtWidgets.QSplitter(QtCore.Qt.Orientation.Horizontal)
-            self.setCentralWidget(self.root_splitter)
+            self.pages = QtWidgets.QStackedWidget()
+            self.pages.addWidget(self.start_screen)
+            self.pages.addWidget(self.root_splitter)
+            self.setCentralWidget(self.pages)
             self.root_splitter.addWidget(self.controls)
             self.right_splitter = QtWidgets.QSplitter(QtCore.Qt.Orientation.Vertical)
             self.right_splitter.addWidget(self.viewer)
@@ -129,7 +139,13 @@ if QtWidgets is not None:
             self.right_splitter.addWidget(self.results_stack)
             # The results area gets enough height for the Sections chart and its banners.
             self.right_splitter.setSizes([480, 340])
-            self.root_splitter.addWidget(self.right_splitter)
+            right = QtWidgets.QWidget()
+            right_layout = QtWidgets.QVBoxLayout(right)
+            right_layout.setContentsMargins(0, 0, 0, 0)
+            right_layout.setSpacing(0)
+            right_layout.addWidget(self.metrics)
+            right_layout.addWidget(self.right_splitter, 1)
+            self.root_splitter.addWidget(right)
             # Keep the controls panel at its chosen width when the window is resized,
             # and keep hide/show controlled exclusively by the Controls toggle / View menu.
             self.root_splitter.setCollapsible(0, False)
@@ -200,10 +216,14 @@ if QtWidgets is not None:
             help_menu.addAction(documentation_action)
 
         def _connect_components(self) -> None:
+            self.start_screen.open_requested.connect(self._open_file)
+            self.start_screen.sample_requested.connect(self.load_dropped_files)
+            self.start_screen.more_samples_requested.connect(self._open_sample)
             self.controls.calculation_requested.connect(self._calculate)
             self.controls.model_reload_requested.connect(self._load_model)
             self.controls.cancel_requested.connect(self.controller.cancel)
             self.controls.request_changed.connect(self._preview_request)
+            self.controls.pending_changed.connect(self.metrics.set_model_pending)
             self.controls.component_selection_changed.connect(self.viewer.set_component_selection)
             self.controls.component_hovered.connect(self.viewer.set_highlighted_component)
             self.viewer.component_toggle_requested.connect(self.controls.toggle_component)
@@ -214,10 +234,12 @@ if QtWidgets is not None:
             self.viewer.message.connect(self.status.setText)
             self.results.selected_row_changed.connect(self._show_result)
             self.results.rows_changed.connect(self._sync_actions)
+            self.results.rows_changed.connect(self._sync_metrics)
             self.results.error.connect(self._show_error)
             self.results.message.connect(self.status.setText)
             self.sections.selected_row_changed.connect(self._show_section)
             self.sections.rows_changed.connect(self._sync_actions)
+            self.sections.rows_changed.connect(self._sync_metrics)
             self.sections.error.connect(self._show_error)
             self.sections.message.connect(self.status.setText)
             self.controls.analysis_changed.connect(self._on_analysis_changed)
@@ -288,7 +310,9 @@ if QtWidgets is not None:
 
         @QtCore.Slot(object)
         def _on_model_loaded(self, model: ModelData) -> None:
+            self.show_workspace()
             self.controls.set_model(model)
+            self.metrics.set_model(model)
             self.viewer.set_model(model)
             self.viewer.set_request(self._request)
             self.save_image_action.setEnabled(True)
@@ -345,6 +369,8 @@ if QtWidgets is not None:
             result = self.sections.result
             if result is None or self.controls.analysis_mode != "sections":
                 return
+            self._shown_section = row
+            self._sync_metrics()
             model = result.model
             if model is not self.controller.model:
                 self._hide_reloaded_result("sections")
@@ -370,21 +396,16 @@ if QtWidgets is not None:
                 self._show_error(str(exc))
                 return
             unit = row.output_unit
-            place = f"Section x {row.x:.6g} {unit}"
-            flow = []
-            if row.theta_deg is not None:
-                flow.append(f"Mach {row.mach:g}, θ {row.theta_deg:g}°")
-            if row.alpha_deg or row.beta_deg:
-                flow.append(f"α {row.alpha_deg:g}°, β {row.beta_deg:g}°")
-            if flow:
-                place += "  ·  " + ", ".join(flow)
             direction = cut_direction(row.mach, row.theta_deg)
             self.viewer.set_section(
                 SectionDisplay(
                     loops=tuple(loops),
                     direction=(float(direction[0]), float(direction[1]), float(direction[2])),
                     x0=row.x,
-                    overlay_lines=(place, f"Section area  {row.area:.6g} {unit}²"),
+                    overlay_lines=(
+                        f"Section {_section_place(row)}",
+                        f"Section area  {row.area:.6g} {unit}²",
+                    ),
                     axes=mesh[2].axes,
                     request=self._section_results_request,
                 )
@@ -404,7 +425,36 @@ if QtWidgets is not None:
                 row = self.results.selected_row()
                 if row is not None:
                     self._show_result(row)
+            self._sync_metrics()
             self._sync_actions()
+
+        @QtCore.Slot()
+        def _sync_metrics(self) -> None:
+            """Show the last selected area of the current calculation above the 3D view."""
+            if self.controls.analysis_mode == "sections":
+                section = self._shown_section
+                if section is None:
+                    self.metrics.set_result("Section area")
+                    return
+                self.metrics.set_result(
+                    "Section area",
+                    details=_section_place(section),
+                    area=section.area,
+                    unit=section.output_unit,
+                    stale=self.sections.is_stale,
+                )
+                return
+            row = self._shown_row
+            if row is None:
+                self.metrics.set_result("Projected area")
+                return
+            self.metrics.set_result(
+                "Projected area",
+                details=result_attitude_text(row, self._results_request),
+                area=row.projected_area,
+                unit=row.output_unit,
+                stale=self.results.is_stale,
+            )
 
         @QtCore.Slot()
         def _on_cancelled(self) -> None:
@@ -427,6 +477,8 @@ if QtWidgets is not None:
 
         @QtCore.Slot(object)
         def _show_result(self, row: MeasurementRow) -> None:
+            self._shown_row = row
+            self._sync_metrics()
             if self._results_model is not self.controller.model:
                 self._hide_reloaded_result("results")
                 return
@@ -461,8 +513,10 @@ if QtWidgets is not None:
 
         @QtCore.Slot(object)
         def _on_state_changed(self, state: OperationState) -> None:
-            self.controls.set_busy(state)
             busy = state is not OperationState.IDLE
+            if busy:
+                self.show_workspace()
+            self.controls.set_busy(state)
             self.progress_bar.setVisible(busy)
             loading_only = state is OperationState.LOADING and not self._calculation_running
             self.results.set_busy(busy, title="Loading model…" if loading_only else "Calculating…")
@@ -489,11 +543,23 @@ if QtWidgets is not None:
             self.open_sample_action.setEnabled(idle)
             self.recent_menu.setEnabled(idle)
             self.reload_action.setEnabled(idle and self.controls.can_reload_model())
-            self.run_action.setEnabled(idle)
+            # The start screen has no controls to run or to hide.
+            self.run_action.setEnabled(idle and self.workspace_shown)
+            self.toggle_controls_action.setEnabled(self.workspace_shown)
             self.cancel_action.setEnabled(self.controller.state is OperationState.CALCULATING)
             sections = self.controls.analysis_mode == "sections"
             panel = self.sections if sections else self.results
             self.save_csv_action.setEnabled(panel.can_save)
+
+        @property
+        def workspace_shown(self) -> bool:
+            return self.pages.currentWidget() is self.root_splitter
+
+        def show_workspace(self) -> None:
+            """Leave the start screen for the controls, the 3D view, and the results."""
+            if not self.workspace_shown:
+                self.pages.setCurrentWidget(self.root_splitter)
+                self._sync_actions()
 
         def _open_file(self) -> None:
             if self.controls.browse_button.isEnabled():
@@ -535,7 +601,7 @@ if QtWidgets is not None:
             if (
                 not visible
                 and self._controls_visible
-                and self.isVisible()
+                and self.controls.isVisible()
                 and self.controls.width() > 0
             ):
                 self._controls_width = self.controls.width()
@@ -692,7 +758,7 @@ if QtWidgets is not None:
             settings.setValue("window/controls_visible", self._controls_visible)
             controls_width = (
                 self.controls.width()
-                if self._controls_visible and self.isVisible() and self.controls.width() > 0
+                if self.controls.isVisible() and self.controls.width() > 0
                 else self._controls_width
             )
             settings.setValue("window/controls_width", controls_width)
@@ -710,6 +776,10 @@ if QtWidgets is not None:
         def dragEnterEvent(self, event: QtGui.QDragEnterEvent) -> None:  # noqa: N802
             self._accept_model_drag(event)
 
+        def dragLeaveEvent(self, event: QtGui.QDragLeaveEvent) -> None:  # noqa: N802
+            self.start_screen.set_drag_active(False)
+            super().dragLeaveEvent(event)
+
         def dragMoveEvent(self, event: QtGui.QDragMoveEvent) -> None:  # noqa: N802
             self._accept_model_drag(event)
 
@@ -717,11 +787,13 @@ if QtWidgets is not None:
             if _dropped_model_paths(event.mimeData()) and (
                 self.controller.state is OperationState.IDLE
             ):
+                self.start_screen.set_drag_active(True)
                 event.acceptProposedAction()
             else:
                 event.ignore()
 
         def dropEvent(self, event: QtGui.QDropEvent) -> None:  # noqa: N802
+            self.start_screen.set_drag_active(False)
             if self.load_dropped_files(_dropped_model_paths(event.mimeData())):
                 event.acceptProposedAction()
             else:
@@ -749,6 +821,7 @@ if QtWidgets is not None:
             QtWidgets.QMessageBox.critical(self, "cadmetrics error", message)
 
         def _invalidate_results(self) -> None:
+            self._shown_row = None
             self.results.clear()
             self._results_request = None
             self._results_model = None
@@ -757,6 +830,7 @@ if QtWidgets is not None:
             self.progress_bar.setValue(0)
 
         def _invalidate_section_results(self) -> None:
+            self._shown_section = None
             self.sections.clear()
             self._section_results_request = None
             if self.controls.analysis_mode == "sections":
@@ -839,6 +913,16 @@ if QtWidgets is not None:
         if request is None:
             return None
         return request.section_inputs() if analysis == "sections" else request.projection_inputs()
+
+    def _section_place(row: SectionRow) -> str:
+        """Where a section is, with the flow when it differs from Mach 1 along X."""
+        place = f"x {row.x:.6g} {row.output_unit}"
+        flow = []
+        if row.theta_deg is not None:
+            flow.append(f"Mach {row.mach:g}, θ {row.theta_deg:g}°")
+        if row.alpha_deg or row.beta_deg:
+            flow.append(f"α {row.alpha_deg:g}°, β {row.beta_deg:g}°")
+        return f"{place}  ·  {', '.join(flow)}" if flow else place
 
     def _request_paths(request: CalculationRequest) -> tuple[Path, ...]:
         return request.file if isinstance(request.file, tuple) else (request.file,)

@@ -400,6 +400,7 @@ def test_run_action_clicks_only_enabled_run_button(window) -> None:
 
 
 def test_cancel_action_is_enabled_only_while_calculating(window, monkeypatch) -> None:
+    window.show_workspace()
     for state in OperationState:
         monkeypatch.setattr(type(window.controller), "state", property(lambda _self: state))
         window._on_state_changed(state)

@@ -163,6 +163,8 @@ def capture(output: Path) -> None:
     controls, viewer, results = window.controls, window.viewer, window.results
     corner = QtCore.QPoint
 
+    shot.save("gui-start", window.grab())
+
     # One line, with the direction arrow and the centroid in the 3D view.
     shot.load(SATELLITE)
     shot.sweep((0, 90, 15), (0, 0, 1))
@@ -174,6 +176,7 @@ def capture(output: Path) -> None:
     shot.save("gui-main", main)
 
     view = shot.area(viewer._plotter)
+    values = shot.area(window.metrics)
     panel = shot.area(controls)
     run = shot.area(controls.run_button)
     chart = shot.area(results)
@@ -181,13 +184,14 @@ def capture(output: Path) -> None:
     marks = [
         corner(panel.right() - 40, run.center().y()),
         corner(panel.right() - 40, panel.center().y() + 120),
+        corner(values.center().x(), values.center().y()),
         corner(view.right() - 30, view.top() + 30),
         corner(chart.center().x() + 60, chart.top() + 22),
         corner(status.left() + 160, status.center().y() - 1),
     ]
     shot.save("gui-layout", mark(main, marks))
-    model = QtCore.QRect(0, 0, 420, 300)
-    model.moveCenter(view.center() + corner(90, 0))
+    model = QtCore.QRect(0, 0, 420, 340)
+    model.moveCenter(view.center())
     shot.save("gui-direction", main, model)
 
     # Several lines.
@@ -200,7 +204,7 @@ def capture(output: Path) -> None:
     shot.run()
     viewer.set_camera(ANGLED_VIEW)
     shot.settle()
-    shot.save("gui-sections", shot.grab(), shot.area(viewer, window.sections))
+    shot.save("gui-sections", shot.grab(), shot.area(window.metrics, viewer, window.sections))
 
     # The component list, then the previews of excluding and subtracting a component.
     controls.set_analysis_mode("projection")
@@ -212,7 +216,7 @@ def capture(output: Path) -> None:
     shot.settle()
     subtract = shot.grab()
     boxes = QtCore.QRect(0, 0, 330, 230)
-    boxes.moveCenter(view.center() + corner(85, 10))
+    boxes.moveCenter(view.center() + corner(0, 10))
     component_list = shot.area(controls.component_scroll)
     component_list.adjust(-8, 0, 0, 0)
     component_list.setWidth(200)  # The rest of the list is empty.
