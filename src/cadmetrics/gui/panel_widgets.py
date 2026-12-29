@@ -290,6 +290,7 @@ class CaptionedField(QtWidgets.QWidget):
         self._label = QtWidgets.QLabel()
         self._label.setObjectName("fieldCaption")
         self._label.setBuddy(field)
+        self._label.setMinimumWidth(1)  # A long caption does not widen its field.
         layout.addWidget(self._label)
         layout.addWidget(field)
         self.set_caption(text)
