@@ -52,14 +52,14 @@ class RowTableView(QtWidgets.QTableView):
         """Keep the current row in view when the table gets shorter."""
         super().resizeEvent(event)
         row = self.visualRect(self.currentIndex())
-        if row.isValid() and row.top() >= 0 and row.bottom() <= event.oldSize().height():
+        if row.isValid() and row.top() >= 0 and row.bottom() < event.oldSize().height():
             self.show_current_row()
 
     def show_current_row(self) -> None:
         """Scroll up or down to the current row, unless it is in view already."""
         current = self.currentIndex()
         row = self.visualRect(current)
-        if row.isValid() and (row.top() < 0 or row.bottom() > self.viewport().height()):
+        if row.isValid() and (row.top() < 0 or row.bottom() >= self.viewport().height()):
             sideways = self.horizontalScrollBar().value()
             self.scrollTo(current)
             self.horizontalScrollBar().setValue(sideways)

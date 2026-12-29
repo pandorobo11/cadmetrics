@@ -11,7 +11,7 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6 import QtCore  # noqa: E402
+from PySide6 import QtCore, QtWidgets  # noqa: E402
 from test_gui_viewer import _row  # noqa: E402
 
 from cadmetrics import inspect_model  # noqa: E402
@@ -63,6 +63,48 @@ def test_both_are_shown_only_while_the_panel_is_wide(panel, qtbot) -> None:
     assert panel.view.switch.isVisible()
 
 
+def test_narrowing_while_another_panel_is_shown_still_picks_one(panel, qtbot) -> None:
+    before = _shown(panel)
+    stack = QtWidgets.QStackedWidget()
+    qtbot.addWidget(stack)
+    stack.addWidget(panel)
+    stack.addWidget(QtWidgets.QWidget())
+    stack.resize(WIDE, 400)
+    stack.show()
+    qtbot.waitUntil(lambda: _shown(panel) == (True, True))
+
+    stack.setCurrentIndex(1)
+    stack.resize(NARROW, 400)
+    qtbot.waitUntil(lambda: stack.width() == NARROW)
+    stack.setCurrentIndex(0)
+    qtbot.waitUntil(lambda: _shown(panel) == before)
+    assert panel.view.switch.isVisible()
+    panel.setParent(None)  # The fixture closes the panel, not the stack.
+
+
+def test_narrowing_without_results_still_picks_one(qtbot) -> None:
+    panel = ResultsPanel()
+    qtbot.addWidget(panel)
+    panel.resize(WIDE, 400)
+    panel.show()
+    rows = [replace(_row(), alpha_deg=float(a)) for a in range(3)]
+    panel.set_rows(rows)
+    qtbot.waitUntil(lambda: _shown(panel) == (True, True))
+    panel.clear()
+    panel.resize(NARROW, 400)
+    panel.set_rows(rows)
+    qtbot.waitUntil(lambda: _shown(panel) == (True, False))
+    assert panel.view.switch.isVisible()
+
+
+@pytest.mark.parametrize("sizes", [[0, 1200], [1200, 0]])
+def test_divider_cannot_hide_the_chart_or_the_table(panel, qtbot, sizes) -> None:
+    panel.resize(WIDE, 400)
+    qtbot.waitUntil(lambda: _shown(panel) == (True, True))
+    panel.view.moveSplitter(sizes[0], 1)
+    assert min(panel.view.sizes()) >= 200
+
+
 def test_a_row_chosen_in_the_chart_is_in_view_in_the_table(panel, qtbot) -> None:
     panel.chart_view_button.click()
     panel.chart.row_clicked.emit(50)
@@ -71,12 +113,15 @@ def test_a_row_chosen_in_the_chart_is_in_view_in_the_table(panel, qtbot) -> None
 
     def in_view() -> bool:
         row = panel.table.visualRect(panel.table.currentIndex())
-        return row.isValid() and 0 <= row.top() and row.bottom() <= panel.table.viewport().height()
+        return row.isValid() and panel.table.viewport().rect().contains(
+            QtCore.QRect(0, row.top(), 1, row.height())
+        )
 
     qtbot.waitUntil(in_view)
-    panel.resize(WIDE, 300)
-    qtbot.wait(20)
-    assert in_view()
+    for height in range(399, 299, -1):
+        panel.resize(WIDE, height)
+        QtWidgets.QApplication.processEvents()
+        assert in_view(), height
     # And the other way round.
     panel.table.setCurrentIndex(panel.table.model().index(3, panel.table.currentIndex().column()))
     assert panel.chart._selected == 3
