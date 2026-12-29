@@ -1313,3 +1313,19 @@ def test_results_chart_supports_drag_scrubbing_from_a_point(qtbot) -> None:
     )
     chart.mouseReleaseEvent(release)
     assert chart._scrub_series is None
+
+
+def test_tooltips_are_wrapped_instead_of_one_long_line(window) -> None:
+    tooltips = {widget.toolTip() for widget in window.findChildren(QtWidgets.QWidget)}
+    for mode in (window.controls.sections_mode_button, window.controls.projection_mode_button):
+        mode.click()
+        tooltips |= {widget.toolTip() for widget in window.findChildren(QtWidgets.QWidget)}
+    for table in (window.results.table, window.sections.table):
+        model = table.model()
+        tooltips |= {
+            model.headerData(
+                column, QtCore.Qt.Orientation.Horizontal, QtCore.Qt.ItemDataRole.ToolTipRole
+            )
+            for column in range(model.columnCount())
+        }
+    assert [text for text in tooltips if any(len(line) > 90 for line in text.splitlines())] == []

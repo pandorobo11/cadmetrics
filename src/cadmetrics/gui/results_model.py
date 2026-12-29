@@ -5,7 +5,7 @@ from pathlib import Path
 
 from PySide6 import QtCore
 
-from cadmetrics.gui.gui_formatters import format_cell, format_model_file_label
+from cadmetrics.gui.gui_formatters import format_cell, format_model_file_label, wrap_tooltip
 from cadmetrics.gui.table_copy import tsv
 from cadmetrics.result_schema import GUI_RESULT_FIELD_SPECS, RESULT_FIELD_SPECS, CsvValue
 from cadmetrics.types import MeasurementRow
@@ -165,7 +165,7 @@ class ResultsTableModel(QtCore.QAbstractTableModel):
         if role == _DISPLAY_ROLE:
             return header_label(spec.key, self.output_unit)
         if role == _TOOLTIP_ROLE:
-            return spec.gui_tooltip
+            return wrap_tooltip(spec.gui_tooltip)
         if role == _ALIGNMENT_ROLE:
             if self._rows and _is_number(spec.extract_value(self._rows[0])):
                 return _RIGHT_ALIGNMENT

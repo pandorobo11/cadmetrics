@@ -10,7 +10,7 @@ import numpy as np
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from cadmetrics.csv_io import SECTION_CSV_FIELDS, write_rows_csv
-from cadmetrics.gui.gui_formatters import default_export_path, format_cell
+from cadmetrics.gui.gui_formatters import default_export_path, format_cell, wrap_tooltip
 from cadmetrics.gui.results_chart import (
     DETAIL_COLOR,
     IMAGE_SUFFIXES,
@@ -85,13 +85,13 @@ _ALIGNMENT_ROLE = int(QtCore.Qt.ItemDataRole.TextAlignmentRole)
 _LEFT = QtCore.Qt.AlignmentFlag.AlignLeft | QtCore.Qt.AlignmentFlag.AlignVCenter
 _RIGHT = QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter
 DEFAULT_COLUMN_WIDTH = 120
-# Room for the sort indicator, which sectionSizeHint does not include.
-SORT_INDICATOR_ALLOWANCE = 18
-THETA_COMBO_TOOLTIP = (
+# Extra room around a header's text.
+HEADER_WIDTH_ALLOWANCE = 18
+THETA_COMBO_TOOLTIP = wrap_tooltip(
     "Show every roll angle, or one equivalent body with its Sears-Haack reference. "
     "Each roll angle is listed with its wave drag D/q."
 )
-THETA_COMBO_ROLL_ANGLES_TOOLTIP = (
+THETA_COMBO_ROLL_ANGLES_TOOLTIP = wrap_tooltip(
     "The Roll angles chart shows every roll angle; this list filters the Area, Slope, and "
     "Terms charts. Click a point to choose that roll angle."
 )
@@ -197,7 +197,7 @@ class SectionTableModel(QtCore.QAbstractTableModel):
         if role == _DISPLAY_ROLE:
             return section_header_label(spec.key, self.output_unit)
         if role == _TOOLTIP_ROLE:
-            return f"{spec.description}\n{spec.gui_tooltip}"
+            return wrap_tooltip(f"{spec.description}\n{spec.gui_tooltip}")
         if role == _ALIGNMENT_ROLE:
             # Numeric headers sit over their right-aligned values.
             if self._rows and _is_number(spec.extract_value(self._rows[0])):
@@ -940,7 +940,7 @@ class SectionsPanel(QtWidgets.QWidget):
         """Widen columns whose header, which carries the output unit, would be clipped."""
         header = self.table.horizontalHeader()
         for section in range(header.count()):
-            needed = header.sectionSizeHint(section) + SORT_INDICATOR_ALLOWANCE
+            needed = header.sectionSizeHint(section) + HEADER_WIDTH_ALLOWANCE
             if header.sectionSize(section) < needed:
                 header.resizeSection(section, needed)
 
@@ -1034,7 +1034,7 @@ class SectionsPanel(QtWidgets.QWidget):
         button = QtWidgets.QToolButton()
         button.setObjectName("viewButton")
         button.setText(text)
-        button.setToolTip(tooltip)
+        button.setToolTip(wrap_tooltip(tooltip))
         button.setCheckable(True)
         return button
 

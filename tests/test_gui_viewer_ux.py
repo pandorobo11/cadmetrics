@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import subprocess
+import sys
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -12,8 +15,19 @@ from PySide6 import QtWidgets
 
 from cadmetrics.gui.gui_types import ViewerOptions
 from cadmetrics.gui.jobs import CalculationRequest
-from cadmetrics.gui.viewer import EMPTY_STATE_TEXT, OVERLAY_MARGIN, ModelViewer
-from cadmetrics.gui.viewer_geometry import fit_overlay_text, overlay_reserved_fraction
+from cadmetrics.gui.viewer import (
+    EMPTY_STATE_TEXT,
+    OVERLAY_FONT_SIZE,
+    OVERLAY_MARGIN,
+    ModelViewer,
+)
+from cadmetrics.gui.viewer_geometry import (
+    axis_label_count,
+    axis_label_decimals,
+    fit_overlay_text,
+    limit_overlay_lines,
+    overlay_reserved_fraction,
+)
 from cadmetrics.types import MeasurementRow, ModelData
 
 
@@ -29,6 +43,10 @@ class _Actor:
     def __init__(self) -> None:
         self.prop = _TextProperty()
         self.visible = True
+        self.x_label_format = "%.1f"
+        self.y_label_format = "%.1f"
+        self.z_label_format = "%.1f"
+        self.bounds: tuple[float, ...] = ()
 
     def GetProperty(self):
         return self.prop
@@ -43,6 +61,8 @@ REFIT_GRID_BOUNDS = (-9.0, 9.0, -9.0, 9.0, -9.0, 9.0)
 class _Camera:
     def __init__(self) -> None:
         self.parallel_scale = 1.0
+        self.distance = 1.0
+        self.view_angle = 90.0
         self.window_center = (0.0, 0.0)
 
     def zoom(self, factor) -> None:
@@ -57,6 +77,8 @@ class _Plotter(QtWidgets.QWidget):
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
+        # An unshown widget is 30 px high, too short for the overlay.
+        self.resize(900, 560)
         self.actors: dict[_Actor, tuple[str, object, dict]] = {}
         self.lights: list = []
         self.camera = _Camera()
@@ -99,6 +121,8 @@ class _Plotter(QtWidgets.QWidget):
         return actor
 
     def show_grid(self, **kwargs):
+        for grid in self.active("grid"):
+            del self.actors[grid]
         return self._add("grid", None, {**kwargs, "render": False})
 
     def add_mesh(self, mesh, **kwargs):
@@ -241,6 +265,230 @@ def test_fit_overlay_text_wraps_and_elides() -> None:
     assert len(long) == 3
     assert long[-1].endswith("…")
     assert all(len(line) <= 20 for line in long)
+
+
+def test_limit_overlay_lines_counts_what_it_leaves_out() -> None:
+    text = "a\nb\nc\nd"
+    assert limit_overlay_lines(text, 4) == text
+    assert limit_overlay_lines(text, 3) == "a\nb\n… 2 more lines"
+    assert limit_overlay_lines(text, 5, footer="end") == f"{text}\nend"
+    assert limit_overlay_lines(text, 4, footer="end") == "a\nb\n… 2 more lines\nend"
+    assert limit_overlay_lines("a\nb\nc", 2, footer="end") == "… 3 more lines\nend"
+    # Too short even for the footer: the text still keeps to the limit.
+    assert limit_overlay_lines("a", 2, footer="x\ny\nz") == "x\n… 3 more lines"
+    assert limit_overlay_lines("a\nb", 1) == "… 2 more lines"
+
+
+def test_axis_label_count_follows_the_room_on_screen() -> None:
+    even = (26.0, 26.0, 26.0)
+    assert axis_label_count(100.0, 1.0, even) == 3
+    assert axis_label_count(40.0, 1.0, even) == 2
+    assert axis_label_count(20.0, 1.0, even) == 0
+    # The middle label needs room beside the wider end, as in 0.0, 2500.0, 5000.0.
+    assert axis_label_count(90.0, 1.0, (20.0, 50.0, 50.0)) == 2
+    assert axis_label_count(100.0, 1.0, (20.0, 50.0, 50.0)) == 3
+    # Labels of an axis that points nearly at the viewer are too flat to read.
+    assert axis_label_count(100.0, 0.2, even) == 0
+
+
+def test_axis_label_decimals_tell_the_middle_from_the_ends() -> None:
+    assert [axis_label_decimals(length) for length in (5000.0, 30.0, 1.0, 0.2)] == [1, 1, 1, 1]
+    assert [axis_label_decimals(length) for length in (0.1, 0.01, 0.0001)] == [2, 3, 5]
+    assert axis_label_decimals(0.0) == 1
+
+
+def test_short_view_says_how_many_overlay_lines_are_missing(viewer) -> None:
+    from cadmetrics.gui.gui_types import SectionDisplay
+
+    widget, plotter = viewer
+    widget.set_model(_model())
+    widget.set_section_mode(True)
+    widget.set_options(ViewerOptions(detailed_overlay=True))
+    widget.set_section(
+        SectionDisplay(
+            loops=(),
+            direction=(1.0, 0.0, 0.0),
+            x0=0.5,
+            overlay_lines=("Section x 0.5 m", "Section area 1 m²"),
+        )
+    )
+
+    def overlay() -> list[str]:
+        widget._update_overlay()
+        return [line.strip() for line in plotter.actors[widget._overlay_actor][1].splitlines()]
+
+    full = overlay()
+    assert not any("more line" in line for line in full)
+    plotter.resize(900, 140)
+    short = overlay()
+    assert len(short) <= (140 - 2 * OVERLAY_MARGIN) / OVERLAY_FONT_SIZE
+    # The values of the selected section stay in view.
+    assert short[-2:] == ["Section x 0.5 m", "Section area 1 m²"]
+    assert short[-3] == f"… {len(full) - len(short) + 1} more lines"
+
+
+def test_grid_labels_follow_the_camera(viewer) -> None:
+    widget, plotter = viewer
+    widget.set_model(_model())
+
+    def labels(axis: str) -> int:
+        """Return how many labels the axis shows; without labels it has no title either."""
+        ((_kind, _data, options),) = plotter.active("grid").values()
+        assert options[f"show_{axis}labels"] == bool(options[f"{axis}title"].strip())
+        return options[f"n_{axis}labels"] if options[f"show_{axis}labels"] else 0
+
+    def set_bounds(*bounds: float) -> None:
+        widget._mesh_polydata = SimpleNamespace(bounds=bounds)
+        widget._sync_grid_bounds()
+
+    def look(direction, unit_pixels: float) -> None:
+        plotter.camera.GetDirectionOfProjection = lambda: direction
+        # A camera whose labels are drawn at their nominal size.
+        plotter.camera.parallel_scale = plotter.height() / (2.0 * unit_pixels)
+        plotter.camera.distance = plotter.camera.parallel_scale
+        widget._sync_grid_labels()
+
+    set_bounds(-1.5, 1.5, -0.5, 0.5, -0.5, 0.5)
+    look((-1.0, 0.0, 0.0), 200.0)
+    assert [labels(axis) for axis in "xyz"] == [0, 3, 3]
+    grid = widget._grid_actor
+    look((-1.0, 0.0, 0.0), 40.0)
+    assert [labels(axis) for axis in "xyz"] == [0, 2, 2]
+    # VTK does not redraw a changed grid reliably, so the labels need a new one.
+    assert widget._grid_actor is not grid
+    grid = widget._grid_actor
+    # Zooming scales the labels with the model, so it does not make room for more.
+    plotter.camera.parallel_scale /= 5.0
+    widget._sync_grid_labels()
+    assert widget._grid_actor is grid
+    look((0.0, -1.0, 0.0), 15.0)
+    assert [labels(axis) for axis in "xyz"] == [2, 0, 0]
+    # 2500.0 is as wide as 5000.0, so the short 0.0 leaves no extra room for it.
+    set_bounds(0.0, 5000.0, 0.0, 5000.0, 0.0, 5000.0)
+    look((0.0, -1.0, 0.0), 105.0 / 5000.0)
+    assert labels("x") == 2
+    look((0.0, -1.0, 0.0), 130.0 / 5000.0)
+    assert labels("x") == 3
+    # The decimals follow the size of the model.
+    set_bounds(0.0, 0.01, 0.0, 0.1, 0.0, 1.0)
+    look((0.0, -1.0, 0.0), 130.0)
+    grid = widget._grid_actor
+    assert (grid.x_label_format, grid.y_label_format, grid.z_label_format) == (
+        "%.3f",
+        "%.2f",
+        "%.1f",
+    )
+    plotter.camera.parallel_scale = 0.0
+    widget._sync_grid_labels()
+
+
+_DRAW_GRID_LABELS = """
+import itertools
+from types import SimpleNamespace
+
+import pyvista as pv
+
+pv.Plotter(off_screen=True).screenshot(return_img=True)
+print("can draw", flush=True)
+
+from cadmetrics.gui.viewer import ModelViewer
+
+
+class Viewer:
+    _component_preview_shown = False
+    _grid_layout = None
+    _options = SimpleNamespace(show_grid=True)
+    _add_grid = ModelViewer._add_grid
+    _update_grid = ModelViewer._update_grid
+    _sync_grid_bounds = ModelViewer._sync_grid_bounds
+    _sync_grid_labels = ModelViewer._sync_grid_labels
+
+    def _device_pixel_ratio(self):
+        return 1.0
+
+    def _view_size(self):
+        return tuple(self._plotter.window_size)
+
+
+# Draw one plotter at each window height and view in turn; yield each image and the X labels.
+def draw(mesh, *steps):
+    viewer = Viewer()
+    viewer._mesh_polydata = mesh
+    viewer._plotter = plotter = pv.Plotter(off_screen=True, window_size=(500, 500))
+    plotter.add_mesh(mesh)
+    viewer._add_grid([3, 3, 3])
+    plotter.enable_parallel_projection()
+    plotter.renderer.AddObserver("StartEvent", lambda *_args: viewer._sync_grid_labels())
+    if not steps:
+        yield viewer
+    for height, view in steps:
+        # The size sets the camera, so it is the same for every plotter.
+        plotter.window_size = (500, 500)
+        getattr(plotter, view)()
+        # Keep the axis titles inside the image.
+        plotter.camera.zoom(0.6)
+        plotter.window_size = (500, height)
+        # The viewer sets the bounds again whenever it is resized.
+        viewer._sync_grid_bounds()
+        yield plotter.screenshot(return_img=True), viewer._grid_actor.x_labels
+
+
+# VTK changes the decimals of the small box while drawing it.
+for mesh, tall, short, labels in (
+    (pv.Cube(center=(1000.0, 1000.0, 0.0)), 500, 160, ["999.5", "1000.0", "1000.5"]),
+    (pv.Box((0.0, 0.01, 0.0, 0.05, 0.0, 0.01)), 900, 450, ["0.000", "0.005", "0.010"]),
+):
+    # 40 is too short for any label.
+    steps = [(tall, "view_xy"), (short, "view_xy"), (40, "view_xy"), (tall, "view_isometric")]
+    fresh = {step: next(draw(mesh, step)) for step in steps}
+    assert fresh[steps[0]][1] == labels, fresh[steps[0]][1]
+    assert fresh[steps[1]][1] == labels[::2], fresh[steps[1]][1]
+    sequence = list(itertools.chain(*itertools.product(steps, repeat=3)))
+    for index, (image, _) in enumerate(draw(mesh, *sequence)):
+        assert (image == fresh[sequence[index]][0]).all(), sequence[: index + 1][-4:]
+
+# PyVista draws a frame while it removes a grid, which must not bring the grid back.
+viewer = next(draw(pv.Cube()))
+viewer._plotter.view_xy()
+viewer._plotter.screenshot(return_img=True)
+for shown in (False, True, False, True):
+    viewer._options = SimpleNamespace(show_grid=shown)
+    viewer._update_grid()
+    viewer._plotter.screenshot(return_img=True)
+    props = viewer._plotter.renderer.GetViewProps()
+    grids = [prop for prop in props if prop.IsA("vtkCubeAxesActor")]
+    assert len(grids) == shown, (shown, len(grids))
+print("done", flush=True)
+"""
+
+
+def test_grid_does_not_depend_on_what_was_drawn_before() -> None:
+    pytest.importorskip("pyvista")
+    # In its own process, because VTK can crash where nothing can be drawn.
+    result = subprocess.run(
+        [sys.executable, "-c", _DRAW_GRID_LABELS], capture_output=True, text=True, timeout=120
+    )
+    if "can draw" not in result.stdout:
+        pytest.skip("VTK cannot draw off screen here")
+    assert "done" in result.stdout, result.stderr
+
+
+def test_frames_drawn_while_clearing_do_not_make_a_grid(viewer, monkeypatch) -> None:
+    widget, plotter = viewer
+    plotter.camera.GetDirectionOfProjection = lambda: (0.0, 0.0, -1.0)
+    widget.set_model(_model())
+    widget._sync_grid_labels()
+    made = []
+
+    def clear() -> None:
+        widget._sync_grid_labels()
+        made.append(widget._grid_actor)
+        plotter.actors.clear()
+
+    monkeypatch.setattr(plotter, "clear", clear)
+    widget.set_model(_model())
+    assert made == [None]
+    assert len(plotter.active("grid")) == 1
 
 
 def test_overlay_reserved_fraction_is_bounded() -> None:
