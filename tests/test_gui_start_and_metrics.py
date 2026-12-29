@@ -157,13 +157,25 @@ def test_closing_on_the_start_screen_keeps_the_saved_layout(make_window, qtbot, 
     first.root_splitter.setSizes([470, 850])
     first.right_splitter.setSizes([300, 420])
     qtbot.waitUntil(lambda: abs(first.controls.width() - 470) <= 10)
-    width, heights = first.controls.width(), first.right_splitter.sizes()
     first.close()
 
     second = make_window(settings())
     second.resize(1320, 820)
     second.show()
     qtbot.waitExposed(second)
+
+    # Another window saves its layout while this one stays on the start screen.
+    other = make_window(settings())
+    other.resize(1320, 820)
+    other.show_workspace()
+    other.show()
+    qtbot.waitExposed(other)
+    other.root_splitter.setSizes([420, 900])
+    other.right_splitter.setSizes([420, 300])
+    qtbot.waitUntil(lambda: abs(other.controls.width() - 420) <= 10)
+    width, heights = other.controls.width(), other.right_splitter.sizes()
+    other.set_controls_visible(False)
+    other.close()
     second.close()
 
     third = make_window(settings())
@@ -171,6 +183,8 @@ def test_closing_on_the_start_screen_keeps_the_saved_layout(make_window, qtbot, 
     third.show()
     qtbot.waitExposed(third)
     third.show_workspace()
+    assert third.controls_visible is False
+    third.set_controls_visible(True)
     qtbot.waitUntil(lambda: third.controls.isVisible() and third.controls.width() > 0)
     assert third.controls.width() == pytest.approx(width, abs=10)
     assert third.right_splitter.sizes() == pytest.approx(heights, abs=10)

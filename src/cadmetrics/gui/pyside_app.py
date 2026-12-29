@@ -753,15 +753,17 @@ if QtWidgets is not None:
             if settings is None:
                 return
             settings.setValue("window/geometry", self.saveGeometry())
-            settings.setValue("window/root_splitter", self.root_splitter.saveState())
-            settings.setValue("window/right_splitter", self.right_splitter.saveState())
-            settings.setValue("window/controls_visible", self._controls_visible)
-            controls_width = (
-                self.controls.width()
-                if self.controls.isVisible() and self.controls.width() > 0
-                else self._controls_width
-            )
-            settings.setValue("window/controls_width", controls_width)
+            # A window still on the start screen must not undo the layout saved by another one.
+            if self.workspace_shown:
+                settings.setValue("window/root_splitter", self.root_splitter.saveState())
+                settings.setValue("window/right_splitter", self.right_splitter.saveState())
+                settings.setValue("window/controls_visible", self._controls_visible)
+                controls_width = (
+                    self.controls.width()
+                    if self.controls.isVisible() and self.controls.width() > 0
+                    else self._controls_width
+                )
+                settings.setValue("window/controls_width", controls_width)
             settings.setValue("units/output_unit", self.controls.output_unit.currentText())
             if self.controls.last_directory:
                 settings.setValue("files/last_directory", self.controls.last_directory)

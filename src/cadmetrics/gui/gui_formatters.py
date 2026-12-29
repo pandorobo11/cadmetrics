@@ -293,7 +293,7 @@ def format_metric(value: float | None) -> str:
 
 
 def _format_angle(value: float | None) -> str:
-    return "n/a" if value is None else f"{value:.3g}"
+    return "n/a" if value is None else f"{value:.6g}"
 
 
 def _format_vector(value: float | None) -> str:
@@ -301,4 +301,4 @@ def _format_vector(value: float | None) -> str:
 
 
 def _format_sweep(start: float, end: float, step: float) -> str:
-    return f"{start:.3g}" if start == end else f"{start:.3g}:{end:.3g}:{step:.3g}"
+    return f"{start:.6g}" if start == end else f"{start:.6g}:{end:.6g}:{step:.6g}"
