@@ -89,8 +89,8 @@ msgstr "``Run``\\ （計算の実行）をクリックします。テーブル�
 msgid "Click a row (for example alpha ``60``) to point the 3D view along that direction and show its projected area (``3.17777 m²``) above the view."
 msgstr "いずれかの行（たとえば alpha ``60``）をクリックすると、3D ビューがその投影方向に向き、ビューの上部に投影面積（``3.17777 m²``）が表示されます。"
 
-msgid "Click ``Chart`` above the results to plot projected area against alpha."
-msgstr "結果の上部にある ``Chart`` をクリックすると、alpha に対する投影面積のグラフが表示されます。"
+msgid "In a wide window, the chart of projected area against alpha is already shown beside the table; otherwise click ``Chart`` above the results."
+msgstr "ウィンドウが広い場合は、alpha に対する投影面積のグラフがテーブルの横にすでに表示されています。そうでない場合は、結果の上部にある ``Chart`` をクリックします。"
 
 msgid "Click ``Save CSV…`` to save the table."
 msgstr "``Save CSV…`` をクリックしてテーブルを保存します。"

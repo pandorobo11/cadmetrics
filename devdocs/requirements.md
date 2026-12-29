@@ -139,7 +139,10 @@ view are dimmed; after inputs change, the last selected area stays dimmed and ma
 The 3D viewer toolbar provides `Controls`, a `View` menu (angled and axis camera directions, plus
 `Auto-align` in `Projected area` mode), `Fit`, a `Display` menu (transparency, mesh and feature
 edges, base face, newly exposed surface, projection arrow, centroid, grid, and `Overlay` /
-`Detailed overlay` options, with `Overlay` off by default), and `Save View…`.
+`Detailed overlay` options, with `Overlay` off by default), and `Save View…`. In both `Projected area`
+and `Sections` modes, the result chart and table appear side by side in a horizontal splitter when
+the results area is at least 1000 pixels wide (hiding the `Table` / `Chart` switch); below that
+width, the switch above the results picks one.
 
 ## CSV Columns
 

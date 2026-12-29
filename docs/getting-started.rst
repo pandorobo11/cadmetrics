@@ -69,7 +69,8 @@ GUI
 6. Click a row (for example alpha ``60``) to point the 3D view along that direction and show its
    projected area (``3.17777 m²``) above the view.
 
-7. Click ``Chart`` above the results to plot projected area against alpha.
+7. In a wide window, the chart of projected area against alpha is already shown beside the table;
+   otherwise click ``Chart`` above the results.
 
 8. Click ``Save CSV…`` to save the table.
 
