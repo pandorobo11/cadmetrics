@@ -146,7 +146,7 @@ When a STEP model has several solids, cadmetrics merges them into one solid (a
 :ref:`boolean union <glossary-boolean-union>`) before measuring, so overlapping volume and surface
 are counted only once. In rare cases the merge fails. cadmetrics then measures the solids without
 merging and adds the warning ``Could not boolean-union``: volume and surface area may count
-overlaps twice. Projected area is not affected. In ``Subtract unchecked`` mode, a failed merge
+overlaps twice. Projected area is not affected. In ``Subtract`` mode, a failed merge
 stops loading with an error instead.
 
 STL files are never merged, so overlapping STL parts always count their overlap twice in volume and

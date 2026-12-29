@@ -200,8 +200,8 @@ msgstr "部品同士が重なっている場合は、出力前に結合した ST
 msgid "Several solids and overlaps"
 msgstr "複数のソリッドと重なり"
 
-msgid "When a STEP model has several solids, cadmetrics merges them into one solid (a :ref:`boolean union <glossary-boolean-union>`) before measuring, so overlapping volume and surface are counted only once. In rare cases the merge fails. cadmetrics then measures the solids without merging and adds the warning ``Could not boolean-union``: volume and surface area may count overlaps twice. Projected area is not affected. In ``Subtract unchecked`` mode, a failed merge stops loading with an error instead."
-msgstr "STEP モデルに複数のソリッドが含まれている場合、cadmetrics は計測前にそれらを 1 つのソリッドに結合（:ref:`ブーリアン和 <glossary-boolean-union>`）します。これにより、重なり合う部分の体積や表面積は 1 回だけ数えられます。まれに結合が失敗することがあります。その場合、cadmetrics は結合せずに計測を続け、``Could not boolean-union`` の警告を出します。この状態では体積や表面積で重なりが二重に数えられる可能性があります。投影面積には影響しません。なお、``Subtract unchecked`` モードで結合に失敗した場合は、警告ではなくエラーとなって読み込みが停止します。"
+msgid "When a STEP model has several solids, cadmetrics merges them into one solid (a :ref:`boolean union <glossary-boolean-union>`) before measuring, so overlapping volume and surface are counted only once. In rare cases the merge fails. cadmetrics then measures the solids without merging and adds the warning ``Could not boolean-union``: volume and surface area may count overlaps twice. Projected area is not affected. In ``Subtract`` mode, a failed merge stops loading with an error instead."
+msgstr "STEP モデルに複数のソリッドが含まれている場合、cadmetrics は計測前にそれらを 1 つのソリッドに結合（:ref:`ブーリアン和 <glossary-boolean-union>`）します。これにより、重なり合う部分の体積や表面積は 1 回だけ数えられます。まれに結合が失敗することがあります。その場合、cadmetrics は結合せずに計測を続け、``Could not boolean-union`` の警告を出します。この状態では体積や表面積で重なりが二重に数えられる可能性があります。投影面積には影響しません。なお、``Subtract`` モードで結合に失敗した場合は、警告ではなくエラーとなって読み込みが停止します。"
 
 msgid "STL files are never merged, so overlapping STL parts always count their overlap twice in volume and surface area."
 msgstr "STL ファイルは結合されないため、重なり合う STL 部品の体積と表面積では重なり部分が常に二重に数えられます。"

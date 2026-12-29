@@ -207,7 +207,7 @@ unit. Supported by the base ``cadmetrics`` install. See
 Subtract mode
 -------------
 
-A STEP component mode (``subtract``, GUI ``Subtract unchecked``) that cuts unselected components away
+A STEP component mode (``subtract``, GUI ``Subtract``) that cuts unselected components away
 from the selected components instead of simply leaving them out. See
 :ref:`STEP components <concepts-step-components>`.
 

@@ -323,8 +323,8 @@ msgstr "``1e-6``"
 msgid "How close to the rear end a face must be to count as base area, as a fraction of the model size."
 msgstr "ベース面積として数えるために後端からどれだけ近い位置にあるべきかを、モデルサイズに対する比率で指定する。"
 
-msgid "These match the CLI options of the same name (see :ref:`Using the CLI <cli-options>`) and the GUI's ``Advanced`` settings. For the mesh options, see :doc:`Accuracy and Mesh Settings <accuracy>`."
-msgstr "これらは同じ名前の CLI オプション（:ref:`CLI の使い方 <cli-options>`\\ を参照）や GUI の ``Advanced`` 設定と対応しています。メッシュ関連オプションの詳細は\\ :doc:`精度とメッシュ設定 <accuracy>`\\ を参照してください。"
+msgid "These match the CLI options of the same name (see :ref:`Using the CLI <cli-options>`) and the GUI's ``Model settings`` and ``Components`` tabs. For the mesh options, see :doc:`Accuracy and Mesh Settings <accuracy>`."
+msgstr "これらは同じ名前の CLI オプション（:ref:`CLI の使い方 <cli-options>`\\ を参照）や GUI の ``Model settings`` および ``Components`` タブと対応しています。メッシュ関連オプションの詳細は\\ :doc:`精度とメッシュ設定 <accuracy>`\\ を参照してください。"
 
 msgid "Version and sample models"
 msgstr "バージョンとサンプルモデル"

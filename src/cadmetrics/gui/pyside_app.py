@@ -76,7 +76,7 @@ if QtWidgets is not None:
             self._has_saved_geometry = False
             self._recent_files: list[tuple[Path, ...]] = []
             self._controls_visible = True
-            self._controls_width = 440
+            self._controls_width = 400
             # Current inputs, and the inputs that produced the rows in the results panel.
             self._request: CalculationRequest | None = None
             self._results_request: CalculationRequest | None = None
@@ -136,7 +136,7 @@ if QtWidgets is not None:
             self.root_splitter.setCollapsible(1, False)
             self.root_splitter.setStretchFactor(0, 0)
             self.root_splitter.setStretchFactor(1, 1)
-            self.root_splitter.setSizes([440, 880])
+            self.root_splitter.setSizes([400, 920])
 
             self.status = QtWidgets.QLabel("Ready")
             self.progress_bar = QtWidgets.QProgressBar()
@@ -162,7 +162,7 @@ if QtWidgets is not None:
             self.reload_action.setShortcut(QtGui.QKeySequence("Ctrl+Shift+R"))
             self.reload_action.setToolTip("Read the model files again from disk.")
             self.reload_action.triggered.connect(self._reload_model)
-            self.run_action = QtGui.QAction("Run Sweep", self)
+            self.run_action = QtGui.QAction("Run", self)
             # Qt maps Ctrl to Command on macOS.
             self.run_action.setShortcut(QtGui.QKeySequence("Ctrl+R"))
             self.run_action.triggered.connect(self._run_sweep)
@@ -203,7 +203,6 @@ if QtWidgets is not None:
             self.controls.calculation_requested.connect(self._calculate)
             self.controls.model_reload_requested.connect(self._load_model)
             self.controls.cancel_requested.connect(self.controller.cancel)
-            self.controls.viewer_options_changed.connect(self.viewer.set_options)
             self.controls.request_changed.connect(self._preview_request)
             self.controls.component_selection_changed.connect(self.viewer.set_component_selection)
             self.controls.component_hovered.connect(self.viewer.set_highlighted_component)
@@ -211,10 +210,6 @@ if QtWidgets is not None:
             if hasattr(self.viewer, "controls_toggled"):
                 self.viewer.controls_toggled.connect(self.set_controls_visible)
             self.controls.error.connect(self._show_error)
-            self.viewer.base_face_available.connect(self._set_base_face_available)
-            self.viewer.newly_exposed_surface_available.connect(
-                self._set_newly_exposed_surface_available
-            )
             self.viewer.error.connect(self._show_error)
             self.viewer.message.connect(self.status.setText)
             self.results.selected_row_changed.connect(self._show_result)
@@ -276,7 +271,7 @@ if QtWidgets is not None:
             except Exception as exc:
                 self._show_error(str(exc))
                 return
-            self.controls.mark_model_changes_applied()
+            self.controls.remember_requested_settings()
             self._request = request
             self._invalidate_results()
             self._invalidate_section_results()
@@ -497,7 +492,6 @@ if QtWidgets is not None:
             self.run_action.setEnabled(idle)
             self.cancel_action.setEnabled(self.controller.state is OperationState.CALCULATING)
             sections = self.controls.analysis_mode == "sections"
-            self.run_action.setText("Run Sections" if sections else "Run Sweep")
             panel = self.sections if sections else self.results
             self.save_csv_action.setEnabled(panel.can_save)
 
@@ -710,12 +704,7 @@ if QtWidgets is not None:
         def load_dropped_files(self, paths: tuple[Path, ...]) -> bool:
             if not paths or self.controller.state is not OperationState.IDLE:
                 return False
-            self.controls.set_file_paths(paths)
-            # ControlPanel has no public "load these files" API, and control_panel.py is
-            # owned elsewhere. Reuse the exact steps of its Browse handler: reset the
-            # component filter for the new files, then emit model_reload_requested.
-            self.controls._clear_components()
-            self.controls._apply_advanced_settings()
+            self.controls.load_files(paths)
             return True
 
         def dragEnterEvent(self, event: QtGui.QDragEnterEvent) -> None:  # noqa: N802
@@ -737,31 +726,6 @@ if QtWidgets is not None:
                 event.acceptProposedAction()
             else:
                 event.ignore()
-
-        @QtCore.Slot(bool)
-        def _set_base_face_available(self, available: bool) -> None:
-            self.controls.show_base_face.setEnabled(available)
-            self.controls.show_base_face.setToolTip(
-                "Highlight the Xmax base face." if available else "No Xmax base face found."
-            )
-            if not available:
-                self.controls.show_base_face.setChecked(False)
-
-        @QtCore.Slot(bool)
-        def _set_newly_exposed_surface_available(self, available: bool) -> None:
-            checkbox = self.controls.show_newly_exposed_surface
-            was_available = checkbox.isEnabled()
-            checkbox.setEnabled(available)
-            checkbox.setToolTip(
-                "Highlight surfaces newly exposed by subtraction."
-                if available
-                else "No newly exposed subtraction surfaces found."
-            )
-            if not available:
-                checkbox.setChecked(False)
-            elif not was_available:
-                # A subtraction that newly exposes surfaces highlights them at once.
-                checkbox.setChecked(True)
 
         def _show_documentation(self) -> None:
             if self._documentation_index is None:

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -9,8 +10,14 @@ pytest.importorskip("PySide6")
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from cadmetrics.gui.control_panel import ControlPanel
+from cadmetrics.gui.control_panel import (
+    ATTITUDE_TAB,
+    COMPONENTS_TAB,
+    SETTINGS_TAB,
+    ControlPanel,
+)
 from cadmetrics.gui.gui_types import OperationState
+from cadmetrics.gui.panel_widgets import SegmentedControl
 from cadmetrics.types import ModelData
 
 
@@ -40,11 +47,32 @@ def _panel(qtbot, tmp_path: Path, name: str = "model.stl") -> ControlPanel:
     return panel
 
 
-def test_multi_file_summary_lists_all_names(qtbot, tmp_path: Path) -> None:
+def test_model_summary_names_the_units_and_components(qtbot, tmp_path: Path) -> None:
     panel = _panel(qtbot, tmp_path)
-    model = _model(Path("a.step;b.step"), ("A", "B"))
-    panel.set_model(model)
-    assert panel.model_summary.text().startswith("a.step + b.step · STEP")
+    assert not panel.details_button.isEnabled()
+    panel.set_model(_model(Path("a.step;b.step"), ("A", "B")))
+    assert panel.model_summary.text() == "STEP · 2 components · results in m"
+    panel.set_model(replace(_model(Path("a.step"), ("A", "B")), selected_components=(1,)))
+    assert panel.model_summary.text() == "STEP · 1 of 2 components · results in m"
+    # An STL file has no unit, so the summary names the one it was read with.
+    panel.set_model(replace(_model(tmp_path / "model.stl", fmt="stl"), output_unit="mm"))
+    assert panel.model_summary.text() == "STL · read as m · results in mm"
+
+
+def test_details_button_opens_the_model_details_and_counts_warnings(qtbot, tmp_path) -> None:
+    panel = _panel(qtbot, tmp_path)
+    panel.set_model(_model(tmp_path / "model.stl", fmt="stl"))
+    assert panel.details_button.text() == "Details"
+    panel.set_model(
+        replace(_model(tmp_path / "model.stl", fmt="stl"), warnings=("Mesh is not watertight.",))
+    )
+    assert panel.details_button.text() == "1 warning"
+    panel.show()
+    qtbot.waitExposed(panel)
+    panel.details_button.click()
+    assert panel.details_popup.isVisible()
+    assert "Mesh is not watertight." in panel.model_info.toPlainText()
+    panel.details_popup.close()
 
 
 def test_run_disabled_with_message_when_inputs_invalid(qtbot, tmp_path: Path) -> None:
@@ -62,13 +90,18 @@ def test_run_disabled_with_message_when_inputs_invalid(qtbot, tmp_path: Path) ->
     assert panel.run_button.isEnabled() is True
     assert panel.validation_label.isHidden() is True
 
-    panel.alpha_fields[0].setValue(0.0)
-    panel.alpha_fields[1].setValue(10.0)
-    panel.alpha_fields[2].setValue(0.0)
+    panel.alpha.set_values(0.0, 10.0, 0.0)
     assert panel.run_button.isEnabled() is False
-    assert "sweep" in panel.validation_label.text().lower()
-    panel.alpha_fields[2].setValue(5.0)
+    assert panel.alpha.note.text() == "Sweep step must not be zero."
+    assert panel.alpha.step.property("invalid") is True
+    assert panel.validation_label.text() == "Fix the marked value."
+    # The reason is spelled out while the marked field is on another tab.
+    panel.tabs.setCurrentIndex(SETTINGS_TAB)
+    assert "Alpha sweep" in panel.validation_label.text()
+    panel.alpha.step.setValue(5.0)
     assert panel.run_button.isEnabled() is True
+    assert panel.validation_label.isHidden()
+    assert panel.alpha.step.property("invalid") is False
 
 
 def test_zero_vector_disables_run(qtbot, tmp_path: Path) -> None:
@@ -107,30 +140,31 @@ def test_busy_state_controls_run_and_cancel(qtbot, tmp_path: Path) -> None:
     assert panel.run_button.isEnabled() is False
 
 
-def test_advanced_changes_show_pending_state_only_after_model_load(qtbot, tmp_path: Path) -> None:
+def test_setting_changes_are_pending_only_after_model_load(qtbot, tmp_path: Path) -> None:
     panel = _panel(qtbot, tmp_path)
     panel.axis_x.setCurrentIndex(panel.axis_x.findData("-x"))
-    assert panel.advanced_status.isHidden() is True
-    assert panel.apply_advanced_button.isEnabled() is False
+    assert panel.pending_bar.isHidden() is True
 
     panel.set_model(_model(tmp_path / "model.stl", fmt="stl"))
+    assert panel.pending_bar.isHidden() is True
     panel.axis_x.setCurrentIndex(panel.axis_x.findData("x"))
-    assert panel.advanced_status.isHidden() is False
-    assert panel.apply_advanced_button.isEnabled() is True
-    assert "next Run Sweep" in panel.advanced_status.text()
-    assert panel.apply_advanced_button.text() == "Apply && Reload"
-    assert "not applied" not in panel._section_toggles["Advanced"].text()
-    assert "pending" in panel._section_toggles["Advanced"].text()
+    assert panel.pending_bar.isHidden() is False
+    assert panel.pending_label.text() == "1 change not in the 3D view yet"
+    assert panel.apply_button.isEnabled() is True
+    assert panel.tabs.tabText(SETTINGS_TAB) == "Model settings •"
+    assert panel.tabs.tabText(COMPONENTS_TAB) == "Components"
 
 
-def test_components_section_is_independent_and_opens_for_multiple(qtbot, tmp_path: Path) -> None:
+def test_components_tab_shows_the_checked_count(qtbot, tmp_path: Path) -> None:
     panel = _panel(qtbot, tmp_path, "asm.step")
-    toggle = panel._section_toggles["Components"]
-    assert toggle.isChecked() is False
+    assert panel.tabs.tabText(COMPONENTS_TAB) == "Components"
+    assert panel.component_detail.isHidden() is True
 
     panel.set_model(_model(tmp_path / "asm.step", ("A", "B")))
-    assert toggle.isChecked() is True
+    assert panel.tabs.tabText(COMPONENTS_TAB) == "Components 2/2"
     assert panel.component_detail.isHidden() is False
+    # Loading a model keeps the tab the user is working in.
+    assert panel.tabs.currentIndex() == ATTITUDE_TAB
 
 
 def test_single_component_shows_one_line_only(qtbot, tmp_path: Path) -> None:
@@ -146,9 +180,9 @@ def test_axis_map_combos_fit_the_longest_axis_label(qtbot) -> None:
     panel = ControlPanel()
     qtbot.addWidget(panel)
     panel.setStyleSheet(application_stylesheet())
-    panel._section_toggles["Advanced"].setChecked(True)
+    panel.tabs.setCurrentIndex(SETTINGS_TAB)
     # Use a short height so the vertical scrollbar appears and narrows the card width.
-    panel.resize(panel.minimumWidth(), 420)
+    panel.resize(panel.minimumWidth(), 400)
     panel.show()
     qtbot.waitExposed(panel)
     for combo in (panel.axis_x, panel.axis_y, panel.axis_z):
@@ -156,52 +190,42 @@ def test_axis_map_combos_fit_the_longest_axis_label(qtbot) -> None:
         assert combo.width() >= combo.fontMetrics().horizontalAdvance("-Z") + 7 + 26
 
 
-def test_all_fields_share_one_left_and_right_edge(qtbot) -> None:
+def test_fields_share_their_left_and_right_edges(qtbot) -> None:
     from cadmetrics.gui.styles import application_stylesheet
 
     panel = ControlPanel()
     qtbot.addWidget(panel)
     panel.setStyleSheet(application_stylesheet())
-    for title in ("Components", "Advanced"):
-        panel._section_toggles[title].setChecked(True)
-    panel.component_detail.setVisible(True)
-    panel.resize(440, 1600)
+    panel.tolerances_toggle.setChecked(True)
+    panel.alpha.set_values(0.0, 90.0, 15.0)
+    panel.resize(400, 1000)
     panel.show()
     qtbot.waitExposed(panel)
-    content = panel.scroll_area.widget()
 
     def edges(widget) -> tuple[int, int]:
-        left = widget.mapTo(content, QtCore.QPoint(0, 0)).x()
+        left = widget.mapTo(panel, QtCore.QPoint(0, 0)).x()
         return left, left + widget.width()
 
-    fields = {
-        name: getattr(panel, name)
-        for name in (
-            "input_unit",
-            "output_unit",
-            "attitude_mode",
-            "step_component_mode",
-            "step_metrics",
-            "mesh_quality",
-            "base_tolerance",
-        )
-    }
-    field_edges = {name: edges(field) for name, field in fields.items()}
-    label_edges = {
-        label.text(): (edges(label), label.isVisible())
-        for label in content.findChildren(QtWidgets.QLabel, "fieldLabel")
-    }
-    assert len(set(field_edges.values())) == 1, (field_edges, label_edges)
-    left, right = edges(panel.input_unit)
+    left, right = edges(panel.run_button)
     assert edges(panel.file_edit)[0] == left
     assert edges(panel.browse_button)[1] == right
-    assert edges(panel.alpha_fields[0])[0] == left
-    assert edges(panel.alpha_fields[2])[1] == right
+    assert edges(panel.attitude_mode) == (left, right)
+    assert edges(panel.alpha.start)[0] == left
+    assert edges(panel.alpha.step)[1] == right
+    assert edges(panel.beta.start) == (left, right)
+
+    panel.tabs.setCurrentIndex(SETTINGS_TAB)
+    QtWidgets.QApplication.processEvents()
+    fields = (panel.input_unit, panel.output_unit, panel.mesh_quality, panel.step_metrics)
+    assert len({edges(field) for field in (*fields, panel.base_tolerance)}) == 1
+    assert edges(panel.input_unit)[1] == right
+    assert edges(panel.axis_x)[0] == edges(panel.input_unit)[0]
     assert edges(panel.axis_z)[1] == right
-    labels = [
-        label for label in content.findChildren(QtWidgets.QLabel, "fieldLabel") if label.isVisible()
-    ]
-    assert len({edges(label)[0] for label in labels}) == 1
+
+    panel.sections_mode_button.click()
+    QtWidgets.QApplication.processEvents()
+    assert edges(panel.section_count)[0] == edges(panel.section_symmetric)[0] == left
+    assert edges(panel.mach)[1] == right
 
 
 def _wheel(widget) -> QtGui.QWheelEvent:
@@ -220,7 +244,7 @@ def _wheel(widget) -> QtGui.QWheelEvent:
 
 def test_wheel_over_unfocused_inputs_scrolls_instead_of_editing(qtbot, tmp_path: Path) -> None:
     panel = _panel(qtbot, tmp_path)
-    spin = panel.alpha_fields[1]
+    spin = panel.alpha.start
     combo = panel.output_unit
     for widget in (spin, combo):
         assert widget.focusPolicy() == QtCore.Qt.FocusPolicy.StrongFocus
@@ -238,10 +262,9 @@ def test_wheel_over_unfocused_inputs_scrolls_instead_of_editing(qtbot, tmp_path:
 
 def test_angle_fields_show_degrees_and_no_field_has_step_buttons(qtbot, tmp_path: Path) -> None:
     panel = _panel(qtbot, tmp_path)
-    for field in (*panel.alpha_fields, *panel.beta_fields, *panel.roll_fields):
-        assert field.suffix() == "°"
-    panel.alpha_fields[1].setValue(90.0)
-    assert panel.alpha_fields[1].text() == "90.0°"
+    for axis in (panel.alpha, panel.beta, panel.roll, panel.pitch):
+        assert {field.suffix() for field in (axis.start, axis.end, axis.step)} == {"°"}
+    assert panel.alpha.end.text() == "90.0°"
     assert all(field.suffix() == "" for field in panel.vector_fields)
 
     no_buttons = QtWidgets.QAbstractSpinBox.ButtonSymbols.NoButtons
@@ -249,47 +272,69 @@ def test_angle_fields_show_degrees_and_no_field_has_step_buttons(qtbot, tmp_path
     assert all(field.buttonSymbols() == no_buttons for field in spin_boxes)
 
     # Keyboard stepping still works once a field has focus.
-    field = panel.alpha_fields[2]
+    field = panel.alpha.start
     field.setFocus()
     qtbot.keyClick(field, QtCore.Qt.Key.Key_Up)
-    assert field.value() == 2.0
+    assert field.value() == 1.0
 
 
-def test_buttons_match_input_height_and_open_sections_have_no_gap(qtbot, tmp_path: Path) -> None:
+def test_buttons_match_input_height(qtbot, tmp_path: Path) -> None:
     from cadmetrics.gui.styles import application_stylesheet
 
     panel = _panel(qtbot, tmp_path)
     panel.setStyleSheet(application_stylesheet())
-    panel.resize(440, 900)
+    panel.resize(400, 900)
     panel.show()
     qtbot.waitExposed(panel)
     height = panel.file_edit.height()
-    for widget in (panel.browse_button, panel.input_unit, panel.alpha_fields[0], panel.run_button):
+    for widget in (panel.browse_button, panel.alpha.start, panel.run_button):
         assert widget.height() == height == 34
-    # Hidden until a multi-component model loads, so compare its preferred height.
-    assert panel.component_all_button.sizeHint().height() == height
-
-    toggle = panel._section_toggles["Advanced"]
-    toggle.setChecked(True)
-    content = toggle.parentWidget().findChild(QtWidgets.QGroupBox, "sectionContent")
-    assert content.geometry().top() == toggle.geometry().bottom() + 1
 
 
-def test_component_list_height_fits_short_lists(qtbot, tmp_path: Path) -> None:
-    panel = _panel(qtbot, tmp_path, "model.step")
-    panel.resize(440, 900)
+def test_messages_do_not_move_the_tabs(qtbot, tmp_path: Path) -> None:
+    from cadmetrics.gui.styles import application_stylesheet
+
+    panel = _panel(qtbot, tmp_path)
+    panel.setStyleSheet(application_stylesheet())
+    panel.set_model(_model(tmp_path / "model.stl", fmt="stl"))
+    panel.alpha.set_values(0.0, 90.0, 15.0)
+    panel.resize(400, 900)
     panel.show()
     qtbot.waitExposed(panel)
-    panel.set_model(_model(tmp_path / "model.step", ("A", "B")))
-    short = panel.component_scroll.height()
-    qtbot.wait(10)  # Let Qt show the new rows before measuring the content.
-    content = panel.component_scroll.widget().sizeHint().height()
-    assert content + 2 * panel.component_scroll.frameWidth() <= short < 200
-    assert not panel.component_scroll.verticalScrollBar().isVisible()
 
-    names = tuple(f"Part {index}" for index in range(30))
+    def positions() -> tuple[int, int]:
+        QtWidgets.QApplication.processEvents()
+        return tuple(
+            widget.mapTo(panel, QtCore.QPoint(0, 0)).y() for widget in (panel.tabs, panel.beta)
+        )
+
+    before = positions()
+    panel.alpha.step.setValue(0.0)
+    assert not panel.validation_label.isHidden()
+    assert positions() == before
+    panel.alpha.step.setValue(15.0)
+    panel.output_unit.setCurrentText("mm")
+    assert not panel.pending_bar.isHidden()
+    assert positions() == before
+
+
+def test_component_list_scrolls_only_when_it_does_not_fit(qtbot, tmp_path: Path) -> None:
+    panel = _panel(qtbot, tmp_path, "model.step")
+    panel.resize(400, 900)
+    panel.tabs.setCurrentIndex(COMPONENTS_TAB)
+    panel.show()
+    qtbot.waitExposed(panel)
+    scroll = panel.component_scroll
+
+    panel.set_model(_model(tmp_path / "model.step", ("A", "B")))
+    qtbot.waitUntil(lambda: not scroll.verticalScrollBar().isVisible() and scroll.height() < 200)
+
+    names = tuple(f"Part {index}" for index in range(100))
     panel.set_model(_model(tmp_path / "model.step", names))
-    assert panel.component_scroll.height() == 200
+    qtbot.waitUntil(lambda: scroll.verticalScrollBar().isVisible() and scroll.height() > 300)
+    # The choice below the list stays in the panel.
+    mode = panel.step_component_mode
+    assert mode.mapTo(panel, QtCore.QPoint(0, mode.height())).y() <= panel.height()
 
 
 def test_all_and_none_report_one_component_change(qtbot, tmp_path: Path) -> None:
@@ -302,11 +347,11 @@ def test_all_and_none_report_one_component_change(qtbot, tmp_path: Path) -> None
     panel.component_none_button.setEnabled(True)
     panel.component_none_button.click()
     assert len(requests) == 1
-    assert panel.component_summary.text() == "0 of 50 components enabled."
+    assert panel.component_summary.text() == "0 of 50 components included. Check at least one."
     assert panel.run_button.isEnabled() is False
     assert "component" in panel.validation_label.text().lower()
     assert panel.components_pending is True
-    assert panel._advanced_dirty is False
+    assert panel.pending_settings_count() == 0
 
     panel.component_all_button.click()
     assert len(requests) == 2
@@ -323,7 +368,7 @@ def test_all_and_none_report_one_component_change(qtbot, tmp_path: Path) -> None
     request = panel.request()
     assert request.step_components == (1, *range(3, 51))
     assert request.step_component_mode == "subtract"
-    assert panel.component_summary.text() == "49 of 50 components enabled."
+    assert panel.component_summary.text() == "49 of 50 components included."
 
 
 def test_component_selection_is_reported_for_the_viewer(qtbot, tmp_path: Path) -> None:
@@ -347,44 +392,24 @@ def test_component_selection_is_reported_for_the_viewer(qtbot, tmp_path: Path) -
     assert selections[-1] is None
 
 
-def test_component_changes_have_their_own_apply_button(qtbot, tmp_path: Path) -> None:
+def test_component_changes_are_pending_until_restored(qtbot, tmp_path: Path) -> None:
     panel = _panel(qtbot, tmp_path, "model.step")
     panel.set_model(_model(tmp_path / "model.step", ("A", "B", "C")))
-    toggle = panel._section_toggles["Components"]
     assert panel.components_pending is False
-    assert panel.component_apply_button.isEnabled() is False
-    assert panel.component_status.isHidden() is True
+    assert panel.pending_bar.isHidden() is True
 
     panel._component_checkboxes[1].setChecked(False)
     assert panel.components_pending is True
-    assert panel.component_apply_button.isEnabled() is True
-    assert panel.component_apply_button.property("emphasis") is True
-    assert panel.component_status.isHidden() is False
-    assert "approximate preview" in panel.component_status.text()
-    assert toggle.text() == "Components · changes pending"
-    # Component edits no longer flag the unrelated Advanced section.
-    assert panel._section_toggles["Advanced"].text() == "Advanced"
+    assert panel.pending_bar.isHidden() is False
+    assert panel.tabs.tabText(COMPONENTS_TAB) == "Components 2/3 •"
+    # Component edits do not flag the unrelated settings.
+    assert panel.tabs.tabText(SETTINGS_TAB) == "Model settings"
 
-    panel.step_component_mode.setCurrentIndex(panel.step_component_mode.findData("subtract"))
-    assert "not the cut shape" in panel.component_status.text()
-
-    # Restoring the loaded selection and mode clears the pending state.
-    panel.step_component_mode.setCurrentIndex(panel.step_component_mode.findData("filter"))
+    # Restoring the loaded selection clears the pending state.
     panel._component_checkboxes[1].setChecked(True)
     assert panel.components_pending is False
-    assert panel.component_apply_button.isEnabled() is False
-    assert toggle.text() == "Components"
-
-
-def test_component_apply_button_reloads_the_model(qtbot, tmp_path: Path) -> None:
-    panel = _panel(qtbot, tmp_path, "model.step")
-    panel.set_model(_model(tmp_path / "model.step", ("A", "B")))
-    reloads = []
-    panel.model_reload_requested.connect(reloads.append)
-    panel._component_checkboxes[0].setChecked(False)
-    panel.component_apply_button.click()
-    assert len(reloads) == 1
-    assert reloads[0].step_components == (2,)
+    assert panel.pending_bar.isHidden() is True
+    assert panel.tabs.tabText(COMPONENTS_TAB) == "Components 3/3"
 
 
 def test_component_filter_limits_list_and_all_none(qtbot, tmp_path: Path) -> None:
@@ -417,7 +442,7 @@ def test_toggle_component_and_hover_report(qtbot, tmp_path: Path) -> None:
 
     assert panel.toggle_component(2) is True
     assert panel._component_checkboxes[1].isChecked() is False
-    assert panel._section_toggles["Components"].isChecked() is True
+    assert panel.tabs.currentIndex() == COMPONENTS_TAB
     assert panel.toggle_component(99) is False
 
     box = panel._component_checkboxes[0]
@@ -447,3 +472,94 @@ def test_file_field_shows_name_until_edited(qtbot, tmp_path: Path) -> None:
     panel.file_edit.setText(str(tmp_path / "other.stl"))
     panel.file_edit.focus_changed.emit(False)
     assert panel.file_edit.text() == str(tmp_path / "other.stl")
+
+
+def test_single_and_range_angles(qtbot, tmp_path: Path) -> None:
+    panel = _panel(qtbot, tmp_path)
+    assert not panel.alpha.is_range
+    assert panel.run_button.text() == "Run 1 direction"
+
+    panel.alpha.start.setValue(30.0)
+    request = panel.request()
+    assert (request.alpha_start, request.alpha_end, request.alpha_step) == (30.0, 30.0, 1.0)
+
+    # Range starts at the single angle and shows which values it calculates.
+    panel.alpha.kind.button(1).click()
+    assert panel.alpha.values() == (30.0, 90.0, 15.0)
+    assert panel.alpha.note.text() == "30°, 45°, 60°, 75°, 90°  ·  5 values"
+    assert panel.run_button.text() == "Run 5 directions"
+    panel.alpha.step.setValue(1.0)
+    assert panel.alpha.note.text() == "30°, 31°, 32°, … 90°  ·  61 values"
+
+    # Going back to one angle ignores the range but keeps it.
+    panel.alpha.kind.button(0).click()
+    assert panel.request() == request
+    panel.alpha.kind.button(1).click()
+    assert panel.alpha.values() == (30.0, 90.0, 1.0)
+
+    # A kept range that does not go with the angle is replaced by a usable one.
+    panel.alpha.kind.button(0).click()
+    panel.alpha.start.setValue(120.0)
+    panel.alpha.kind.button(1).click()
+    assert panel.alpha.values() == (120.0, 210.0, 15.0)
+    assert panel.run_button.isEnabled()
+
+
+def test_set_values_reports_one_change(qtbot, tmp_path: Path) -> None:
+    panel = _panel(qtbot, tmp_path)
+    requests = []
+    panel.request_changed.connect(requests.append)
+    panel.alpha.set_values(10.0, -10.0, -5.0)
+    assert len(requests) == 1
+    assert panel.alpha.values() == (10.0, -10.0, -5.0)
+    panel.alpha.set_values(5.0, 5.0, 2.0)
+    assert not panel.alpha.is_range
+    assert panel.alpha.values() == (5.0, 5.0, 1.0)
+
+
+def test_segmented_control_picks_one_option(qtbot) -> None:
+    control = SegmentedControl()
+    qtbot.addWidget(control)
+    for text in ("A", "B", "C"):
+        control.addItem(text, text.lower())
+    changes = []
+    control.currentIndexChanged.connect(changes.append)
+    assert (control.currentIndex(), control.currentData()) == (0, "a")
+    control.button(2).click()
+    control.button(2).click()
+    assert changes == [2]
+    control.setCurrentIndex(control.findData("missing"))
+    assert control.currentData() == "c"
+    control.show()
+    control.activateWindow()
+    qtbot.waitUntil(control.isActiveWindow)
+    control.button(2).setFocus()
+    qtbot.keyClick(control.button(2), QtCore.Qt.Key.Key_Left)
+    assert control.currentData() == "b"
+
+
+def test_long_notes_wrap_inside_a_narrow_panel(qtbot, tmp_path: Path) -> None:
+    from cadmetrics.gui.styles import application_stylesheet
+
+    panel = _panel(qtbot, tmp_path)
+    panel.setStyleSheet(application_stylesheet())
+    panel.resize(panel.minimumWidth(), 500)
+    panel.show()
+    qtbot.waitExposed(panel)
+    viewport = panel.scroll_area.viewport()
+    for sweep in ((0.0, 90.0, 0.000001), (-123.456, -123.452, 0.001)):
+        panel.alpha.set_values(*sweep)
+        QtWidgets.QApplication.processEvents()
+        for axis in (panel.alpha, panel.beta):
+            right = axis.kind.mapTo(viewport, QtCore.QPoint(axis.kind.width(), 0)).x()
+            assert right <= viewport.width()
+        note = panel.alpha.note
+        assert note.height() >= note.heightForWidth(note.width())
+
+
+def test_range_note_shows_the_precision_of_the_fields(qtbot, tmp_path: Path) -> None:
+    panel = _panel(qtbot, tmp_path)
+    panel.alpha.set_values(10.000001, 10.000003, 0.000001)
+    assert panel.alpha.note.text() == "10.000001°, 10.000002°, 10.000003°  ·  3 values"
+    panel.alpha.set_values(-1.0, 1.0, 0.5)
+    assert panel.alpha.note.text() == "-1°, -0.5°, 0°, 0.5°, 1°  ·  5 values"

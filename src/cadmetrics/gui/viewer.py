@@ -9,6 +9,7 @@ from typing import Any, Callable
 import numpy as np
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from cadmetrics.gui.display_options import DisplayOptions
 from cadmetrics.gui.flow_layout import FlowLayout
 from cadmetrics.gui.gui_formatters import default_export_path, overlay_text
 from cadmetrics.gui.gui_types import SectionDisplay, ViewerOptions
@@ -54,11 +55,11 @@ EXCLUDED_COMPONENT_OPACITY = 0.22
 SUBTRACTED_COMPONENT_COLOR = "#e0735f"
 SUBTRACTED_COMPONENT_OPACITY = 0.35
 # The preview meshes are coarse stand-ins, so the notice says the shape is approximate.
-COMPONENT_PREVIEW_TEXT = "Approximate preview: Apply & Reload or Run Sweep to see the exact shape"
+COMPONENT_PREVIEW_TEXT = "Approximate preview: Update 3D View or Run to see the exact shape"
 COMPONENT_SUBTRACT_PREVIEW_TEXT = (
-    "Preview: red parts will be cut away. Apply & Reload to see the cut shape"
+    "Preview: red parts will be cut away. Update 3D View or Run to see the cut shape"
 )
-COMPONENT_PREVIEW_MESH_EDGES_TEXT = "Mesh edges show after applying"
+COMPONENT_PREVIEW_MESH_EDGES_TEXT = "Mesh edges show after the update"
 # Component under the pointer in the Components list.
 HIGHLIGHT_COMPONENT_COLOR = "#7c3aed"
 HIGHLIGHT_COMPONENT_OPACITY = 0.6
@@ -306,13 +307,11 @@ class ModelViewer(QtWidgets.QWidget):
         if enabled == self._section_mode:
             return
         self._section_mode = enabled
+        self.display_options.set_section_mode(enabled)
         # Sections have no projection direction to align the camera with.
         self.auto_align_button.setVisible(not enabled)
         if not enabled:
             self._section = None
-        if self._component_preview_shown:
-            # The notice names the run button of this mode.
-            self._update_component_preview_notice()
         self._update_section(render=False)
         self._update_projection()
 
@@ -471,6 +470,28 @@ class ModelViewer(QtWidgets.QWidget):
         self.auto_align_button.setChecked(True)
         self.auto_align_button.setToolTip(AUTO_ALIGN_TOOLTIP)
         row.addWidget(self.auto_align_button)
+        self.display_options = DisplayOptions()
+        self.display_options.changed.connect(self.set_options)
+        self.base_face_available.connect(self.display_options.set_base_face_available)
+        self.newly_exposed_surface_available.connect(
+            self.display_options.set_newly_exposed_surface_available
+        )
+        self.display_button = QtWidgets.QToolButton()
+        self.display_button.setObjectName("viewButton")
+        self.display_button.setProperty("menu", True)
+        self.display_button.setText("Display")
+        self.display_button.setToolTip("Choose what the 3D view shows.")
+        self.display_button.setPopupMode(QtWidgets.QToolButton.ToolButtonPopupMode.InstantPopup)
+        menu = QtWidgets.QMenu(self.display_button)
+        action = QtWidgets.QWidgetAction(menu)
+        action.setDefaultWidget(self.display_options)
+        menu.addAction(action)
+        # The menu takes the focus while it opens, so move it on afterwards.
+        menu.aboutToShow.connect(
+            lambda: QtCore.QTimer.singleShot(0, self.display_options.focus_first)
+        )
+        self.display_button.setMenu(menu)
+        row.addWidget(self.display_button)
         row.addStretch()
         self.save_image_button = QtWidgets.QPushButton("Save View…")
         self.save_image_button.setObjectName("viewerSaveButton")
@@ -1218,8 +1239,6 @@ class ModelViewer(QtWidgets.QWidget):
             and len(selection[0]) < len(self._model.component_meshes)
         )
         text = COMPONENT_SUBTRACT_PREVIEW_TEXT if subtract else COMPONENT_PREVIEW_TEXT
-        if self._section_mode:
-            text = text.replace("Run Sweep", "Run Sections")
         if self._options.mesh_edges:
             text += f"\n{COMPONENT_PREVIEW_MESH_EDGES_TEXT}"
         return text

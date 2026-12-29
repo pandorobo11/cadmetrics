@@ -50,7 +50,7 @@ Follow [Getting Started](docs/getting-started.rst) for a step-by-step walkthroug
 sample model, or jump straight in:
 
 - **GUI**: run `cadmetrics-gui`, open a model (`File` > `Open Sample…` to try a sample), set the
-  angles, and click `Run Sweep`.
+  angles, and click `Run`.
 - **CLI**:
 
   ```bash

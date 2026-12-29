@@ -35,7 +35,7 @@ from cadmetrics.result_schema import SECTION_FIELD_SPECS, ResultFieldSpec
 from cadmetrics.sections import CrossSectionResult, SectionRow, SectionSeries
 from cadmetrics.types import FloatArray
 
-STALE_MESSAGE = "Results are out of date — Run Sections to update."
+STALE_MESSAGE = "Results are out of date. Run again to update them."
 EMPTY_MESSAGE = "The chart needs a cross-section result."
 # What the chart plots: section area or its slope dArea/dX against x, the wave drag of
 # each sine term, or the wave drag of each roll angle.
@@ -804,7 +804,7 @@ class SectionsPanel(QtWidgets.QWidget):
         self.empty_title.setObjectName("emptyStateTitle")
         self.empty_title.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
         self.empty_message = QtWidgets.QLabel(
-            "Run Sections to calculate the cross-sectional area distribution."
+            "Click Run to calculate the cross-sectional area distribution."
         )
         self.empty_message.setObjectName("emptyStateMessage")
         self.empty_message.setWordWrap(True)
@@ -1092,7 +1092,7 @@ class SectionsPanel(QtWidgets.QWidget):
         )
         self.save_button.setEnabled(self.can_save)
         self.save_button.setToolTip(
-            "Save every section to CSV." if rows else "Run Sections before saving results."
+            "Save every section to CSV." if rows else "Run the calculation before saving results."
         )
         chart_shown = rows and self.chart_view_button.isChecked()
         self.save_image_button.setVisible(chart_shown)
@@ -1124,7 +1124,7 @@ class SectionsPanel(QtWidgets.QWidget):
             else:
                 self.empty_title.setText("No sections yet")
                 self.empty_message.setText(
-                    "Run Sections to calculate the cross-sectional area distribution."
+                    "Click Run to calculate the cross-sectional area distribution."
                 )
             self.stack.setCurrentWidget(self.empty_state)
         self.rows_changed.emit()

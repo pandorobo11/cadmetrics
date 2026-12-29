@@ -102,7 +102,7 @@ def test_sections_mode_swaps_the_attitude_inputs(qtbot) -> None:
     assert changes == ["sections"]
     assert panel.attitude_box.isHidden()
     assert not panel.sections_box.isHidden()
-    assert panel.run_button.text() == "Run Sections"
+    assert panel.run_button.text() == "Run 101 sections"
     assert not panel.theta_count.isEnabled()
     assert panel.section_case_count.text() == "101 sections normal to X"
 
@@ -130,7 +130,7 @@ def test_sections_mode_swaps_the_attitude_inputs(qtbot) -> None:
     assert panel.request().section_alpha == 3.0
 
     panel.projection_mode_button.click()
-    assert panel.run_button.text() == "Run Sweep"
+    assert panel.run_button.text() == "Run 1 direction"
     assert panel.run_button.isEnabled()
 
 
@@ -458,7 +458,6 @@ def test_main_window_runs_sections_without_touching_projection_results(window, q
     window.controls.sections_mode_button.click()
     assert window.results_stack.currentWidget() is window.sections
     assert window.viewer.section_mode
-    assert window.run_action.text() == "Run Sections"
 
     window.controls.section_count.setValue(11)
     window.controls.run_button.click()
@@ -480,7 +479,6 @@ def test_main_window_runs_sections_without_touching_projection_results(window, q
     window.controls.projection_mode_button.click()
     assert window.results_stack.currentWidget() is window.results
     assert not window.viewer.section_mode
-    assert window.run_action.text() == "Run Sweep"
     assert not window.save_csv_action.isEnabled()
 
 

@@ -116,8 +116,8 @@ msgstr "したがって、モデルの後端は X 座標が最大の位置にな
 msgid "If your CAD model uses different axes, you do not need to change the CAD file. Use the axis map to tell cadmetrics which of your axes is its X, Y, and Z:"
 msgstr "お使いの CAD モデルの軸が異なる場合でも、CAD ファイルを修正する必要はありません。軸の対応付け（axis map）を使って、モデルのどの軸を cadmetrics の X、Y、Z に対応させるかを指定します。"
 
-msgid "GUI: ``Advanced`` > ``Axis map``"
-msgstr "GUI: ``Advanced`` > ``Axis map``"
+msgid "GUI: ``Model settings`` > ``Axis map``"
+msgstr "GUI: ``Model settings`` > ``Axis map``"
 
 msgid "CLI: ``--axis-map`` (for example ``--axis-map x,-z,y``)"
 msgstr "CLI: ``--axis-map``\\ （例: ``--axis-map x,-z,y``）"

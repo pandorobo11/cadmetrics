@@ -12,6 +12,8 @@ from PySide6 import QtCore, QtWidgets
 import cadmetrics.gui.pyside_app as pyside_app
 from cadmetrics.csv_io import CSV_FIELDS
 from cadmetrics.gui.control_panel import ControlPanel
+from cadmetrics.gui.display_options import DisplayOptions
+from cadmetrics.gui.gui_types import ViewerOptions
 from cadmetrics.gui.results_panel import ResultsPanel
 from cadmetrics.gui.results_panel import DISPLAY_FIELDS
 from cadmetrics.types import MeasurementRow
@@ -57,10 +59,8 @@ def test_control_panel_builds_roll_pitch_request_and_counts_cases(qtbot, tmp_pat
     qtbot.addWidget(panel)
     panel.set_file_paths((path,))
     panel.attitude_mode.setCurrentIndex(panel.attitude_mode.findData("roll_pitch"))
-    for field, value in zip(panel.roll_fields, (5.0, 15.0, 5.0), strict=True):
-        field.setValue(value)
-    for field, value in zip(panel.pitch_fields, (2.0, 6.0, 2.0), strict=True):
-        field.setValue(value)
+    panel.roll.set_values(5.0, 15.0, 5.0)
+    panel.pitch.set_values(2.0, 6.0, 2.0)
     panel.axis_y.setCurrentIndex(panel.axis_y.findData("-y"))
     panel.axis_z.setCurrentIndex(panel.axis_z.findData("-z"))
 
@@ -71,40 +71,42 @@ def test_control_panel_builds_roll_pitch_request_and_counts_cases(qtbot, tmp_pat
     assert (request.roll_start, request.roll_end, request.roll_step) == (5.0, 15.0, 5.0)
     assert (request.pitch_start, request.pitch_end, request.pitch_step) == (2.0, 6.0, 2.0)
     assert request.axis_map == "x,-y,-z"
-    assert panel.case_count.text() == "9 results"
+    assert panel.run_button.text() == "Run 9 directions"
 
 
-def test_collapsible_section_shows_and_hides_contents(qtbot) -> None:
+def test_tolerances_open_and_close(qtbot) -> None:
     panel = ControlPanel()
     qtbot.addWidget(panel)
-    toggle = panel._section_toggles["Model Details"]
-    content = toggle.parentWidget().findChild(QtWidgets.QGroupBox, "sectionContent")
-
-    assert content is not None
-    assert not content.isVisibleTo(panel)
-    toggle.click()
-    assert content.isVisibleTo(panel)
-    toggle.click()
-    assert not content.isVisibleTo(panel)
+    assert panel.tolerances_box.isHidden()
+    panel.tolerances_toggle.click()
+    assert not panel.tolerances_box.isHidden()
+    panel.tolerances_toggle.click()
+    assert panel.tolerances_box.isHidden()
 
 
-def test_run_button_is_outside_scrolling_settings(qtbot) -> None:
+def test_run_button_is_above_the_tabs(qtbot) -> None:
     panel = ControlPanel()
     qtbot.addWidget(panel)
+    panel.show()
+    qtbot.waitExposed(panel)
+    assert not panel.pages.isAncestorOf(panel.run_button)
 
-    assert panel.scroll_area.isAncestorOf(panel.run_button) is False
+    def top(widget) -> int:
+        return widget.mapTo(panel, QtCore.QPoint(0, 0)).y()
+
+    assert top(panel.run_button) < top(panel.tabs)
 
 
 def test_detailed_overlay_option_is_opt_in(qtbot) -> None:
-    panel = ControlPanel()
-    qtbot.addWidget(panel)
+    display = DisplayOptions()
+    qtbot.addWidget(display)
+    changes = []
+    display.changed.connect(changes.append)
 
-    assert panel.viewer_options().show_centroid is True
-    assert panel.viewer_options().detailed_overlay is False
-    panel.show_centroid.setChecked(False)
-    panel.detailed_overlay.setChecked(True)
-    assert panel.viewer_options().show_centroid is False
-    assert panel.viewer_options().detailed_overlay is True
+    assert display.options() == ViewerOptions()
+    display.show_centroid.setChecked(False)
+    display.detailed_overlay.setChecked(True)
+    assert changes[-1] == ViewerOptions(show_centroid=False, detailed_overlay=True)
 
 
 def test_results_panel_displays_and_selects_rows(qtbot) -> None:

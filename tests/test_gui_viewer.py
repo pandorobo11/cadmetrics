@@ -140,23 +140,23 @@ def test_model_viewer_renders_model_and_result(viewer_window) -> None:
     assert "Surface area  6 m²" in view_text
     assert "Base area  1 m²" in view_text
     assert "Volume  1 m³" in view_text
-    assert window.controls.show_base_face.isEnabled()
-    assert window.controls.show_newly_exposed_surface.isEnabled()
+    assert window.viewer.display_options.show_base_face.isEnabled()
+    assert window.viewer.display_options.show_newly_exposed_surface.isEnabled()
 
     meshes = plotter.active("mesh")
     exposed_actors = [
         actor for actor, mesh in meshes.items() if np.allclose(mesh.points[:, 2], 0.0, atol=1.0e-3)
     ]
     assert len(exposed_actors) == 1
-    window.controls.show_newly_exposed_surface.setChecked(False)
+    window.viewer.display_options.show_newly_exposed_surface.setChecked(False)
     assert exposed_actors[0] not in plotter.actors
     assert not any(
         np.allclose(mesh.points[:, 2], 0.0, atol=1.0e-3) for mesh in plotter.active("mesh").values()
     )
-    window.controls.show_newly_exposed_surface.setChecked(True)
+    window.viewer.display_options.show_newly_exposed_surface.setChecked(True)
 
     meshes = plotter.active("mesh")
-    window.controls.show_base_face.setChecked(True)
+    window.viewer.display_options.show_base_face.setChecked(True)
     added = plotter.active("mesh").keys() - meshes.keys()
     base_actors = [
         actor
@@ -164,7 +164,7 @@ def test_model_viewer_renders_model_and_result(viewer_window) -> None:
         if np.allclose(plotter.active("mesh")[actor].points[:, 0], 1.0, atol=1.0e-3)
     ]
     assert len(base_actors) == 1
-    window.controls.show_base_face.setChecked(False)
+    window.viewer.display_options.show_base_face.setChecked(False)
     assert base_actors[0] not in plotter.actors
 
     viewer.set_result(_row(), request, align_camera=True)
@@ -181,17 +181,17 @@ def test_model_viewer_renders_model_and_result(viewer_window) -> None:
     assert plotter.parallel_projection
 
     assert plotter.active("arrow")
-    window.controls.show_projection_arrow.setChecked(False)
+    window.viewer.display_options.show_projection_arrow.setChecked(False)
     assert not plotter.active("arrow")
-    window.controls.show_centroid.setChecked(False)
+    window.viewer.display_options.show_centroid.setChecked(False)
     assert not any(np.allclose(mesh.center, centroid) for mesh in plotter.active("mesh").values())
-    window.controls.show_centroid.setChecked(True)
+    window.viewer.display_options.show_centroid.setChecked(True)
     assert any(np.allclose(mesh.center, centroid) for mesh in plotter.active("mesh").values())
 
-    window.controls.show_base_face.setChecked(True)
+    window.viewer.display_options.show_base_face.setChecked(True)
     viewer.set_model(replace(model, base_area=0.0, newly_exposed_face_indices=(6, 7)))
-    assert not window.controls.show_base_face.isEnabled()
-    assert not window.controls.show_base_face.isChecked()
+    assert not window.viewer.display_options.show_base_face.isEnabled()
+    assert not window.viewer.display_options.show_base_face.isChecked()
 
 
 def test_grid_toggle_preserves_camera_results_and_other_actors(viewer_window) -> None:
@@ -206,8 +206,13 @@ def test_grid_toggle_preserves_camera_results_and_other_actors(viewer_window) ->
     mesh_actor = viewer._mesh_actor
     window.results.set_rows([_row()])
 
-    window.controls.show_grid.setChecked(False)
+    window._request = window._results_request = request
 
+    window.viewer.display_options.show_grid.setChecked(False)
+    window._sync_stale_results()
+
+    assert window._request == request
+    assert not window.results.is_stale
     assert grid_actor not in plotter.actors
     assert not plotter.active("grid")
     assert mesh_actor in plotter.actors
@@ -219,7 +224,7 @@ def test_grid_toggle_preserves_camera_results_and_other_actors(viewer_window) ->
     viewer.set_result(_row(), request, align_camera=True)
     assert not plotter.active("grid")
 
-    window.controls.show_grid.setChecked(True)
+    window.viewer.display_options.show_grid.setChecked(True)
 
     assert len(plotter.active("grid")) == 1
     assert mesh_actor in plotter.actors
@@ -238,16 +243,16 @@ def test_grid_follows_loaded_geometry_and_survives_reload(viewer_window) -> None
     options = plotter.grid_calls[-1]
     assert options["mesh"].bounds == pytest.approx((0, 1, 0, 1, 0, 1))
 
-    window.controls.show_grid.setChecked(False)
+    window.viewer.display_options.show_grid.setChecked(False)
     larger = replace(model, vertices=model.vertices * 20)
     viewer.set_model(larger)
     assert not plotter.active("grid")
-    window.controls.show_grid.setChecked(True)
+    window.viewer.display_options.show_grid.setChecked(True)
     assert len(plotter.active("grid")) == 1
     assert plotter.grid_calls[-1]["mesh"].bounds == pytest.approx((0, 20, 0, 20, 0, 20))
-    window.controls.show_base_face.setChecked(True)
+    window.viewer.display_options.show_base_face.setChecked(True)
     assert viewer._grid_actor.bounds == viewer._mesh_polydata.bounds
-    window.controls.mesh_edges.setChecked(True)
+    window.viewer.display_options.mesh_edges.setChecked(True)
     assert len(plotter.active("grid")) == 1
     assert len(plotter.grid_calls) == 2
     viewer.set_model(model)
@@ -257,11 +262,11 @@ def test_grid_follows_loaded_geometry_and_survives_reload(viewer_window) -> None
 
 def test_grid_can_be_disabled_before_loading_model(viewer_window) -> None:
     window, plotter = viewer_window
-    window.controls.show_grid.setChecked(False)
+    window.viewer.display_options.show_grid.setChecked(False)
     window.viewer.set_model(_model())
     assert not plotter.active("grid")
     assert plotter.grid_calls == []
-    window.controls.show_grid.setChecked(True)
+    window.viewer.display_options.show_grid.setChecked(True)
     assert len(plotter.active("grid")) == 1
 
 

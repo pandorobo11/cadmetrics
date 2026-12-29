@@ -70,9 +70,8 @@ class Capture:
 
     def sweep(self, alpha: tuple[float, float, float], beta: tuple[float, float, float]) -> None:
         controls = self.window.controls
-        for fields, values in ((controls.alpha_fields, alpha), (controls.beta_fields, beta)):
-            for field, value in zip(fields, values, strict=True):
-                field.setValue(value)
+        controls.alpha.set_values(*alpha)
+        controls.beta.set_values(*beta)
         self.run()
 
     def select_result(self, alpha: float, beta: float) -> None:
@@ -180,8 +179,8 @@ def capture(output: Path) -> None:
     chart = shot.area(results)
     status = shot.area(window.statusBar())
     marks = [
-        corner(panel.right() - 40, run.top() - 70),
-        corner(panel.right() - 40, run.top() - 18),
+        corner(panel.right() - 40, run.center().y()),
+        corner(panel.right() - 40, panel.center().y() + 120),
         corner(view.right() - 30, view.top() + 30),
         corner(chart.center().x() + 60, chart.top() + 22),
         corner(status.left() + 160, status.center().y() - 1),
@@ -215,6 +214,7 @@ def capture(output: Path) -> None:
     boxes = QtCore.QRect(0, 0, 330, 230)
     boxes.moveCenter(view.center() + corner(85, 10))
     component_list = shot.area(controls.component_scroll)
+    component_list.adjust(-8, 0, 0, 0)
     component_list.setWidth(200)  # The rest of the list is empty.
     shot.save(
         "gui-components",

@@ -12,7 +12,7 @@ My STL was exported in millimeters
 STL files do not store a length unit, so cadmetrics assumes meters by default. Tell cadmetrics
 that the file is in millimeters, and choose whatever output unit you want for the results.
 
-- **GUI**: In ``Setup``, set ``Input unit`` to ``mm``, then click ``Apply & Reload`` (or ``Run Sweep``).
+- **GUI**: On the ``Model settings`` tab, set ``Input unit`` to ``mm``, then click ``Update 3D View`` (or ``Run``).
 
 - **CLI**:
 
@@ -41,7 +41,7 @@ Common maps:
 
 Steps:
 
-- **GUI**: Open ``Advanced``, set ``Axis map``, and click ``Apply & Reload``.
+- **GUI**: On the ``Model settings`` tab, set ``Axis map`` and click ``Update 3D View``.
 
 - **CLI**:
 
@@ -64,7 +64,7 @@ The default STEP mesh setting (``auto``, GUI ``Fast``) is tuned for exploring ma
 For final projected-area numbers or CAD comparisons, switch to the finer setting (``auto-precise``,
 GUI ``Precise``).
 
-- **GUI**: Open ``Advanced``, set ``Mesh quality`` to ``Precise``, and click ``Run Sweep``.
+- **GUI**: On the ``Model settings`` tab, set ``Mesh quality`` to ``Precise`` and click ``Run``.
 
 - **CLI**:
 
@@ -88,8 +88,9 @@ come from the geometry and not from the mesh. For STEP models, ``auto`` and ``au
 with the model's bounding box; if the overall size changed noticeably between versions, pass a
 fixed numeric mesh deflection and angular deflection instead.
 
-- **GUI**: Use the same ``Output unit``, ``Axis map``, and ``Mesh quality`` (or uncheck ``Auto`` on
-  ``Mesh deflection`` and ``Angular deflection`` to fix both numbers).
+- **GUI**: On the ``Model settings`` tab, use the same ``Output unit``, ``Axis map``, and
+  ``Mesh quality`` (or open ``Mesh and base tolerances`` and uncheck ``Auto`` on ``Mesh deflection``
+  and ``Angular deflection`` to fix both numbers).
 
 - **CLI**:
 
@@ -116,8 +117,8 @@ Measure only some STEP parts, or cut a part away
 When a STEP file contains several solid bodies, you can keep only selected components (``filter``
 mode) or cut the unselected components out of the selected ones (``subtract`` mode).
 
-- **GUI**: Open ``Components``, check the parts you want to keep, choose ``Exclude unchecked (default)``
-  or ``Subtract unchecked`` in ``Mode``, and click ``Apply & Reload``.
+- **GUI**: Open the ``Components`` tab, check the parts you want to keep, choose ``Exclude`` or
+  ``Subtract`` under ``Unchecked components``, and click ``Update 3D View``.
 
 - **CLI**: First list the 1-based component numbers, then run with ``--step-component``:
 

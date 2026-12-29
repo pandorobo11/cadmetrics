@@ -11,7 +11,7 @@ import pytest
 
 pytest.importorskip("PySide6")
 
-from PySide6 import QtWidgets
+from PySide6 import QtCore, QtWidgets
 
 from cadmetrics.gui.gui_types import ViewerOptions
 from cadmetrics.gui.jobs import CalculationRequest
@@ -616,7 +616,7 @@ def test_unapplied_component_changes_preview_per_component(viewer) -> None:
     assert previews[1]["opacity"] < 0.5
     filter_disabled_color = previews[1]["color"]
     texts = [entry[1] for entry in plotter.active("text").values()]
-    assert any("Apply & Reload" in text for text in texts)
+    assert any("Update 3D View" in text for text in texts)
 
     widget.set_component_selection(((1,), "subtract"))
     previews = [kwargs for actor, kwargs in _meshes(plotter, widget) if actor is not union]
@@ -627,7 +627,7 @@ def test_unapplied_component_changes_preview_per_component(viewer) -> None:
     assert widget.component_preview_active is False
     assert union.visible is True
     assert len(_meshes(plotter, widget)) == 1
-    assert not any("Apply & Reload" in entry[1] for entry in plotter.active("text").values())
+    assert not any("Update 3D View" in entry[1] for entry in plotter.active("text").values())
 
 
 def test_loading_a_model_with_the_new_selection_ends_the_preview(viewer) -> None:
@@ -741,7 +741,7 @@ def test_resizing_during_a_component_preview_only_moves_the_notice(viewer, qtbot
     assert set(widget._component_preview_actors) == previews
     assert tuple(widget._grid_actor.bounds) == preview_bounds
     texts = [entry[1] for entry in plotter.active("text").values()]
-    assert sum("Apply & Reload" in text for text in texts) == 1
+    assert sum("Update 3D View" in text for text in texts) == 1
 
 
 def test_projection_updates_keep_the_grid_on_the_component_preview(viewer) -> None:
@@ -773,7 +773,7 @@ def test_component_preview_never_shows_coarse_mesh_edges(viewer) -> None:
     previews = [kwargs for actor, kwargs in _meshes(plotter, widget) if actor is not union]
     assert previews and not any(kwargs.get("show_edges") for kwargs in previews)
     texts = [entry[1] for entry in plotter.active("text").values()]
-    assert any("Mesh edges show after applying" in text for text in texts)
+    assert any("Mesh edges show after the update" in text for text in texts)
 
 
 def test_subtract_preview_notice_and_overlay_name_the_applied_values(viewer) -> None:
@@ -787,21 +787,6 @@ def test_subtract_preview_notice_and_overlay_name_the_applied_values(viewer) -> 
     widget.set_component_selection(((1, 2), "subtract"))
     texts = [entry[1] for entry in plotter.active("text").values()]
     assert not any("Values: applied" in text for text in texts)
-
-
-def test_preview_notice_names_the_run_button_of_the_mode(viewer) -> None:
-    widget, plotter = viewer
-    widget.set_model(_component_model((1, 2)))
-    widget.set_component_selection(((1,), "filter"))
-
-    def notice() -> str:
-        return " ".join(
-            text for _, text, _ in plotter.active("text").values() if "Approximate" in text
-        )
-
-    assert "Run Sweep" in notice()
-    widget.set_section_mode(True)
-    assert "Run Sections" in notice() and "Run Sweep" not in notice()
 
 
 def test_highlighted_component_is_drawn_and_cleared(viewer) -> None:
@@ -912,3 +897,31 @@ def test_detailed_overlay_uses_selected_sections_own_request(viewer) -> None:
     )
     texts = [entry[1] for entry in plotter.active("text").values()]
     assert any("mach: 1.5" in text and "mach: 2" not in text for text in texts)
+
+
+def test_display_menu_works_with_the_keyboard(viewer, qtbot) -> None:
+    view, _plotter = viewer
+    view.show()
+    qtbot.waitExposed(view)
+    options = view.display_options
+    menu = view.display_button.menu()
+    menu.popup(view.mapToGlobal(QtCore.QPoint(0, 0)))
+    qtbot.waitUntil(lambda: QtWidgets.QApplication.focusWidget() is options.transparent_shape)
+
+    def press(key) -> None:
+        qtbot.keyClick(QtWidgets.QApplication.focusWidget(), key)
+
+    press(QtCore.Qt.Key.Key_Space)
+    assert options.transparent_shape.isChecked()
+    press(QtCore.Qt.Key.Key_Down)
+    press(QtCore.Qt.Key.Key_Tab)
+    assert QtWidgets.QApplication.focusWidget() is options.feature_edges
+    # Unavailable options are skipped, and the ends are connected.
+    press(QtCore.Qt.Key.Key_Down)
+    assert QtWidgets.QApplication.focusWidget() is options.show_projection_arrow
+    for _ in range(4):
+        press(QtCore.Qt.Key.Key_Up)
+    assert QtWidgets.QApplication.focusWidget() is options.detailed_overlay
+    assert menu.isVisible()
+    press(QtCore.Qt.Key.Key_Escape)
+    assert not menu.isVisible()

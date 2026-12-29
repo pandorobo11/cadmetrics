@@ -55,10 +55,11 @@ GUI
 
 1. Open a model.
 2. Click ``Sections`` at the top of the left panel.
-3. Set ``Sections`` (the number of cutting planes) and ``Mach``, and ``Alpha`` and ``Beta`` if the
-   sections should follow the cruise attitude. Above Mach 1, also set ``Roll angles``, and check
-   ``Mirror-symmetric about XZ`` if the left and right halves of the model are mirror images.
-4. Click ``Run Sections``.
+3. On the ``Cutting planes`` tab, set ``Sections`` (the number of cutting planes) and ``Mach``, and
+   ``Alpha`` and ``Beta`` if the sections should follow the cruise attitude. Above Mach 1, also set
+   ``Roll angles``, and check ``Mirror-symmetric about XZ`` if the left and right halves of the model
+   are mirror images.
+4. Click ``Run``.
 
 The results appear below the 3D view as a chart of area against x, with one line per roll angle.
 Click a point, or a table row, to show that cutting plane and the outline of the section in the

@@ -1,9 +1,10 @@
 Troubleshooting
 ===============
 
-Warnings appear in the ``warnings`` column, in the GUI's ``Model Details``, and in the output of
-``cadmetrics inspect``. A warning does not stop the calculation; it tells you that a value may be
-missing or less reliable. Errors stop the calculation until the input is fixed.
+Warnings appear in the ``warnings`` column, in the GUI's ``Details`` window (whose button reads
+``1 warning`` or ``2 warnings`` when any exist), and in the output of ``cadmetrics inspect``. A
+warning does not stop the calculation; it tells you that a value may be missing or less reliable.
+Errors stop the calculation until the input is fixed.
 
 Quick checks
 ------------
@@ -192,8 +193,9 @@ See :doc:`Cross Sections and the Area Rule <sections>` for background on these w
 Errors that stop the calculation
 --------------------------------
 
-In the GUI, ``Run Sweep`` (or ``Run Sections``) is disabled while an input is invalid, and the reason
-is shown just above the button.
+In the GUI, ``Run`` is disabled while an input is invalid. An invalid angle range is marked on the
+``Attitude`` tab with the reason below it and ``Fix the marked value.`` below ``Run``; other
+problems (or a marked value on another tab) show the full reason below ``Run``.
 
 Missing optional dependencies
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
