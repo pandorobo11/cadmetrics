@@ -141,7 +141,7 @@ msgid "cadmetrics calculates every combination of the two angles. For example, a
 msgstr "cadmetrics は 2 つの角度のすべての組み合わせを計算します。たとえば alpha を 0〜90 刻み 5、beta を −10〜10 刻み 5 にすると、19 × 5 = 95 方向になります。合計数は ``Run`` ボタンに表示されます（例: ``Run 95 directions``）。"
 
 msgid "``To`` is included when the steps land on it exactly. Otherwise the last value is the last step before ``To``."
-msgstr "刻み幅がちょうど ``To`` に一致する場合は ``To`` も含まれます。一致しない場合は ``To`` の手前の最後の刻みまでが計算されます。"
+msgstr "``From`` から ``Step`` ずつ進んでちょうど ``To`` に達する場合は、``To`` も含まれます。達しない場合は、``To`` の手前の値までが計算されます。"
 
 msgid "To count down, enter a ``From`` larger than ``To`` and a negative ``Step``."
 msgstr "大きい角度から順に計算したい場合は、``From`` を ``To`` より大きくし、``Step`` に負の値を入れます。"
