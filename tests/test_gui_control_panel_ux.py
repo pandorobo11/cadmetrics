@@ -563,28 +563,3 @@ def test_range_note_shows_the_precision_of_the_fields(qtbot, tmp_path: Path) -> 
     assert panel.alpha.note.text() == "10.000001°, 10.000002°, 10.000003°  ·  3 values"
     panel.alpha.set_values(-1.0, 1.0, 0.5)
     assert panel.alpha.note.text() == "-1°, -0.5°, 0°, 0.5°, 1°  ·  5 values"
-
-
-def test_wide_fonts_keep_every_option_inside_the_panel(qtbot, tmp_path: Path) -> None:
-    from cadmetrics.gui.styles import application_stylesheet
-
-    panel = _panel(qtbot, tmp_path)
-    font = panel.font()
-    font.setLetterSpacing(QtGui.QFont.SpacingType.AbsoluteSpacing, 12.0)
-    panel.setFont(font)
-    panel.setStyleSheet(application_stylesheet())
-    panel.resize(panel.minimumWidth(), 700)
-    panel.show()
-    qtbot.waitExposed(panel)
-    QtWidgets.QApplication.processEvents()
-    viewport = panel.scroll_area.viewport()
-    for control in (panel.attitude_mode, panel.alpha.kind, panel.beta.kind):
-        assert control.mapTo(viewport, QtCore.QPoint(control.width(), 0)).x() <= viewport.width()
-
-    # No page may need more width than the panel has, whatever it shows.
-    panel.tolerances_toggle.setChecked(True)
-    for area in (panel.scroll_area, panel.settings_scroll):
-        assert area.widget().minimumSizeHint().width() <= panel.width()
-    panel.sections_mode_button.click()
-    QtWidgets.QApplication.processEvents()
-    assert panel.scroll_area.widget().minimumSizeHint().width() <= panel.width()

@@ -67,9 +67,6 @@ FIELD_GAP = 10  # Between a label and its field.
 GRID_GAP = 6  # Between fields in a row.
 ROW_GAP = 6
 PAGE_INSET = 14
-# With a wide font, long texts are cut off at this width instead of widening their page: pages
-# do not scroll sideways.
-SHRUNK_WIDTH = 80
 CONTROL_HEIGHT = 34  # Matches the stylesheet's input and button height.
 
 ATTITUDE_TAB, COMPONENTS_TAB, SETTINGS_TAB = range(3)
@@ -285,7 +282,6 @@ class ControlPanel(QtWidgets.QWidget):
             "over them."
         )
         self.section_symmetric = self._check("Mirror-symmetric about XZ", False)
-        self.section_symmetric.setMinimumWidth(SHRUNK_WIDTH)
         self.section_symmetric.setToolTip(
             "Left and right halves are mirror images: calculate about half the roll angles."
         )
@@ -303,7 +299,6 @@ class ControlPanel(QtWidgets.QWidget):
                 ("Roll angles", self.theta_count),
             )
         ):
-            field.setMinimumWidth(SHRUNK_WIDTH)
             grid.addWidget(CaptionedField(text, field), index // 2, index % 2)
         grid.setColumnStretch(0, 1)
         grid.setColumnStretch(1, 1)
@@ -311,7 +306,6 @@ class ControlPanel(QtWidgets.QWidget):
         sections.addWidget(self.section_symmetric)
         self.section_case_count = QtWidgets.QLabel()
         self.section_case_count.setObjectName("axisNote")
-        self.section_case_count.setWordWrap(True)
         sections.addWidget(self.section_case_count)
         self.sections_box.setVisible(False)
         layout.addWidget(self.sections_box)
@@ -483,15 +477,6 @@ class ControlPanel(QtWidgets.QWidget):
         }
         layout.addStretch(1)
         self._show_tolerances(False)
-        for widget in (
-            self.mesh_quality,
-            self.step_metrics,
-            self.tolerances_toggle,
-            self.mesh_deflection,
-            self.angular_deflection,
-            self.base_tolerance,
-        ):
-            widget.setMinimumWidth(SHRUNK_WIDTH)
         return page
 
     def _build_pending_bar(self) -> QtWidgets.QWidget:

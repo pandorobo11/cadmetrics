@@ -201,9 +201,6 @@ class SegmentedControl(QtWidgets.QFrame):
         button.setSizePolicy(
             QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Fixed
         )
-        # With a wide font, shorten the text instead of widening the panel: it does not scroll
-        # sideways, so the options on the right would be out of reach.
-        button.setMinimumWidth(24)
         self._group.addButton(button, len(self._data))
         self._data.append(data)
         self._layout.addWidget(button, 1)
@@ -290,7 +287,6 @@ class CaptionedField(QtWidgets.QWidget):
         self._label = QtWidgets.QLabel()
         self._label.setObjectName("fieldCaption")
         self._label.setBuddy(field)
-        self._label.setMinimumWidth(1)  # A long caption does not widen its field.
         layout.addWidget(self._label)
         layout.addWidget(field)
         self.set_caption(text)
