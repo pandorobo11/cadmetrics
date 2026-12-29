@@ -525,7 +525,7 @@ def test_component_preview_never_shows_coarse_mesh_edges(viewer) -> None:
     previews = [kwargs for actor, kwargs in _meshes(plotter, widget) if actor is not union]
     assert previews and not any(kwargs.get("show_edges") for kwargs in previews)
     texts = [entry[1] for entry in plotter.active("text").values()]
-    assert any("Mesh edges show after applying" in text for text in texts)
+    assert any("Mesh edges show after the update" in text for text in texts)
 
 
 def test_subtract_preview_notice_and_overlay_name_the_applied_values(viewer) -> None:

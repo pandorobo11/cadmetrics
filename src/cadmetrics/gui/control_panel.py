@@ -905,7 +905,7 @@ class ControlPanel(QtWidgets.QWidget):
                     return "Set Beta to 0 for a mirror-symmetric model."
         elif self._attitude() == "vector":
             if not any(field.value() for field in self.vector_fields):
-                return "Unit vector cannot be (0, 0, 0)."
+                return "Vector cannot be (0, 0, 0)."
         else:
             _count, sweep_message = self.sweep_count()
             if sweep_message is not None:

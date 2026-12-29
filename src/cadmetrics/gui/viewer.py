@@ -52,9 +52,9 @@ SUBTRACTED_COMPONENT_OPACITY = 0.35
 # The preview meshes are coarse stand-ins, so the notice says the shape is approximate.
 COMPONENT_PREVIEW_TEXT = "Approximate preview: Update 3D View or Run to see the exact shape"
 COMPONENT_SUBTRACT_PREVIEW_TEXT = (
-    "Preview: red parts will be cut away. Update 3D View to see the cut shape"
+    "Preview: red parts will be cut away. Update 3D View or Run to see the cut shape"
 )
-COMPONENT_PREVIEW_MESH_EDGES_TEXT = "Mesh edges show after applying"
+COMPONENT_PREVIEW_MESH_EDGES_TEXT = "Mesh edges show after the update"
 # Component under the pointer in the Components list.
 HIGHLIGHT_COMPONENT_COLOR = "#7c3aed"
 HIGHLIGHT_COMPONENT_OPACITY = 0.6
