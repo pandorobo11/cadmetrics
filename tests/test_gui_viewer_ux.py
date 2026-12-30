@@ -384,7 +384,6 @@ def test_grid_labels_follow_the_camera(viewer) -> None:
 
 
 _DRAW_GRID_LABELS = """
-import itertools
 from types import SimpleNamespace
 
 import pyvista as pv
@@ -416,7 +415,10 @@ def draw(mesh, *steps):
     viewer = Viewer()
     viewer._mesh_polydata = mesh
     viewer._plotter = plotter = pv.Plotter(off_screen=True, window_size=(500, 500))
-    plotter.add_mesh(mesh)
+    # Smooth edges make each drawing take about a second in a software renderer.
+    plotter.render_window.SetMultiSamples(0)
+    # Transparent, so that it does not hide a missing grid line.
+    plotter.add_mesh(mesh, opacity=0.0)
     viewer._add_grid([3, 3, 3])
     plotter.enable_parallel_projection()
     plotter.renderer.AddObserver("StartEvent", lambda *_args: viewer._sync_grid_labels())
@@ -434,9 +436,16 @@ def draw(mesh, *steps):
         yield plotter.screenshot(return_img=True), viewer._grid_actor.x_labels
 
 
-# VTK changes the decimals of the small box while drawing it.
+# The shortest order of the four steps that has every run of three.
+order, runs = [0, 0], set()
+while len(runs) < 4**3:
+    order.append(next(i for i in (3, 2, 1, 0) if (*order[-2:], i) not in runs))
+    runs.add(tuple(order[-3:]))
+
+# VTK changes the decimals of the small box while drawing it. A model far from the origin is no use
+# here: rounding moves its edges by a pixel in a used plotter on GitHub's macOS runners.
 for mesh, tall, short, labels in (
-    (pv.Cube(center=(1000.0, 1000.0, 0.0)), 500, 160, ["999.5", "1000.0", "1000.5"]),
+    (pv.Box((-512.0, 512.0) * 3), 500, 125, ["-512.0", "0.0", "512.0"]),
     (pv.Box((0.0, 0.01, 0.0, 0.05, 0.0, 0.01)), 900, 450, ["0.000", "0.005", "0.010"]),
 ):
     # 40 is too short for any label.
@@ -444,13 +453,9 @@ for mesh, tall, short, labels in (
     fresh = {step: next(draw(mesh, step)) for step in steps}
     assert fresh[steps[0]][1] == labels, fresh[steps[0]][1]
     assert fresh[steps[1]][1] == labels[::2], fresh[steps[1]][1]
-    sequence = list(itertools.chain(*itertools.product(steps, repeat=3)))
+    sequence = [steps[index] for index in order]
     for index, (image, _) in enumerate(draw(mesh, *sequence)):
-        # A software renderer, as on GitHub's macOS runners, shades a few pixels along slanted
-        # edges slightly differently in a used plotter: by up to 21 of 255 with the grid, and 48
-        # without one. The faintest real fault tried, missing grid lines, differs by 69.
-        difference = abs(image.astype(int) - fresh[sequence[index]][0]).max()
-        assert difference <= 50, (difference, sequence[: index + 1][-4:])
+        assert (image == fresh[sequence[index]][0]).all(), sequence[: index + 1][-4:]
 
 # PyVista draws a frame while it removes a grid, which must not bring the grid back.
 viewer = next(draw(pv.Cube()))
