@@ -446,7 +446,11 @@ for mesh, tall, short, labels in (
     assert fresh[steps[1]][1] == labels[::2], fresh[steps[1]][1]
     sequence = list(itertools.chain(*itertools.product(steps, repeat=3)))
     for index, (image, _) in enumerate(draw(mesh, *sequence)):
-        assert (image == fresh[sequence[index]][0]).all(), sequence[: index + 1][-4:]
+        # A software renderer, as on GitHub's macOS runners, shades a few pixels along slanted
+        # edges slightly differently (by up to 48 of 255) in a used plotter, even without a grid.
+        # A label that is missing, stale, or moved changes pixels between black and white.
+        difference = abs(image.astype(int) - fresh[sequence[index]][0]).max()
+        assert difference <= 100, (difference, sequence[: index + 1][-4:])
 
 # PyVista draws a frame while it removes a grid, which must not bring the grid back.
 viewer = next(draw(pv.Cube()))
