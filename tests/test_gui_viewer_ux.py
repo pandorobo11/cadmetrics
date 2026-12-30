@@ -443,7 +443,7 @@ while len(runs) < 4**3:
     runs.add(tuple(order[-3:]))
 
 # VTK changes the decimals of the small box while drawing it. A model far from the origin is no use
-# here: rounding moves its edges by a pixel in a used plotter on GitHub's macOS runners.
+# here: on GitHub's macOS runners, a few of its edge pixels differ in a used plotter.
 for mesh, tall, short, labels in (
     (pv.Box((-512.0, 512.0) * 3), 500, 125, ["-512.0", "0.0", "512.0"]),
     (pv.Box((0.0, 0.01, 0.0, 0.05, 0.0, 0.01)), 900, 450, ["0.000", "0.005", "0.010"]),
