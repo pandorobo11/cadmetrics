@@ -447,8 +447,8 @@ for mesh, tall, short, labels in (
     sequence = list(itertools.chain(*itertools.product(steps, repeat=3)))
     for index, (image, _) in enumerate(draw(mesh, *sequence)):
         # A software renderer, as on GitHub's macOS runners, shades a few pixels along slanted
-        # edges slightly differently in a used plotter, even without a grid: by up to 21 of 255
-        # here. The faintest real fault tried, missing grid lines, differs by 69.
+        # edges slightly differently in a used plotter: by up to 21 of 255 with the grid, and 48
+        # without one. The faintest real fault tried, missing grid lines, differs by 69.
         difference = abs(image.astype(int) - fresh[sequence[index]][0]).max()
         assert difference <= 50, (difference, sequence[: index + 1][-4:])
 
