@@ -29,6 +29,11 @@ class RowTableView(QtWidgets.QTableView):
         super().__init__(parent)
         self.setSelectionBehavior(self.SelectionBehavior.SelectRows)
         self.setSelectionMode(self.SelectionMode.SingleSelection)
+        # Shaded rows guide the eye along a row without grid lines.
+        self.setShowGrid(False)
+        self.setAlternatingRowColors(True)
+        self.verticalHeader().setVisible(False)
+        self.verticalHeader().setDefaultSectionSize(28)
 
     def selectionCommand(
         self,
@@ -42,6 +47,22 @@ class RowTableView(QtWidgets.QTableView):
         flags = QtCore.QItemSelectionModel.SelectionFlag
         command = super().selectionCommand(index, event)
         return flags.ClearAndSelect | flags.Rows if command & flags.Deselect else command
+
+    def resizeEvent(self, event: QtGui.QResizeEvent) -> None:  # noqa: N802
+        """Keep the current row in view when the table gets shorter."""
+        super().resizeEvent(event)
+        row = self.visualRect(self.currentIndex())
+        if row.isValid() and row.top() >= 0 and row.bottom() < event.oldSize().height():
+            self.show_current_row()
+
+    def show_current_row(self) -> None:
+        """Scroll up or down to the current row, unless it is in view already."""
+        current = self.currentIndex()
+        row = self.visualRect(current)
+        if row.isValid() and (row.top() < 0 or row.bottom() >= self.viewport().height()):
+            sideways = self.horizontalScrollBar().value()
+            self.scrollTo(current)
+            self.horizontalScrollBar().setValue(sideways)
 
 
 class TableCopyActions:

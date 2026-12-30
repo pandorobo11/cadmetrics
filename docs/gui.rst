@@ -45,7 +45,9 @@ Window layout
    the loaded model's ``Volume``, ``Surface area``, and ``Base area`` on the right
 4. **3D view** (right): the model, with ``Controls``, ``View``, ``Fit``, ``Display``, and
    ``Save View…`` above it
-5. **Results** (below the 3D view): the result table or chart
+5. **Results** (below the 3D view): the result chart and table. In a wide window (for example,
+   maximized or with the left panel hidden), both appear side by side with a divider you can drag.
+   In a narrower window, a ``Table`` / ``Chart`` switch above the results picks one.
 6. **Status bar** (bottom): progress and messages
 
 To give the 3D view and results the full window width, click ``Controls`` above the view or choose
@@ -203,9 +205,10 @@ See :doc:`Result Columns <results>` for the meaning of each column.
 Chart
 ~~~~~
 
-Click ``Chart`` above the results to plot projected area against the swept angle. By default, the
-angle with more values goes on the x axis; choose another angle in ``X axis`` to swap them. Each
-value of the other angle becomes one line.
+The chart plots projected area against the swept angle. In a wide window it appears beside the
+table; in a narrower window, click ``Chart`` above the results to show it. By default, the angle
+with more values goes on the x axis; choose another angle in ``X axis`` to swap them. Each value
+of the other angle becomes one line.
 
 For example, alpha 0 to 90 step 5 and beta 0 to 40 step 10 give five lines, one for each beta:
 
@@ -241,8 +244,9 @@ area:
    ``Roll angles`` and check ``Mirror-symmetric about XZ`` if the left and right halves match.
 3. Click ``Run`` (⌘R / Ctrl+R).
 
-The results appear below the 3D view as a ``Chart`` or ``Table``. The 3D view shows the cutting plane of
-the selected section and its outline in red:
+The results appear below the 3D view. In a wide window, the chart and table appear side by side; in
+a narrower window, ``Table`` / ``Chart`` above the results switches between them. The 3D view shows
+the cutting plane of the selected section and its outline in red:
 
 .. image:: assets/gui-sections.png
    :alt: Cutting plane in the 3D view above the section area chart
@@ -467,7 +471,7 @@ Keyboard shortcuts
    * - Save 3D view image (``File`` > ``Save View Image…``)
      - ``⇧⌘S``
      - ``Ctrl+Shift+S``
-   * - Show or hide left panel (menu bar ``View`` > ``Hide Controls``)
+   * - Show or hide left panel (menu bar ``View`` > ``Hide Controls`` / ``Show Controls``)
      - ``⌘B``
      - ``Ctrl+B``
    * - Copy selected row (in table)

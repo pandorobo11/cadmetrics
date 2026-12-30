@@ -25,6 +25,8 @@ from cadmetrics.gui.results_chart import (
     series_colors,
 )
 from cadmetrics.gui.results_model import SORT_ROLE, ResultsSortProxyModel
+from cadmetrics.gui.panel_widgets import SegmentedControl
+from cadmetrics.gui.table_chart_view import TableChartView
 from cadmetrics.gui.table_copy import (
     RowTableView,
     TableCopyActions,
@@ -672,47 +674,48 @@ class SectionsPanel(QtWidgets.QWidget):
         toolbar = QtWidgets.QWidget()
         toolbar.setObjectName("resultToolbar")
         toolbar_layout = QtWidgets.QHBoxLayout(toolbar)
-        toolbar_layout.setContentsMargins(10, 4, 10, 4)
+        toolbar_layout.setContentsMargins(14, 6, 8, 6)
         self.result_count = QtWidgets.QLabel("Sections: 0")
         self.result_count.setObjectName("resultCountLabel")
-        self.table_view_button = self._view_toggle("Table", "Show the sections as a table.")
-        self.chart_view_button = self._view_toggle("Chart", "Plot the sections against x.")
-        self.chart_view_button.setChecked(True)
-        view_group = QtWidgets.QButtonGroup(self)
-        view_group.setExclusive(True)
-        view_group.addButton(self.table_view_button)
-        view_group.addButton(self.chart_view_button)
-        self.chart_view_button.toggled.connect(lambda _checked: self._sync())
-        self.area_view_button = self._view_toggle("Area", "Plot section area against x.")
-        self.slope_view_button = self._view_toggle(
+        self.chart = SectionsChart()
+        self.table = RowTableView()
+        self.view = TableChartView(
+            self.table,
+            self.chart,
+            table_tooltip="Show the sections as a table.",
+            chart_tooltip="Plot the sections against x.",
+            chart_first=True,
+        )
+        self.table_view_button = self.view.table_button
+        self.chart_view_button = self.view.chart_button
+        self.quantity_switch = SegmentedControl(compact=True)
+        self.quantity_switch.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Fixed, QtWidgets.QSizePolicy.Policy.Fixed
+        )
+        self.area_view_button = self.quantity_switch.addItem(
+            "Area", AREA, "Plot section area against x."
+        )
+        self.slope_view_button = self.quantity_switch.addItem(
             "Slope",
+            SLOPE,
             "Plot dArea/dX against x: the smooth series the wave drag is computed from, "
             "over the finite differences of the sections (gray). Kinks show up as steps, "
             "and narrow bumps as sharp swings.",
         )
-        self.terms_view_button = self._view_toggle(
+        self.terms_view_button = self.quantity_switch.addItem(
             "Terms",
+            TERMS,
             "Plot the wave drag of each sine term of the slope. Term 1 carries the base area, "
             "term 2 the overall size (all of a Sears-Haack body), and higher terms the local "
             "shape: kinks, bumps, and steps.",
         )
-        self.roll_angles_view_button = self._view_toggle(
+        self.roll_angles_view_button = self.quantity_switch.addItem(
             "Roll angles",
+            ROLL_ANGLES,
             "Plot the wave drag of each roll angle, with its Sears-Haack body and the mean. "
             "Click a point to choose that roll angle.",
         )
-        self.area_view_button.setChecked(True)
-        self._quantity_buttons = {
-            self.area_view_button: AREA,
-            self.slope_view_button: SLOPE,
-            self.terms_view_button: TERMS,
-            self.roll_angles_view_button: ROLL_ANGLES,
-        }
-        quantity_group = QtWidgets.QButtonGroup(self)
-        quantity_group.setExclusive(True)
-        for button in self._quantity_buttons:
-            quantity_group.addButton(button)
-        quantity_group.buttonToggled.connect(self._quantity_toggled)
+        self.quantity_switch.currentIndexChanged.connect(self._quantity_changed)
         self.theta_label = QtWidgets.QLabel("Roll angle")
         self.theta_combo = QtWidgets.QComboBox()
         self.theta_combo.setObjectName("sectionThetaCombo")
@@ -739,16 +742,15 @@ class SectionsPanel(QtWidgets.QWidget):
         self.stale_label.setWordWrap(True)
         self.stale_label.setVisible(False)
         self.save_image_button = QtWidgets.QPushButton("Save Chart…")
-        self.save_image_button.setObjectName("secondaryButton")
+        self.save_image_button.setObjectName("toolbarButton")
         self.save_image_button.setToolTip("Save the chart as a PNG or SVG image.")
         self.save_image_button.clicked.connect(self.choose_image_path)
         self.save_button = QtWidgets.QPushButton("Save CSV…")
-        self.save_button.setObjectName("secondaryButton")
+        self.save_button.setObjectName("toolbarButton")
         self.save_button.clicked.connect(self.choose_csv_path)
         toolbar_layout.addWidget(self.result_count)
         toolbar_layout.addSpacing(12)
-        toolbar_layout.addWidget(self.table_view_button)
-        toolbar_layout.addWidget(self.chart_view_button)
+        toolbar_layout.addWidget(self.view.switch)
         toolbar_layout.addStretch(1)
         toolbar_layout.addWidget(self.save_image_button)
         toolbar_layout.addWidget(self.save_button)
@@ -757,7 +759,7 @@ class SectionsPanel(QtWidgets.QWidget):
         self.stale_banner = QtWidgets.QWidget()
         self.stale_banner.setObjectName("staleBanner")
         banner_layout = QtWidgets.QHBoxLayout(self.stale_banner)
-        banner_layout.setContentsMargins(10, 0, 10, 4)
+        banner_layout.setContentsMargins(14, 0, 14, 6)
         banner_layout.addWidget(self.stale_label, 1)
         self.stale_banner.setVisible(False)
         layout.addWidget(self.stale_banner)
@@ -766,9 +768,8 @@ class SectionsPanel(QtWidgets.QWidget):
         self.chart_options = QtWidgets.QWidget()
         self.chart_options.setObjectName("chartOptions")
         options_layout = QtWidgets.QHBoxLayout(self.chart_options)
-        options_layout.setContentsMargins(10, 0, 10, 2)
-        for button in self._quantity_buttons:
-            options_layout.addWidget(button)
+        options_layout.setContentsMargins(14, 0, 14, 2)
+        options_layout.addWidget(self.quantity_switch)
         options_layout.addSpacing(12)
         options_layout.addWidget(self.theta_label)
         options_layout.addWidget(self.theta_combo)
@@ -787,9 +788,10 @@ class SectionsPanel(QtWidgets.QWidget):
         self.warning_label.setObjectName("sectionWarningLabel")
         self.warning_label.setWordWrap(True)
         summary_box = QtWidgets.QWidget()
+        summary_box.setObjectName("sectionSummary")
         summary_layout = QtWidgets.QVBoxLayout(summary_box)
-        summary_layout.setContentsMargins(10, 4, 10, 2)
-        summary_layout.setSpacing(2)
+        summary_layout.setContentsMargins(14, 4, 14, 4)
+        summary_layout.setSpacing(4)
         summary_layout.addWidget(self.summary_label)
         summary_layout.addWidget(self.warning_label)
         self.summary_box = summary_box
@@ -814,9 +816,7 @@ class SectionsPanel(QtWidgets.QWidget):
         empty_layout.addStretch(1)
         self.stack.addWidget(self.empty_state)
 
-        self.chart = SectionsChart()
         self.chart.row_clicked.connect(self._chart_row_clicked)
-        self.table = RowTableView()
         self.table.setProperty("stale", False)
         self._table_model = SectionTableModel(self.table)
         self._sort_model = ResultsSortProxyModel(self.table)
@@ -833,9 +833,6 @@ class SectionsPanel(QtWidgets.QWidget):
         header.setSortIndicator(-1, QtCore.Qt.SortOrder.AscendingOrder)
         self.table.setSortingEnabled(True)
         header.setSortIndicatorShown(True)
-        self.table.setAlternatingRowColors(True)
-        self.table.verticalHeader().setVisible(False)
-        self.table.verticalHeader().setDefaultSectionSize(24)
         for column, key in enumerate(SECTION_DISPLAY_FIELDS):
             self.table.setColumnHidden(column, key not in SECTION_VISIBLE_FIELDS)
         self.table.selectionModel().currentRowChanged.connect(self._emit_selected_row)
@@ -845,9 +842,9 @@ class SectionsPanel(QtWidgets.QWidget):
             copy_row=self.copy_selection,
             copy_all=self.copy_all_rows,
         )
-        self.stack.addWidget(self.table)
-        self.stack.addWidget(self.chart)
+        self.stack.addWidget(self.view)
         layout.addWidget(self.stack, 1)
+        self.view.changed.connect(self._sync)
         self._sync()
 
     @property
@@ -1029,22 +1026,12 @@ class SectionsPanel(QtWidgets.QWidget):
         )
         return answer == QtWidgets.QMessageBox.StandardButton.Yes
 
-    @staticmethod
-    def _view_toggle(text: str, tooltip: str) -> QtWidgets.QToolButton:
-        button = QtWidgets.QToolButton()
-        button.setObjectName("viewButton")
-        button.setText(text)
-        button.setToolTip(wrap_tooltip(tooltip))
-        button.setCheckable(True)
-        return button
-
     def _sears_haack_toggled(self, checked: bool) -> None:
         self.chart.set_show_reference(checked)
 
-    def _quantity_toggled(self, button: QtWidgets.QAbstractButton, checked: bool) -> None:
-        if checked:
-            self.chart.set_quantity(self._quantity_buttons[button])  # type: ignore[index]
-            self._sync()
+    def _quantity_changed(self, _index: int) -> None:
+        self.chart.set_quantity(str(self.quantity_switch.currentData()))
+        self._sync()
 
     def _chart_row_clicked(self, index: int) -> None:
         if self.chart.quantity == ROLL_ANGLES and 0 <= index < len(self._rows):
@@ -1094,7 +1081,8 @@ class SectionsPanel(QtWidgets.QWidget):
         self.save_button.setToolTip(
             "Save every section to CSV." if rows else "Run the calculation before saving results."
         )
-        chart_shown = rows and self.chart_view_button.isChecked()
+        self.view.switch.setVisible(not self.view.side_by_side)
+        chart_shown = rows and self.view.chart_shown
         self.save_image_button.setVisible(chart_shown)
         self.save_image_button.setEnabled(not self._busy and bool(self.chart.data.series))
         self.chart_options.setVisible(chart_shown)
@@ -1116,7 +1104,7 @@ class SectionsPanel(QtWidgets.QWidget):
             self.warning_label.setText(warnings)
             self.warning_label.setVisible(bool(warnings))
         if rows:
-            self.stack.setCurrentWidget(self.chart if chart_shown else self.table)
+            self.stack.setCurrentWidget(self.view)
         else:
             if self._busy:
                 self.empty_title.setText(self._busy_title)

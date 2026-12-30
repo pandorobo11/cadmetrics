@@ -17,6 +17,7 @@ from cadmetrics.gui.results_model import (
     ResultsTableModel,
     rows_to_tsv,
 )
+from cadmetrics.gui.table_chart_view import TableChartView
 from cadmetrics.gui.table_copy import RowTableView, TableCopyActions, full_precision
 from cadmetrics.types import MeasurementRow
 
@@ -71,15 +72,15 @@ class ResultsPanel(QtWidgets.QWidget):
         toolbar = QtWidgets.QWidget()
         toolbar.setObjectName("resultToolbar")
         toolbar_layout = QtWidgets.QHBoxLayout(toolbar)
-        toolbar_layout.setContentsMargins(10, 6, 10, 6)
+        toolbar_layout.setContentsMargins(14, 6, 8, 6)
         self.result_count = QtWidgets.QLabel("Rows: 0")
         self.result_count.setObjectName("resultCountLabel")
         self.save_button = QtWidgets.QPushButton("Save CSV…")
-        self.save_button.setObjectName("secondaryButton")
+        self.save_button.setObjectName("toolbarButton")
         self.save_button.setToolTip("Run a sweep before saving results.")
         self.save_button.clicked.connect(self.choose_csv_path)
         self.save_image_button = QtWidgets.QPushButton("Save Chart…")
-        self.save_image_button.setObjectName("secondaryButton")
+        self.save_image_button.setObjectName("toolbarButton")
         self.save_image_button.setToolTip("Save the chart as a PNG or SVG image.")
         self.save_image_button.clicked.connect(self.choose_image_path)
         # styles.py dims the table and styles this label via objectName / stale property.
@@ -87,16 +88,16 @@ class ResultsPanel(QtWidgets.QWidget):
         self.stale_label.setObjectName("resultsStaleLabel")
         self.stale_label.setWordWrap(True)
         self.stale_label.setVisible(False)
-        self.table_view_button = self._view_toggle("Table", "Show results as a table.")
-        self.chart_view_button = self._view_toggle(
-            "Chart", "Plot projected area against the swept angle."
+        self.chart = ResultsChart()
+        self.table = RowTableView()
+        self.view = TableChartView(
+            self.table,
+            self.chart,
+            table_tooltip="Show results as a table.",
+            chart_tooltip="Plot projected area against the swept angle.",
         )
-        self.table_view_button.setChecked(True)
-        view_group = QtWidgets.QButtonGroup(self)
-        view_group.setExclusive(True)
-        view_group.addButton(self.table_view_button)
-        view_group.addButton(self.chart_view_button)
-        self.chart_view_button.toggled.connect(lambda _checked: self._sync_rows())
+        self.table_view_button = self.view.table_button
+        self.chart_view_button = self.view.chart_button
         self.x_axis_label = QtWidgets.QLabel("X axis")
         self.x_axis_combo = QtWidgets.QComboBox()
         self.x_axis_combo.setObjectName("chartXAxisCombo")
@@ -109,8 +110,7 @@ class ResultsPanel(QtWidgets.QWidget):
         self.x_axis_combo.currentIndexChanged.connect(self._x_axis_changed)
         toolbar_layout.addWidget(self.result_count)
         toolbar_layout.addSpacing(12)
-        toolbar_layout.addWidget(self.table_view_button)
-        toolbar_layout.addWidget(self.chart_view_button)
+        toolbar_layout.addWidget(self.view.switch)
         toolbar_layout.addSpacing(12)
         toolbar_layout.addWidget(self.x_axis_label)
         toolbar_layout.addWidget(self.x_axis_combo)
@@ -122,7 +122,7 @@ class ResultsPanel(QtWidgets.QWidget):
         self.stale_banner = QtWidgets.QWidget()
         self.stale_banner.setObjectName("staleBanner")
         banner_layout = QtWidgets.QHBoxLayout(self.stale_banner)
-        banner_layout.setContentsMargins(10, 0, 10, 6)
+        banner_layout.setContentsMargins(14, 0, 14, 6)
         banner_layout.addWidget(self.stale_label, 1)
         self.stale_banner.setVisible(False)
         layout.addWidget(self.stale_banner)
@@ -143,10 +143,8 @@ class ResultsPanel(QtWidgets.QWidget):
         empty_layout.addStretch(1)
         self.stack.addWidget(self.empty_state)
 
-        self.chart = ResultsChart()
         self.chart.row_clicked.connect(self.select_source_row)
         self._fill_x_axis_choices()
-        self.table = RowTableView()
         self.table.setProperty("stale", False)
         self._table_model = ResultsTableModel(self.table)
         self._sort_model = ResultsSortProxyModel(self.table)
@@ -172,9 +170,6 @@ class ResultsPanel(QtWidgets.QWidget):
         self.table.setSortingEnabled(True)
         header.setSortIndicatorShown(True)
         self._apply_column_order()
-        self.table.setAlternatingRowColors(True)
-        self.table.verticalHeader().setVisible(False)
-        self.table.verticalHeader().setDefaultSectionSize(24)
         self.table.selectionModel().currentRowChanged.connect(self._emit_selected_row)
         self.copy_actions = TableCopyActions(
             self.table,
@@ -182,9 +177,9 @@ class ResultsPanel(QtWidgets.QWidget):
             copy_row=self.copy_selection,
             copy_all=self.copy_all_rows,
         )
-        self.stack.addWidget(self.table)
-        self.stack.addWidget(self.chart)
+        self.stack.addWidget(self.view)
         layout.addWidget(self.stack)
+        self.view.changed.connect(self._sync_rows)
         self.set_busy(False)
 
     @property
@@ -385,15 +380,6 @@ class ResultsPanel(QtWidgets.QWidget):
         )
         return answer == QtWidgets.QMessageBox.StandardButton.Yes
 
-    @staticmethod
-    def _view_toggle(text: str, tooltip: str) -> QtWidgets.QToolButton:
-        button = QtWidgets.QToolButton()
-        button.setObjectName("viewButton")
-        button.setText(text)
-        button.setToolTip(tooltip)
-        button.setCheckable(True)
-        return button
-
     def _fit_header_widths(self) -> None:
         """Widen columns whose header, which carries the output unit, would be clipped."""
         header = self.table.horizontalHeader()
@@ -418,8 +404,7 @@ class ResultsPanel(QtWidgets.QWidget):
         self._sync_chart_controls()
         if rows:
             self._fit_header_widths()
-            chart = self.chart_view_button.isChecked()
-            self.stack.setCurrentWidget(self.chart if chart else self.table)
+            self.stack.setCurrentWidget(self.view)
         else:
             if self._busy:
                 self.empty_title.setText(self._busy_title)
@@ -431,7 +416,8 @@ class ResultsPanel(QtWidgets.QWidget):
         self.rows_changed.emit()
 
     def _sync_chart_controls(self) -> None:
-        chart_shown = bool(self._rows) and self.chart_view_button.isChecked()
+        self.view.switch.setVisible(not self.view.side_by_side)
+        chart_shown = bool(self._rows) and self.view.chart_shown
         self.x_axis_label.setVisible(chart_shown)
         self.x_axis_combo.setVisible(chart_shown)
         self.save_image_button.setVisible(chart_shown)

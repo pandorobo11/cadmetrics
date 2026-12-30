@@ -53,8 +53,8 @@ msgstr "**値**\\ （3D ビューの上）: 左側に選択中の結果の面積
 msgid "**3D view** (right): the model, with ``Controls``, ``View``, ``Fit``, ``Display``, and ``Save View…`` above it"
 msgstr "**3D ビュー**\\ （右側）: モデルの表示領域。上部に ``Controls``、``View``、``Fit``、``Display``、``Save View…`` があります。"
 
-msgid "**Results** (below the 3D view): the result table or chart"
-msgstr "**結果**\\ （3D ビューの下）: 結果テーブルまたはグラフ"
+msgid "**Results** (below the 3D view): the result chart and table. In a wide window (for example, maximized or with the left panel hidden), both appear side by side with a divider you can drag. In a narrower window, a ``Table`` / ``Chart`` switch above the results picks one."
+msgstr "**結果**\\ （3D ビューの下）: 結果のグラフとテーブル。ウィンドウが広い場合（最大化しているときや左パネルを非表示にしているときなど）は両方が横に並んで表示され、間の境界線をドラッグできます。ウィンドウが狭い場合は、結果の上部にある ``Table`` / ``Chart`` の切り替えでどちらかを選びます。"
 
 msgid "**Status bar** (bottom): progress and messages"
 msgstr "**ステータスバー**\\ （最下部）: 進捗とメッセージ"
@@ -239,8 +239,8 @@ msgstr "各列の意味は\\ :doc:`結果の列 <results>`\\ を参照してく�
 msgid "Chart"
 msgstr "グラフ"
 
-msgid "Click ``Chart`` above the results to plot projected area against the swept angle. By default, the angle with more values goes on the x axis; choose another angle in ``X axis`` to swap them. Each value of the other angle becomes one line."
-msgstr "結果の上部にある ``Chart`` をクリックすると、スイープした角度に対する投影面積をグラフで表示できます。既定では値の数が多い方の角度が横軸になり、``X axis`` で別の角度を選ぶと軸を入れ替えられます。もう一方の角度の各値がそれぞれの折れ線になります。"
+msgid "The chart plots projected area against the swept angle. In a wide window it appears beside the table; in a narrower window, click ``Chart`` above the results to show it. By default, the angle with more values goes on the x axis; choose another angle in ``X axis`` to swap them. Each value of the other angle becomes one line."
+msgstr "グラフには、スイープした角度に対する投影面積が表示されます。ウィンドウが広い場合はテーブルの横に表示され、ウィンドウが狭い場合は結果の上部にある ``Chart`` をクリックして表示します。既定では値の数が多い方の角度が横軸になり、``X axis`` で別の角度を選ぶと軸を入れ替えられます。もう一方の角度の各値がそれぞれの折れ線になります。"
 
 msgid "For example, alpha 0 to 90 step 5 and beta 0 to 40 step 10 give five lines, one for each beta:"
 msgstr "たとえば alpha を 0〜90（刻み 5）、beta を 0〜40（刻み 10）にすると、beta ごとに 1 本、合計 5 本の線になります。"
@@ -281,8 +281,8 @@ msgstr "左パネル上部の ``Sections`` をクリックします。先頭の�
 msgid "Set ``Sections`` (number of cutting planes), ``Mach``, ``Alpha``, and ``Beta``. Above Mach 1, also set ``Roll angles`` and check ``Mirror-symmetric about XZ`` if the left and right halves match."
 msgstr "``Sections``\\ （切断面の数）、``Mach``、``Alpha``、``Beta`` を設定します。マッハ数が 1 より大きい場合は ``Roll angles`` も設定し、モデルの左右が対称な場合は ``Mirror-symmetric about XZ`` にチェックを入れます。"
 
-msgid "The results appear below the 3D view as a ``Chart`` or ``Table``. The 3D view shows the cutting plane of the selected section and its outline in red:"
-msgstr "結果は 3D ビューの下に ``Chart``\\ （グラフ）または ``Table``\\ （表）で表示されます。3D ビューには、選択した断面の切断面と、赤い輪郭が表示されます。"
+msgid "The results appear below the 3D view. In a wide window, the chart and table appear side by side; in a narrower window, ``Table`` / ``Chart`` above the results switches between them. The 3D view shows the cutting plane of the selected section and its outline in red:"
+msgstr "結果は 3D ビューの下に表示されます。ウィンドウが広い場合はグラフとテーブルが横に並んで表示され、ウィンドウが狭い場合は結果の上部にある ``Table`` / ``Chart`` で切り替えます。3D ビューには、選択した断面の切断面と、赤い輪郭が表示されます。"
 
 msgid "Cutting plane in the 3D view above the section area chart"
 msgstr "3D ビューの切断面と、その下の断面積グラフ"
@@ -584,8 +584,8 @@ msgstr "``⇧⌘S``"
 msgid "``Ctrl+Shift+S``"
 msgstr "``Ctrl+Shift+S``"
 
-msgid "Show or hide left panel (menu bar ``View`` > ``Hide Controls``)"
-msgstr "左パネルの表示・非表示（メニューバーの ``View`` > ``Hide Controls``）"
+msgid "Show or hide left panel (menu bar ``View`` > ``Hide Controls`` / ``Show Controls``)"
+msgstr "左パネルの表示・非表示（メニューバーの ``View`` > ``Hide Controls`` / ``Show Controls``）"
 
 msgid "``⌘B``"
 msgstr "``⌘B``"

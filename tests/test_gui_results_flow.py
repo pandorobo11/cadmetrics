@@ -308,7 +308,7 @@ def test_main_window_appends_streamed_rows_and_keeps_them_on_cancel(window, tmp_
 
     window._on_rows_appended(first)
     assert window.results.rows == first
-    assert window.results.stack.currentWidget() is window.results.table
+    assert window.results.stack.currentWidget() is window.results.view
     window._on_rows_appended(second)
     assert window.results.rows == first + second
     assert window.results.result_count.text() == "Rows: 3"
