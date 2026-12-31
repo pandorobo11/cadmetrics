@@ -21,6 +21,8 @@ CONTENT = OverlayContent(
     note="Values: applied 1/2 components",
 )
 WIDE = 2000.0
+# Qt writes three periods when the font has no ellipsis.
+ELLIPSES = ("…", "...")
 
 
 def _fit(content: OverlayContent, *, width: float = WIDE, height: float = 2000.0):
@@ -69,7 +71,7 @@ def test_long_values_wrap_and_are_elided(qapp, text) -> None:
     value_x = next(line.x for line in layout.lines if line.text == "1 m³")
     wrapped = [line for line in layout.lines if line.x == value_x][:-1]
     assert len(wrapped) == 3
-    assert wrapped[-1].text.endswith("…")
+    assert wrapped[-1].text.endswith(ELLIPSES)
     assert max(line.y for line in wrapped) < layout.lines[-1].y
 
 
@@ -82,7 +84,8 @@ def test_characters_of_two_utf16_units_wrap_like_others(qapp, character) -> None
     assert len(parts) > 1 and "".join(parts) == name
 
     elided = _texts(_fit(OverlayContent(rows=(("File", character * 80),)), width=180.0))[1:]
-    assert len(elided) == 3 and set("".join(elided)) == {character, "…"}
+    assert len(elided) == 3 and elided[-1].endswith(ELLIPSES)
+    assert set("".join(elided).rstrip("….")) == {character}
 
 
 def test_panel_image_follows_the_pixel_ratio(qapp) -> None:
