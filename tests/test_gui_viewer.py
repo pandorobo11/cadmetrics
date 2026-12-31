@@ -98,6 +98,9 @@ class _Plotter(QtWidgets.QWidget):
     def add_text(self, text, **kwargs):
         return self._add("text", text)
 
+    def add_actor(self, actor, **kwargs) -> None:
+        self.actors[actor] = ("overlay", None)
+
     def remove_actor(self, actor, render=True) -> None:
         del self.actors[actor]
 
@@ -136,11 +139,17 @@ def test_model_viewer_renders_model_and_result(viewer_window) -> None:
     viewer.set_request(request)
     viewer.set_model(model)
 
-    view_text = next(iter(plotter.active("text").values()))
-    assert "model.stl" in view_text
-    assert "Surface area  6 m²" in view_text
-    assert "Base area  1 m²" in view_text
-    assert "Volume  1 m³" in view_text
+    assert len(plotter.active("overlay")) == 1
+    content = viewer._overlay_content()
+    assert content.rows == (
+        ("File", "model.stl"),
+        ("Format", "STL"),
+        ("Surface area", "6 m²"),
+        ("Base area", "1 m²"),
+        ("Volume", "1 m³"),
+    )
+    # Without a result there is no value to put first.
+    assert not content.headline and not content.caption
     assert window.viewer.display_options.show_base_face.isEnabled()
     assert window.viewer.display_options.show_newly_exposed_surface.isEnabled()
 
@@ -171,9 +180,10 @@ def test_model_viewer_renders_model_and_result(viewer_window) -> None:
     viewer.set_result(_row(), request, align_camera=True)
     centroid = (0.25, 0.2, 0.75)
     assert any(np.allclose(mesh.center, centroid) for mesh in plotter.active("mesh").values())
-    result_text = next(iter(plotter.active("text").values()))
-    assert "Alpha 12°" in result_text and "Beta 3°" in result_text
-    assert "Projected area  0.8 m²" in result_text
+    assert len(plotter.active("overlay")) == 1
+    content = viewer._overlay_content()
+    assert content.caption == "Projected area  ·  Alpha 12°  ·  Beta 3°"
+    assert content.headline == "0.8 m²"
 
     viewer.set_camera((0.0, 0.0, 1.0))
     position, focal_point, _ = plotter.camera_position
@@ -219,7 +229,7 @@ def test_grid_toggle_preserves_camera_results_and_other_actors(viewer_window) ->
     assert not plotter.active("grid")
     assert mesh_actor in plotter.actors
     assert plotter.active("arrow")
-    assert plotter.active("text")
+    assert plotter.active("overlay")
     assert plotter.camera_position == camera
     assert window.results.rows == [_row()]
     assert viewer._row == _row()
@@ -302,7 +312,7 @@ def test_invalid_vector_preview_clears_arrow_and_reports_calculation_error(
 
     assert not plotter.active("arrow")
     assert window.results.is_stale
-    assert "Volume  1 m³" in next(iter(plotter.active("text").values()))
+    assert ("Volume", "1 m³") in window.viewer._overlay_content().rows
     assert errors == []
 
     window.controls.vector_fields[1].setValue(1.0)

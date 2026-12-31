@@ -59,6 +59,19 @@ def file_signature(path: Path) -> tuple[int, int] | None:
     return stat.st_mtime_ns, stat.st_size
 
 
+@dataclass(frozen=True)
+class OverlayContent:
+    """The values that the panel in the 3D view shows."""
+
+    # What the headline value is, such as "Projected area  ·  Alpha 45°  ·  Beta 0°".
+    caption: str = ""
+    # The value of the selected result, in large type.
+    headline: str = ""
+    rows: tuple[tuple[str, str], ...] = ()
+    # A remark on the values, which stays when the rows do not fit.
+    note: str = ""
+
+
 @dataclass(frozen=True, eq=False)
 class SectionDisplay:
     """One cutting plane to draw in the 3D view."""
@@ -68,7 +81,9 @@ class SectionDisplay:
     # The plane is ``direction . q = x0`` for points ``q = axes @ p`` in wind axes.
     direction: tuple[float, float, float]
     x0: float
-    overlay_lines: tuple[str, ...] = ()
+    # Where the section is and its area with the unit, for the overlay.
+    place: str = ""
+    area: str = ""
     # Rows are the wind axes in model coordinates; None for the model axes.
     axes: np.ndarray | None = None
     # The request that produced this section, so stale selections render their own inputs.

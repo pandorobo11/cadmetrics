@@ -5,7 +5,7 @@ from __future__ import annotations
 from PySide6 import QtCore, QtWidgets
 
 from cadmetrics.gui.flow_layout import FlowLayout
-from cadmetrics.gui.gui_formatters import format_metric, wrap_tooltip
+from cadmetrics.gui.gui_formatters import metric_with_unit, wrap_tooltip
 from cadmetrics.gui.panel_widgets import refresh_style
 from cadmetrics.types import ModelData
 
@@ -55,9 +55,9 @@ class MetricsBar(QtWidgets.QWidget):
 
     def set_model(self, model: ModelData) -> None:
         unit = model.output_unit
-        self.volume.value.setText(_with_unit(model.volume, f"{unit}³"))
-        self.surface_area.value.setText(_with_unit(model.surface_area, f"{unit}²"))
-        self.base_area.value.setText(_with_unit(model.base_area, f"{unit}²"))
+        self.volume.value.setText(metric_with_unit(model.volume, f"{unit}³"))
+        self.surface_area.value.setText(metric_with_unit(model.surface_area, f"{unit}²"))
+        self.base_area.value.setText(metric_with_unit(model.base_area, f"{unit}²"))
 
     @QtCore.Slot(bool)
     def set_model_pending(self, pending: bool) -> None:
@@ -80,9 +80,5 @@ class MetricsBar(QtWidgets.QWidget):
         stale = stale and shown
         parts = [name, details if shown else "", "out of date" if stale else ""]
         self.result.caption.setText("  ·  ".join(part for part in parts if part))
-        self.result.value.setText(_with_unit(area, f"{unit}²") if shown else NO_VALUE)
+        self.result.value.setText(metric_with_unit(area, f"{unit}²") if shown else NO_VALUE)
         refresh_style(self.result.value, "stale", stale)
-
-
-def _with_unit(value: float | None, unit: str) -> str:
-    return format_metric(value) if value is None else f"{format_metric(value)} {unit}"

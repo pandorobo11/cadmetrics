@@ -469,7 +469,8 @@ def test_main_window_runs_sections_without_touching_projection_results(window, q
     assert window.save_csv_action.isEnabled()
     shown = [section for section in window.viewer.sections if section is not None]
     assert shown and shown[-1].loops
-    assert shown[-1].overlay_lines[1].startswith("Section area  1 ")
+    assert shown[-1].place.startswith("x ")
+    assert shown[-1].area.startswith("1 ")
 
     window.controls.mach.setValue(1.2)
     assert window.sections.is_stale

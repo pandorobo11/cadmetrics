@@ -4,6 +4,7 @@ import textwrap
 from collections.abc import Sequence
 from pathlib import Path
 
+from cadmetrics.gui.gui_types import OverlayContent
 from cadmetrics.gui.jobs import CalculationRequest
 from cadmetrics.types import MeasurementRow, ModelData
 
@@ -77,163 +78,115 @@ def component_display_groups(
     return groups
 
 
-def overlay_text(
+def overlay_content(
     row: MeasurementRow | None,
     *,
     model: ModelData | None,
     request: CalculationRequest | None,
     detailed: bool = False,
-) -> str:
+) -> OverlayContent:
+    """Describe the selected result and the model for the panel in the 3D view."""
+    # The details belong to the result; the short form shows the model as it is loaded.
+    source = (row or model) if detailed else (model or row)
+    if source is None:
+        return OverlayContent()
+    unit = source.output_unit
+    path = source.path if isinstance(source, ModelData) else Path(source.file)
+    rows = [("File", format_model_file_label(path))]
+    if model is not None:
+        assembly = " assembly" if model.is_assembly else ""
+        rows.append(("Format", f"{model.source_format.upper()}{assembly}"))
+    rows.append(("Surface area", metric_with_unit(source.surface_area, f"{unit}²")))
     if detailed:
-        return _detailed_overlay_text(row, model=model, request=request)
-    if model is None and row is None:
-        return ""
-
-    if model is not None:
-        unit = model.output_unit
-        file_label = format_model_file_label(model.path)
-        surface_area = model.surface_area
-        base_area = model.base_area
-        volume = model.volume
-    elif row is not None:
-        unit = row.output_unit
-        file_label = format_model_file_label(Path(row.file))
-        surface_area = row.surface_area
-        base_area = row.base_area
-        volume = row.volume
-    else:  # pragma: no cover - guarded above, explicit for type narrowing
-        return ""
-    lines = ["CADMETRICS", file_label]
-    if model is not None:
-        lines.append(f"{model.source_format.upper()}  ·  {unit}")
-    lines.extend(
-        [
-            f"Surface area  {format_metric(surface_area)} {unit}²",
-            f"Base area  {format_metric(base_area)} {unit}²",
-            f"Volume  {format_metric(volume)} {unit}³",
-        ]
+        rows.append(
+            ("Newly exposed area", metric_with_unit(source.newly_exposed_surface_area, f"{unit}²"))
+        )
+    rows.append(("Base area", metric_with_unit(source.base_area, f"{unit}²")))
+    rows.append(("Volume", metric_with_unit(source.volume, f"{unit}³")))
+    if detailed:
+        for axis, low, high in (
+            ("X", source.x_min, source.x_max),
+            ("Y", source.y_min, source.y_max),
+            ("Z", source.z_min, source.z_max),
+        ):
+            span = "n/a"
+            if low is not None and high is not None:
+                span = f"{format_metric(low)} to {format_metric(high)} {unit}"
+            rows.append((f"{axis} range", span))
+        if row is not None:
+            rows.extend(_result_detail_rows(row))
+            if model is not None and 0 < len(model.selected_components) < len(
+                model.component_names
+            ):
+                subtracted = row.step_component_mode == "subtract"
+                rows.append(("Unchecked components", "Subtracted" if subtracted else "Excluded"))
+        elif request is not None:
+            rows.extend(_request_detail_rows(request))
+        version = f"{source.cadmetrics_version} ({source.cadmetrics_hash})"
+        rows.append(("Cadmetrics", version))
+        if source.warnings:
+            rows.append(("Warnings", "; ".join(source.warnings)))
+    if row is None:
+        return OverlayContent(rows=tuple(rows))
+    return OverlayContent(
+        caption=f"Projected area  ·  {result_attitude_text(row, request)}",
+        headline=metric_with_unit(row.projected_area, f"{row.output_unit}²"),
+        rows=tuple(rows),
     )
-    if row is not None:
-        lines.extend(
-            [
-                result_attitude_text(row, request),
-                f"Projected area  {format_metric(row.projected_area)} {unit}²",
-            ]
-        )
-    return "\n".join(line for line in lines if line)
 
 
-def _detailed_overlay_text(
-    row: MeasurementRow | None,
-    *,
-    model: ModelData | None,
-    request: CalculationRequest | None,
-) -> str:
-    if row is not None:
-        lines = [
-            "cadmetrics result",
-            f"file: {format_model_file_label(Path(row.file))}",
-            f"unit: {row.output_unit}",
-            f"roll/pitch: {_format_angle(row.roll_deg)}, {_format_angle(row.pitch_deg)} deg",
-            f"alpha/beta: {_format_angle(row.alpha_deg)}, {_format_angle(row.beta_deg)} deg",
-        ]
-        if row.direction_x is not None:
-            lines.append(
-                "direction: "
-                f"({_format_vector(row.direction_x)}, {_format_vector(row.direction_y)}, "
-                f"{_format_vector(row.direction_z)})"
-            )
-        lines.extend(
-            [
-                "bounds: "
-                f"X[{format_metric(row.x_min)}, {format_metric(row.x_max)}], "
-                f"Y[{format_metric(row.y_min)}, {format_metric(row.y_max)}], "
-                f"Z[{format_metric(row.z_min)}, {format_metric(row.z_max)}]",
-                f"surface_area: {format_metric(row.surface_area)}",
-                f"newly_exposed_surface_area: {format_metric(row.newly_exposed_surface_area)}",
-                f"base_area: {format_metric(row.base_area)}",
-                f"volume: {format_metric(row.volume)}",
-                f"projected_area: {format_metric(row.projected_area)}",
-                "centroid: "
-                f"({_format_vector(row.centroid_x)}, {_format_vector(row.centroid_y)}, "
-                f"{_format_vector(row.centroid_z)})",
-            ]
-        )
-        if row.method:
-            lines.append(f"method: {row.method}")
-        if row.step_component_mode:
-            lines.append(f"component_mode: {row.step_component_mode}")
-        lines.extend(
-            [
-                f"cadmetrics_version: {row.cadmetrics_version}",
-                f"cadmetrics_hash: {row.cadmetrics_hash}",
-            ]
-        )
-        if row.warnings:
-            lines.append(f"warnings: {'; '.join(row.warnings)}")
-        return "\n".join(lines)
-
-    if model is None and request is None:
-        return ""
-    lines = ["cadmetrics view"]
-    if model is not None:
-        lines.extend(
-            [
-                f"file: {format_model_file_label(model.path)}",
-                f"format: {model.source_format}",
-                f"unit: {model.output_unit}",
-                "bounds: "
-                f"X[{format_metric(model.x_min)}, {format_metric(model.x_max)}], "
-                f"Y[{format_metric(model.y_min)}, {format_metric(model.y_max)}], "
-                f"Z[{format_metric(model.z_min)}, {format_metric(model.z_max)}]",
-                f"surface_area: {format_metric(model.surface_area)}",
-                f"newly_exposed_surface_area: {format_metric(model.newly_exposed_surface_area)}",
-                f"base_area: {format_metric(model.base_area)}",
-                f"volume: {format_metric(model.volume)}",
-                f"cadmetrics_version: {model.cadmetrics_version}",
-                f"cadmetrics_hash: {model.cadmetrics_hash}",
-            ]
-        )
-        if model.is_assembly:
-            lines.insert(2, "assembly: True")
-    if request is not None and request.analysis == "sections":
-        lines.extend(_section_request_lines(request))
-    elif request is not None:
-        lines.append(f"input: {request.attitude_mode}")
-        if request.attitude_mode == "roll_pitch":
-            lines.extend(
-                [
-                    f"roll: {_format_sweep(request.roll_start, request.roll_end, request.roll_step)} deg",
-                    f"pitch: {_format_sweep(request.pitch_start, request.pitch_end, request.pitch_step)} deg",
-                ]
-            )
-        elif request.attitude_mode == "vector":
-            lines.append(
-                "direction: "
-                f"({_format_vector(request.vector_x)}, {_format_vector(request.vector_y)}, "
-                f"{_format_vector(request.vector_z)})"
-            )
-        else:
-            lines.extend(
-                [
-                    f"alpha: {_format_sweep(request.alpha_start, request.alpha_end, request.alpha_step)} deg",
-                    f"beta: {_format_sweep(request.beta_start, request.beta_end, request.beta_step)} deg",
-                ]
-            )
-    return "\n".join(lines)
-
-
-def _section_request_lines(request: CalculationRequest) -> list[str]:
-    lines = [
-        "analysis: sections",
-        f"sections: {request.section_count}",
-        f"mach: {request.mach:g}",
-        "alpha/beta: "
-        f"{_format_angle(request.section_alpha)}, {_format_angle(request.section_beta)} deg",
+def _result_detail_rows(row: MeasurementRow) -> list[tuple[str, str]]:
+    centroid = _format_vector_values(row.centroid_x, row.centroid_y, row.centroid_z)
+    rows = [
+        ("Alpha, beta", f"{_format_degrees(row.alpha_deg)}, {_format_degrees(row.beta_deg)}"),
+        ("Roll, pitch", f"{_format_degrees(row.roll_deg)}, {_format_degrees(row.pitch_deg)}"),
     ]
-    if request.mach > 1.0:
-        lines.extend([f"roll_angles: {request.theta_count}", f"symmetric: {request.symmetric}"])
-    return lines
+    if row.direction_x is not None:
+        direction = _format_vector_values(row.direction_x, row.direction_y, row.direction_z)
+        rows.append(("Direction", direction))
+    has_centroid = row.centroid_x is not None
+    rows.append(("Centroid", f"{centroid} {row.output_unit}" if has_centroid else "n/a"))
+    if row.method:
+        rows.append(("Method", _method_label(row.method)))
+    return rows
+
+
+def _request_detail_rows(request: CalculationRequest) -> list[tuple[str, str]]:
+    if request.analysis == "sections":
+        alpha, beta = request.section_alpha, request.section_beta
+        rows = [
+            ("Sections", str(request.section_count)),
+            ("Mach", f"{request.mach:g}"),
+            ("Alpha, beta", f"{_format_degrees(alpha)}, {_format_degrees(beta)}"),
+        ]
+        if request.mach > 1.0:
+            rows.append(("Roll angles", str(request.theta_count)))
+            rows.append(("Symmetric", "Yes" if request.symmetric else "No"))
+        return rows
+    if request.attitude_mode == "roll_pitch":
+        return [
+            ("Roll", _format_sweep(request.roll_start, request.roll_end, request.roll_step)),
+            ("Pitch", _format_sweep(request.pitch_start, request.pitch_end, request.pitch_step)),
+        ]
+    if request.attitude_mode == "vector":
+        vector = _format_vector_values(request.vector_x, request.vector_y, request.vector_z)
+        return [("Direction", vector)]
+    return [
+        ("Alpha", _format_sweep(request.alpha_start, request.alpha_end, request.alpha_step)),
+        ("Beta", _format_sweep(request.beta_start, request.beta_end, request.beta_step)),
+    ]
+
+
+def _method_label(method: str) -> str:
+    """Put a method name of the results into words; an unknown one stays as it is."""
+    for prefix, label in (
+        ("step-brep", "Exact STEP"),
+        ("step-mesh", "STEP mesh"),
+        ("stl-mesh", "STL mesh"),
+    ):
+        if method.startswith(prefix):
+            return f"{label}, mesh projection" if method.endswith("projection") else label
+    return method
 
 
 def result_attitude_text(row: MeasurementRow, request: CalculationRequest | None) -> str:
@@ -244,11 +197,8 @@ def result_attitude_text(row: MeasurementRow, request: CalculationRequest | None
         and row.alpha_deg is None
         and row.beta_deg is None
     ):
-        return (
-            "Direction  "
-            f"({_format_vector(row.direction_x)}, {_format_vector(row.direction_y)}, "
-            f"{_format_vector(row.direction_z)})"
-        )
+        direction = _format_vector_values(row.direction_x, row.direction_y, row.direction_z)
+        return f"Direction  {direction}"
     if mode == "roll_pitch" or (
         mode is None and row.alpha_deg is None and row.roll_deg is not None
     ):
@@ -292,13 +242,23 @@ def format_metric(value: float | None) -> str:
     return "n/a" if value is None else f"{value:.6g}"
 
 
-def _format_angle(value: float | None) -> str:
-    return "n/a" if value is None else f"{value:.6g}"
+def metric_with_unit(value: float | None, unit: str) -> str:
+    return format_metric(value) if value is None else f"{format_metric(value)} {unit}"
+
+
+def _format_degrees(value: float | None) -> str:
+    return "n/a" if value is None else f"{value:.6g}°"
 
 
 def _format_vector(value: float | None) -> str:
     return "n/a" if value is None else f"{value:.4g}"
 
 
+def _format_vector_values(x: float | None, y: float | None, z: float | None) -> str:
+    return f"({_format_vector(x)}, {_format_vector(y)}, {_format_vector(z)})"
+
+
 def _format_sweep(start: float, end: float, step: float) -> str:
-    return f"{start:.6g}" if start == end else f"{start:.6g}:{end:.6g}:{step:.6g}"
+    if start == end:
+        return _format_degrees(start)
+    return f"{_format_degrees(start)} to {_format_degrees(end)}, step {_format_degrees(step)}"

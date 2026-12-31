@@ -47,7 +47,11 @@ def main() -> None:
 if QtWidgets is not None:
     from cadmetrics.gui.calculation_controller import CalculationController
     from cadmetrics.gui.control_panel import ControlPanel
-    from cadmetrics.gui.gui_formatters import format_file_selection, result_attitude_text
+    from cadmetrics.gui.gui_formatters import (
+        format_file_selection,
+        metric_with_unit,
+        result_attitude_text,
+    )
     from cadmetrics.gui.gui_types import OperationState, SectionDisplay
     from cadmetrics.gui.jobs import AnalysisMode, CalculationRequest
     from cadmetrics.gui.metrics_bar import MetricsBar
@@ -395,17 +399,14 @@ if QtWidgets is not None:
             except Exception as exc:
                 self._show_error(str(exc))
                 return
-            unit = row.output_unit
             direction = cut_direction(row.mach, row.theta_deg)
             self.viewer.set_section(
                 SectionDisplay(
                     loops=tuple(loops),
                     direction=(float(direction[0]), float(direction[1]), float(direction[2])),
                     x0=row.x,
-                    overlay_lines=(
-                        f"Section {_section_place(row)}",
-                        f"Section area  {row.area:.6g} {unit}²",
-                    ),
+                    place=_section_place(row),
+                    area=metric_with_unit(row.area, f"{row.output_unit}²"),
                     axes=mesh[2].axes,
                     request=self._section_results_request,
                 )

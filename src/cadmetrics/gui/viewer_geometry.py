@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import math
-import textwrap
 from collections.abc import Sequence
 from typing import Any
 
@@ -173,37 +172,6 @@ def section_plane_corners(
     x = x0 - dy * corners_yz[:, 0] - dz * corners_yz[:, 1]
     corners = np.column_stack((x, corners_yz))
     return corners if axes is None else corners @ axes
-
-
-def fit_overlay_text(text: str, max_chars: int, *, max_lines_per_entry: int = 3) -> str:
-    """Wrap long overlay lines and elide entries that would still run on."""
-    width = max(max_chars, 8)
-    fitted: list[str] = []
-    for line in text.splitlines():
-        if len(line) <= width:
-            fitted.append(line)
-            continue
-        wrapped = textwrap.wrap(line, width=width, subsequent_indent="  ")
-        if len(wrapped) > max_lines_per_entry:
-            wrapped = wrapped[:max_lines_per_entry]
-            last = wrapped[-1]
-            wrapped[-1] = (last[: width - 1] if len(last) >= width else last) + "…"
-        fitted.extend(wrapped)
-    return "\n".join(fitted)
-
-
-def limit_overlay_lines(text: str, max_lines: int, *, footer: str = "") -> str:
-    """Leave out lines that do not fit, those above the footer first, and say how many."""
-    lines = text.splitlines()
-    last = footer.splitlines()
-    if len(lines) + len(last) <= max_lines:
-        return "\n".join(lines + last)
-    room = max(max_lines - 1, 0)
-    hidden = len(lines) + len(last) - room
-    notice = f"… {hidden} more line{'s' if hidden > 1 else ''}"
-    if room < len(last):
-        return "\n".join([*last[:room], notice])
-    return "\n".join([*lines[: room - len(last)], notice, *last])
 
 
 def axis_label_decimals(length: float) -> int:

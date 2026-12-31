@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 import trimesh
 
-from cadmetrics.gui.gui_formatters import overlay_text as _overlay_text
+from cadmetrics.gui.gui_formatters import overlay_content as _overlay_content
 from cadmetrics.gui.jobs import CalculationRequest, run_calculation
 from cadmetrics.gui.viewer_geometry import base_face_mask as _base_face_mask
 from cadmetrics.gui.viewer_geometry import camera_geometry as _camera_geometry
@@ -121,7 +121,7 @@ def test_camera_geometry_looks_from_selected_direction(from_direction) -> None:
     assert np.linalg.norm(view_up) == pytest.approx(1.0)
 
 
-def test_overlay_text_includes_selected_result_values() -> None:
+def test_detailed_overlay_describes_the_selected_result() -> None:
     row = MeasurementRow(
         file="/tmp/model.stl",
         input_unit="mm",
@@ -146,16 +146,20 @@ def test_overlay_text_includes_selected_result_values() -> None:
         method="stl-mesh-projection",
     )
 
-    text = _overlay_text(row, model=None, request=None, detailed=True)
+    content = _overlay_content(row, model=None, request=None, detailed=True)
 
-    assert "cadmetrics result" in text
-    assert "model.stl" in text
-    assert "base_area: 7" in text
-    assert "projected_area: 6" in text
-    assert "roll/pitch: 157.5, 4 deg" in text
-    assert "alpha/beta: 2, 3 deg" in text
-    assert "direction: (1, 0, 0)" in text
-    assert "centroid: (4, 5, 6)" in text
+    assert content.caption == "Projected area  ·  Alpha 2°  ·  Beta 3°"
+    assert content.headline == "6 m²"
+    rows = dict(content.rows)
+    assert rows["File"] == "model.stl"
+    assert rows["Base area"] == "7 m²"
+    assert rows["Volume"] == "4 m³"
+    assert rows["X range"] == rows["Newly exposed area"] == "n/a"
+    assert rows["Roll, pitch"] == "157.5°, 4°"
+    assert rows["Alpha, beta"] == "2°, 3°"
+    assert rows["Direction"] == "(1, 0, 0)"
+    assert rows["Centroid"] == "(4, 5, 6) m"
+    assert rows["Method"] == "STL mesh, mesh projection"
 
 
 @pytest.mark.parametrize(
