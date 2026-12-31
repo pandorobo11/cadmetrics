@@ -17,15 +17,12 @@ from cadmetrics.gui.gui_types import ViewerOptions
 from cadmetrics.gui.jobs import CalculationRequest
 from cadmetrics.gui.viewer import (
     EMPTY_STATE_TEXT,
-    OVERLAY_FONT_SIZE,
     OVERLAY_MARGIN,
     ModelViewer,
 )
 from cadmetrics.gui.viewer_geometry import (
     axis_label_count,
     axis_label_decimals,
-    fit_overlay_text,
-    limit_overlay_lines,
     overlay_reserved_fraction,
 )
 from cadmetrics.types import MeasurementRow, ModelData
@@ -134,6 +131,11 @@ class _Plotter(QtWidgets.QWidget):
     def add_text(self, text, **kwargs):
         return self._add("text", text, kwargs)
 
+    def add_actor(self, actor, *, render, **kwargs) -> None:
+        self.actors[actor] = ("overlay", None, kwargs)
+        if render:
+            self.render()
+
     def remove_actor(self, actor, render=True) -> None:
         self.actors.pop(actor, None)
         if render:
@@ -186,21 +188,6 @@ def test_empty_state_hint_is_shown_until_a_model_loads(viewer) -> None:
     texts = [entry[1] for entry in plotter.active("text").values()]
     assert EMPTY_STATE_TEXT not in texts
     assert widget._empty_state_actor is None
-
-
-def test_overlay_has_background_panel_and_wraps_long_lines(viewer) -> None:
-    widget, plotter = viewer
-    widget.set_model(_model())
-    widget.set_options(ViewerOptions(show_overlay=True, detailed_overlay=True))
-    warning = "Mesh is not watertight; " * 12
-    widget.set_result(replace(_row(), warnings=(warning,)), None)
-
-    ((_, (_, text, _)),) = plotter.active("text").items()
-    lines = text.splitlines()
-    assert any(line.strip().startswith("warnings:") for line in lines)
-    assert lines[-1].rstrip().endswith("…")
-    longest_allowed = max(len(line) for line in lines)
-    assert longest_allowed < len(warning)
 
 
 def test_overlay_reserves_space_and_shifts_scene_away_from_panel(viewer) -> None:
@@ -256,30 +243,6 @@ def test_text_sizes_track_device_pixel_ratio(viewer, monkeypatch) -> None:
     assert grid_kwargs["font_size"] == 24
 
 
-def test_fit_overlay_text_wraps_and_elides() -> None:
-    assert fit_overlay_text("short\nlines", 20) == "short\nlines"
-    wrapped = fit_overlay_text("warnings: " + "word " * 10, 20).splitlines()
-    assert len(wrapped) == 3
-    assert all(len(line) <= 20 for line in wrapped)
-    assert wrapped[1].startswith("  ")
-    long = fit_overlay_text("warnings: " + "word " * 40, 20).splitlines()
-    assert len(long) == 3
-    assert long[-1].endswith("…")
-    assert all(len(line) <= 20 for line in long)
-
-
-def test_limit_overlay_lines_counts_what_it_leaves_out() -> None:
-    text = "a\nb\nc\nd"
-    assert limit_overlay_lines(text, 4) == text
-    assert limit_overlay_lines(text, 3) == "a\nb\n… 2 more lines"
-    assert limit_overlay_lines(text, 5, footer="end") == f"{text}\nend"
-    assert limit_overlay_lines(text, 4, footer="end") == "a\nb\n… 2 more lines\nend"
-    assert limit_overlay_lines("a\nb\nc", 2, footer="end") == "… 3 more lines\nend"
-    # Too short even for the footer: the text still keeps to the limit.
-    assert limit_overlay_lines("a", 2, footer="x\ny\nz") == "x\n… 3 more lines"
-    assert limit_overlay_lines("a\nb", 1) == "… 2 more lines"
-
-
 def test_axis_label_count_follows_the_room_on_screen() -> None:
     even = (26.0, 26.0, 26.0)
     assert axis_label_count(100.0, 1.0, even) == 3
@@ -298,34 +261,25 @@ def test_axis_label_decimals_tell_the_middle_from_the_ends() -> None:
     assert axis_label_decimals(0.0) == 1
 
 
-def test_short_view_says_how_many_overlay_lines_are_missing(viewer) -> None:
+def test_section_area_leads_the_overlay_and_a_tiny_view_has_none(viewer) -> None:
     from cadmetrics.gui.gui_types import SectionDisplay
 
     widget, plotter = viewer
     widget.set_model(_model())
     widget.set_section_mode(True)
-    widget.set_options(ViewerOptions(show_overlay=True, detailed_overlay=True))
+    widget.set_options(ViewerOptions(show_overlay=True))
     widget.set_section(
-        SectionDisplay(
-            loops=(),
-            direction=(1.0, 0.0, 0.0),
-            x0=0.5,
-            overlay_lines=("Section x 0.5 m", "Section area 1 m²"),
-        )
+        SectionDisplay(loops=(), direction=(1.0, 0.0, 0.0), x0=0.5, place="x 0.5 m", area="0.25 m²")
     )
+    content = widget._overlay_content()
+    assert (content.caption, content.headline) == ("Section area  ·  x 0.5 m", "0.25 m²")
+    assert len(plotter.active("overlay")) == 1
+    assert widget._overlay_reserve > 0.0
 
-    def overlay() -> list[str]:
-        widget._update_overlay()
-        return [line.strip() for line in plotter.actors[widget._overlay_actor][1].splitlines()]
-
-    full = overlay()
-    assert not any("more line" in line for line in full)
-    plotter.resize(900, 140)
-    short = overlay()
-    assert len(short) <= (140 - 2 * OVERLAY_MARGIN) / OVERLAY_FONT_SIZE
-    # The values of the selected section stay in view.
-    assert short[-2:] == ["Section x 0.5 m", "Section area 1 m²"]
-    assert short[-3] == f"… {len(full) - len(short) + 1} more lines"
+    plotter.resize(900, 2 * OVERLAY_MARGIN + 5)
+    widget._update_overlay()
+    assert not plotter.active("overlay")
+    assert widget._overlay_reserve == 0.0
 
 
 def test_grid_labels_follow_the_camera(viewer) -> None:
@@ -581,10 +535,12 @@ def test_overlay_is_anchored_to_render_area_below_toolbar(viewer) -> None:
     widget.set_model(_model())
     assert plotter.height() < widget.height()  # The view toolbar sits above the render area.
 
-    ((_, (_, _, kwargs)),) = plotter.active("text").items()
+    (actor,) = plotter.active("overlay")
     ratio = widget._device_pixel_ratio()
-    _, top = kwargs["position"]
-    assert top == pytest.approx(plotter.height() * ratio - OVERLAY_MARGIN * ratio)
+    left, _, _, top, _, _ = actor.GetMapper().GetInput().GetBounds()
+    # The panel sits on whole pixels.
+    assert left == pytest.approx(OVERLAY_MARGIN * ratio, abs=0.5)
+    assert top == pytest.approx((plotter.height() - OVERLAY_MARGIN) * ratio, abs=0.5)
 
 
 def _component_model(selected: tuple[int, ...], mode: str = "filter") -> ModelData:
@@ -794,11 +750,10 @@ def test_subtract_preview_notice_and_overlay_name_the_applied_values(viewer) -> 
     widget.set_component_selection(((1,), "subtract"))
     texts = [entry[1] for entry in plotter.active("text").values()]
     assert any("red parts will be cut away" in text for text in texts)
-    assert any("Values: applied 2/2 components" in " ".join(text.split()) for text in texts)
+    assert widget._overlay_content().note == "Values: applied 2/2 components"
 
     widget.set_component_selection(((1, 2), "subtract"))
-    texts = [entry[1] for entry in plotter.active("text").values()]
-    assert not any("Values: applied" in text for text in texts)
+    assert widget._overlay_content().note == ""
 
 
 def test_highlighted_component_is_drawn_and_cleared(viewer) -> None:
@@ -892,7 +847,7 @@ def test_nearest_component_keeps_subtraction_cutters_as_candidates(viewer) -> No
 def test_detailed_overlay_uses_selected_sections_own_request(viewer) -> None:
     from cadmetrics.gui.gui_types import SectionDisplay
 
-    widget, plotter = viewer
+    widget, _ = viewer
     widget.set_model(_model())
     widget.set_section_mode(True)
     widget.set_options(ViewerOptions(show_overlay=True, detailed_overlay=True))
@@ -903,12 +858,12 @@ def test_detailed_overlay_uses_selected_sections_own_request(viewer) -> None:
             loops=(),
             direction=(1.0, 0.0, 0.0),
             x0=0.5,
-            overlay_lines=("Section x 0.5 m · Mach 1.5, θ 0°", "Section area 1 m²"),
+            place="x 0.5 m  ·  Mach 1.5, θ 0°",
+            area="1 m²",
             request=stale_request,
         )
     )
-    texts = [entry[1] for entry in plotter.active("text").values()]
-    assert any("mach: 1.5" in text and "mach: 2" not in text for text in texts)
+    assert dict(widget._overlay_content().rows)["Mach"] == "1.5"
 
 
 def test_display_menu_works_with_the_keyboard(viewer, qtbot) -> None:

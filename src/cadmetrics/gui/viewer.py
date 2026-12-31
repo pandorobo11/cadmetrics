@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 import re
 import sys
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Callable
 
@@ -11,16 +12,15 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from cadmetrics.gui.display_options import DisplayOptions
 from cadmetrics.gui.flow_layout import FlowLayout
-from cadmetrics.gui.gui_formatters import default_export_path, overlay_text
-from cadmetrics.gui.gui_types import SectionDisplay, ViewerOptions
+from cadmetrics.gui.gui_formatters import default_export_path, overlay_content
+from cadmetrics.gui.gui_types import OverlayContent, SectionDisplay, ViewerOptions
 from cadmetrics.gui.jobs import CalculationRequest
+from cadmetrics.gui.overlay import draw_overlay, fit_overlay, overlay_actor
 from cadmetrics.gui.viewer_geometry import (
     axis_label_count,
     axis_label_decimals,
     base_face_polydata,
     camera_geometry,
-    fit_overlay_text,
-    limit_overlay_lines,
     newly_exposed_surface_polydata,
     overlay_reserved_fraction,
     projection_arrow_geometry,
@@ -78,22 +78,19 @@ AUTO_ALIGN_TOOLTIP = (
     "Automatically point the camera along each selected result's projection direction."
 )
 
-# Text sizes are logical pixels so the overlay, grid labels, and empty-state hint keep
+# Text sizes are logical pixels so the grid labels and empty-state hint keep
 # their size relative to the Qt UI on HiDPI screens.
-OVERLAY_FONT_SIZE = 12
+NOTICE_FONT_SIZE = 12
 EMPTY_STATE_FONT_SIZE = 15
 GRID_LABEL_FONT_SIZE = 12
 OVERLAY_MARGIN = 10
-# Approximate advance of a proportional UI font relative to its pixel size.
-_CHARACTER_WIDTH_RATIO = 0.56
 # Measured widths in a grid label, and a gap that keeps two labels from reading as one.
 _GRID_LABEL_DIGIT_WIDTH = 0.78 * GRID_LABEL_FONT_SIZE
 _GRID_LABEL_SIGN_WIDTH = 0.35 * GRID_LABEL_FONT_SIZE
 _GRID_LABEL_GAP = 0.8 * GRID_LABEL_FONT_SIZE
-# Height of an overlay line relative to its font size when VTK cannot measure the text.
-_LINE_HEIGHT_RATIO = 1.2
-# The overlay never claims more than this share of the view width.
+# The overlay takes no more than this share of the view width, unless the view is very narrow.
 _OVERLAY_MAX_WIDTH_FRACTION = 0.42
+_OVERLAY_MIN_WIDTH = 180
 _TEXT_COLOR = "#1f2933"
 _MUTED_TEXT_COLOR = "#52606d"
 _PANEL_COLOR = "#ffffff"
@@ -826,103 +823,63 @@ class ModelViewer(QtWidgets.QWidget):
         else:
             self._remove_actor("_centroid_actor")
 
-    def _update_overlay(self) -> None:
-        """Rebuild the overlay text; the caller renders."""
-        if self._plotter is None:
-            return
-        self._remove_actor("_overlay_actor", render=False)
+    def _overlay_content(self) -> OverlayContent:
+        """Return the values for the overlay, empty when it is off."""
+        if not self._options.show_overlay:
+            return OverlayContent()
         section = self.section
-        overlay_request = (
-            section.request
-            if section is not None and section.request is not None
-            else self._request
+        content = overlay_content(
+            self._row,
+            model=self._model,
+            request=(
+                section.request
+                if section is not None and section.request is not None
+                else self._request
+            ),
+            detailed=self._options.detailed_overlay,
         )
-        text = (
-            overlay_text(
-                self._row,
-                model=self._model,
-                request=overlay_request,
-                detailed=self._options.detailed_overlay,
+        if section is not None and section.area:
+            content = replace(
+                content, caption=f"Section area  ·  {section.place}", headline=section.area
             )
-            if self._options.show_overlay
-            else ""
-        )
-        # Lines that stay visible when the view is too short for the whole overlay.
-        footer: list[str] = []
-        if text and section is not None:
-            footer.extend(section.overlay_lines)
-        if text and self._component_preview_pending():
+        if self._component_preview_pending():
             assert self._model is not None
             applied = len(self._model.selected_components) or len(self._model.component_meshes)
             # The preview shows the edited selection; the values still describe the loaded one.
-            footer.append(
-                f"Values: applied {applied}/{len(self._model.component_meshes)} components"
-            )
-        if not text:
+            note = f"Values: applied {applied}/{len(self._model.component_meshes)} components"
+            content = replace(content, note=note)
+        return content
+
+    def _update_overlay(self) -> None:
+        """Rebuild the overlay panel; the caller renders."""
+        if self._plotter is None:
+            return
+        self._remove_actor("_overlay_actor", render=False)
+        view_width, view_height = self._view_size()
+        layout = fit_overlay(
+            self._overlay_content(),
+            self.font(),
+            max(view_width * _OVERLAY_MAX_WIDTH_FRACTION, _OVERLAY_MIN_WIDTH),
+            view_height - 2 * OVERLAY_MARGIN,
+        )
+        if layout is None:
             self._set_overlay_reserve(0.0)
             return
         ratio = self._device_pixel_ratio()
-        view_width, view_height = self._view_size()
-        max_chars = max(
-            int(
-                view_width
-                * _OVERLAY_MAX_WIDTH_FRACTION
-                / (OVERLAY_FONT_SIZE * _CHARACTER_WIDTH_RATIO)
-            ),
-            24,
+        actor = overlay_actor(
+            draw_overlay(layout, ratio),
+            left=OVERLAY_MARGIN * ratio,
+            top=(view_height - OVERLAY_MARGIN) * ratio,
         )
-        body = fit_overlay_text(text, max_chars)
-        last = fit_overlay_text("\n".join(footer), max_chars)
-        text = f"{body}\n{last}" if last else body
-        margin = OVERLAY_MARGIN * ratio
-        actor = self._add_overlay_text(text)
-        line_count = len(text.splitlines())
-        size = self._text_size(actor)
-        line_height = (
-            size[1] / line_count if size else OVERLAY_FONT_SIZE * _LINE_HEIGHT_RATIO * ratio
-        )
-        max_lines = int((view_height * ratio - 2 * margin) / line_height)
-        if line_count > max_lines:
-            self._remove_actor("_overlay_actor", render=False)
-            text = limit_overlay_lines(body, max_lines, footer=last)
-            actor = self._add_overlay_text(text)
-            size = self._text_size(actor)
-        if size is not None:
-            width = size[0]
-        else:
-            longest = max(len(line) for line in text.splitlines()) + 2
-            width = longest * OVERLAY_FONT_SIZE * _CHARACTER_WIDTH_RATIO * ratio
+        self._plotter.add_actor(actor, reset_camera=False, pickable=False, render=False)
+        self._overlay_actor = actor
         self._set_overlay_reserve(
             overlay_reserved_fraction(
-                width + margin * 2,
-                view_width * ratio,
+                layout.width + 2 * OVERLAY_MARGIN,
+                view_width,
                 limit=_OVERLAY_MAX_WIDTH_FRACTION + 0.03,
             )
         )
-
-    def _add_overlay_text(self, text: str) -> Any:
-        assert self._plotter is not None
-        ratio = self._device_pixel_ratio()
-        margin = OVERLAY_MARGIN * ratio
-        actor = self._plotter.add_text(
-            # Indent each line so the background panel has horizontal padding.
-            "\n".join(f" {line} " for line in text.splitlines()),
-            position=(margin, self._view_size()[1] * ratio - margin),
-            font_size=OVERLAY_FONT_SIZE,
-            color=_TEXT_COLOR,
-            shadow=False,
-            render=False,
-        )
-        self._overlay_actor = actor
-        self._style_text(
-            actor,
-            font_size=self._text_font_size(OVERLAY_FONT_SIZE),
-            color=_TEXT_COLOR,
-            horizontal="left",
-            vertical="top",
-            panel=True,
-        )
-        return actor
 
     def _view_size(self) -> tuple[int, int]:
         """Size of the 3D render area in logical pixels, excluding the toolbar."""
@@ -990,18 +947,6 @@ class ModelViewer(QtWidgets.QWidget):
                 prop.SetFrameWidth(max(round(self._device_pixel_ratio()), 1))
         except (AttributeError, ImportError):
             pass
-
-    def _text_size(self, actor: Any) -> tuple[float, float] | None:
-        """Return the width and height of drawn text in render-window pixels."""
-        if self._plotter is None:
-            return None
-        try:
-            bounds = [0.0, 0.0, 0.0, 0.0]
-            actor.GetBoundingBox(self._plotter.renderer, bounds)
-        except (AttributeError, TypeError):
-            return None
-        width, height = float(bounds[1] - bounds[0]), float(bounds[3] - bounds[2])
-        return (width, height) if width > 0.0 and height > 0.0 else None
 
     def _set_overlay_reserve(self, reserve: float) -> None:
         """Shift the scene right so geometry stays clear of the upper-left overlay."""
@@ -1220,7 +1165,7 @@ class ModelViewer(QtWidgets.QWidget):
         actor = self._plotter.add_text(
             self._component_preview_notice_text(),
             position=(view_width * ratio / 2, OVERLAY_MARGIN * ratio),
-            font_size=OVERLAY_FONT_SIZE,
+            font_size=NOTICE_FONT_SIZE,
             color=_MUTED_TEXT_COLOR,
             shadow=False,
             render=False,
@@ -1228,7 +1173,7 @@ class ModelViewer(QtWidgets.QWidget):
         self._component_preview_notice = actor
         self._style_text(
             actor,
-            font_size=self._text_font_size(OVERLAY_FONT_SIZE),
+            font_size=self._text_font_size(NOTICE_FONT_SIZE),
             color=_MUTED_TEXT_COLOR,
             horizontal="center",
             vertical="bottom",

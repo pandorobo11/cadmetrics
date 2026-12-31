@@ -23,7 +23,7 @@ from cadmetrics.gui.control_panel import (  # noqa: E402
     STL_ONLY_TOOLTIP,
     ControlPanel,
 )
-from cadmetrics.gui.gui_formatters import default_export_path, overlay_text  # noqa: E402
+from cadmetrics.gui.gui_formatters import default_export_path, overlay_content  # noqa: E402
 from cadmetrics.gui.display_options import DisplayOptions  # noqa: E402
 from cadmetrics.gui.gui_types import ModelLoadKey, OperationState  # noqa: E402
 from cadmetrics.gui.jobs import CalculationRequest  # noqa: E402
@@ -772,17 +772,33 @@ def test_detailed_overlay_describes_section_inputs() -> None:
         symmetric=True,
         section_alpha=2.0,
     )
-    text = overlay_text(None, model=None, request=request, detailed=True)
-    lines = text.splitlines()
-    assert "analysis: sections" in lines
-    assert "sections: 51" in lines
-    assert "mach: 1.5" in lines
-    assert "alpha/beta: 2, 0 deg" in lines
-    assert "roll_angles: 8" in lines and "symmetric: True" in lines
-    assert not any(line.startswith(("input:", "alpha:")) for line in lines)
+    rows = dict(
+        overlay_content(None, model=_model(Path("model.stl")), request=request, detailed=True).rows
+    )
+    assert rows["Sections"] == "51"
+    assert rows["Mach"] == "1.5"
+    assert rows["Alpha, beta"] == "2°, 0°"
+    assert rows["Roll angles"] == "8" and rows["Symmetric"] == "Yes"
+    assert "Alpha" not in rows
 
-    transonic = overlay_text(None, model=None, request=replace(request, mach=1.0), detailed=True)
-    assert "roll_angles" not in transonic
+    transonic = replace(request, mach=1.0)
+    content = overlay_content(
+        None, model=_model(Path("model.stl")), request=transonic, detailed=True
+    )
+    assert "Roll angles" not in dict(content.rows)
+
+
+def test_detailed_overlay_says_what_became_of_unchecked_components() -> None:
+    model = _model(Path("model.step"), ("a", "b"), "step")
+    row = replace(_row(), step_component_mode="subtract", method="step-brep-subtract")
+
+    def rows(model: ModelData) -> dict[str, str]:
+        return dict(overlay_content(row, model=model, request=None, detailed=True).rows)
+
+    assert "Unchecked components" not in rows(model)
+    part = rows(replace(model, selected_components=(1,)))
+    assert part["Unchecked components"] == "Subtracted"
+    assert part["Method"] == "Exact STEP"
 
 
 def test_overwritten_file_reload_marks_other_analysis_results_stale(
