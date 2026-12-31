@@ -77,15 +77,19 @@ def test_long_values_wrap_and_are_elided(qapp, text) -> None:
 
 @pytest.mark.parametrize("character", ["\U0001f680", "\U00020bb7"])
 def test_characters_of_two_utf16_units_wrap_like_others(qapp, character) -> None:
-    name = f"{character * 12}.step"
-    layout = _fit(OverlayContent(rows=(("File", name),)), width=180.0)
-    assert layout.width <= 181.0
+    # A font without the character may draw it with no width, so letters come between.
+    name = f"{character}ab" * 12
+    content = OverlayContent(rows=(("File", name),))
+    width = 0.7 * _fit(content).width
+    layout = _fit(content, width=width)
+    # The advance of a line can differ a little from the width Qt wrapped it to.
+    assert layout.width <= width + 4.0
     label, *parts = _texts(layout)
     assert len(parts) > 1 and "".join(parts) == name
 
-    elided = _texts(_fit(OverlayContent(rows=(("File", character * 80),)), width=180.0))[1:]
+    elided = _texts(_fit(OverlayContent(rows=(("File", name * 20),)), width=180.0))[1:]
     assert len(elided) == 3 and elided[-1].endswith(ELLIPSES)
-    assert set("".join(elided).rstrip("….")) == {character}
+    assert (name * 20).startswith("".join(elided).rstrip("…."))
 
 
 def test_panel_image_follows_the_pixel_ratio(qapp) -> None:

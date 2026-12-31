@@ -192,8 +192,10 @@ def _text_width(text: str, font: QtGui.QFont) -> float:
 
 def _wrap(text: str, font: QtGui.QFont, width: float) -> list[str]:
     """Break text into lines, inside a word if needed, and elide what is still too long."""
-    # Rounding must not wrap the label that sets the width of its column.
-    width = np.ceil(width)
+    # Qt also counts what slanted letters stick out, so it could wrap the label that sets the
+    # width of its column.
+    if _text_width(text, font) <= width:
+        return [text]
     layout = QtGui.QTextLayout(text, font)
     option = QtGui.QTextOption()
     option.setWrapMode(QtGui.QTextOption.WrapMode.WrapAtWordBoundaryOrAnywhere)
