@@ -309,10 +309,10 @@ Because the key values are shown above the 3D view, the overlay panel in the upp
 the view is off by default. Turn on ``Display`` > ``Overlay`` to show it inside the 3D view and
 include the values in images saved with ``Save View…``.
 
-The overlay puts the selected result's attitude and projected area (or section position and area in
-``Sections`` mode) first in large type, followed by the file, format, surface area, base area, and
-volume. Values that are not available are shown as ``n/a``. If the view is too small for all rows,
-the last ones are left out and the overlay says how many.
+The overlay puts the selected projected area (or section area in ``Sections`` mode) first in large
+type, with its attitude (or section position) above it, followed by the file, format, surface area,
+base area, and volume. Values that are not available are shown as ``n/a``. If the view is too small
+for all rows, the last ones are left out and the overlay says how many.
 
 Display options
 ~~~~~~~~~~~~~~~

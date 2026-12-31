@@ -353,8 +353,8 @@ msgstr "オーバーレイ"
 msgid "Because the key values are shown above the 3D view, the overlay panel in the upper-left corner of the view is off by default. Turn on ``Display`` > ``Overlay`` to show it inside the 3D view and include the values in images saved with ``Save View…``."
 msgstr "主な値は 3D ビューの上に表示されるため、3D ビュー左上のオーバーレイパネルは既定でオフになっています。``Display`` > ``Overlay`` をオンにすると 3D ビュー内に表示され、``Save View…`` で保存する画像にも値が入ります。"
 
-msgid "The overlay puts the selected result's attitude and projected area (or section position and area in ``Sections`` mode) first in large type, followed by the file, format, surface area, base area, and volume. Values that are not available are shown as ``n/a``. If the view is too small for all rows, the last ones are left out and the overlay says how many."
-msgstr "オーバーレイでは、最初に選択中の結果の姿勢角と投影面積（``Sections`` モードでは断面の位置と面積）が大きく表示され、その下にファイル名、形式、表面積、ベース面積（後端の平らな面の面積）、体積が続きます。取得できない値は ``n/a`` と表示されます。3D ビューが狭くてすべての行が収まらない場合は、末尾の行が省略され、省略された項目数がオーバーレイに表示されます。"
+msgid "The overlay puts the selected projected area (or section area in ``Sections`` mode) first in large type, with its attitude (or section position) above it, followed by the file, format, surface area, base area, and volume. Values that are not available are shown as ``n/a``. If the view is too small for all rows, the last ones are left out and the overlay says how many."
+msgstr "オーバーレイでは、最初に選択中の投影面積（``Sections`` モードでは断面積）が大きく表示され、その上に姿勢角（または断面の位置）が付きます。その下にファイル名、形式、表面積、ベース面積（後端の平らな面の面積）、体積が続きます。取得できない値は ``n/a`` と表示されます。3D ビューが狭くてすべての行が収まらない場合は、末尾の行が省略され、省略された項目数がオーバーレイに表示されます。"
 
 msgid "Display options"
 msgstr "Display オプション"
