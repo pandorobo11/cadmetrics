@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from html import escape
 from pathlib import Path
 
 from PySide6 import QtCore, QtGui, QtWidgets
@@ -8,7 +9,7 @@ from cadmetrics.coordinates import AXIS_CHOICES, parse_axis_map
 from cadmetrics.gui.gui_formatters import (
     component_display_groups,
     format_file_selection,
-    model_info_text,
+    model_details,
     wrap_tooltip,
 )
 from cadmetrics.gui.gui_types import OperationState
@@ -737,7 +738,7 @@ class ControlPanel(QtWidgets.QWidget):
 
     def set_model(self, model: ModelData) -> None:
         self._model_loaded = True
-        self.model_info.setText(model_info_text(model))
+        self.model_info.setHtml(_details_table(model_details(model)))
         self.details_button.setEnabled(True)
         warnings = len(model.warnings)
         self.details_button.setText(
@@ -1459,3 +1460,12 @@ class ControlPanel(QtWidgets.QWidget):
         form.setHorizontalSpacing(FIELD_GAP)
         form.setContentsMargins(0, 0, 0, 0)
         return form
+
+
+def _details_table(rows: list[tuple[str, str]]) -> str:
+    cells = "".join(
+        f'<tr><td style="color: #5f6b78; padding-right: 14px; white-space: nowrap">{escape(label)}'
+        f"</td><td>{escape(value).replace(chr(10), '<br>')}</td></tr>"
+        for label, value in rows
+    )
+    return f'<table cellspacing="0" cellpadding="1">{cells}</table>'

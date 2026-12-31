@@ -147,6 +147,38 @@ def camera_geometry(
     return position, center, view_up
 
 
+def box_corners(vertices: np.ndarray) -> np.ndarray:
+    """Return the 8 corners of the box around the vertices."""
+    ends = np.column_stack((vertices.min(axis=0), vertices.max(axis=0)))
+    return np.array(np.meshgrid(*ends)).reshape(3, -1).T
+
+
+def scale_with_labels(
+    points: np.ndarray,
+    view_size: tuple[float, float],
+    label_scale: float,
+    margins: tuple[float, float, float],
+) -> float:
+    """Return the smallest parallel scale that shows points in the view with labels around them.
+
+    ``points`` are right and up from the center of the view, in model units. ``margins`` are
+    the pixels that labels take beside, above, and below the points at a label size of 1. The
+    label size is ``label_scale`` over the parallel scale, so labels shrink with the model.
+    """
+    half_width, half_height = view_size[0] / 2.0, view_size[1] / 2.0
+    side, top, bottom = (margin * label_scale for margin in margins)
+    right, up = points.max(axis=0) * half_height
+    left, down = -points.min(axis=0) * half_height
+    return float(
+        max(
+            (right + side) / half_width,
+            (left + side) / half_width,
+            (up + top) / half_height,
+            (down + bottom) / half_height,
+        )
+    )
+
+
 def section_plane_corners(
     vertices: np.ndarray,
     direction: tuple[float, float, float],

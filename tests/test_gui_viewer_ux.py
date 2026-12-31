@@ -11,7 +11,7 @@ import pytest
 
 pytest.importorskip("PySide6")
 
-from PySide6 import QtCore, QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
 
 from cadmetrics.gui.gui_types import ViewerOptions
 from cadmetrics.gui.jobs import CalculationRequest
@@ -24,6 +24,7 @@ from cadmetrics.gui.viewer_geometry import (
     axis_label_count,
     axis_label_decimals,
     overlay_reserved_fraction,
+    scale_with_labels,
 )
 from cadmetrics.types import MeasurementRow, ModelData
 
@@ -61,9 +62,6 @@ class _Camera:
         self.distance = 1.0
         self.view_angle = 90.0
         self.window_center = (0.0, 0.0)
-
-    def zoom(self, factor) -> None:
-        self.parallel_scale /= factor
 
     def SetWindowCenter(self, x, y) -> None:
         self.window_center = (x, y)
@@ -204,6 +202,54 @@ def test_overlay_reserves_space_and_shifts_scene_away_from_panel(viewer) -> None
     assert plotter.camera.window_center == (0.0, 0.0)
     # Releasing the reserved column enlarges the model by the same proportion.
     assert plotter.camera.parallel_scale == pytest.approx(scale * (1.0 - reserve))
+
+
+def test_resizing_refits_the_view_until_the_user_zooms_or_pans(viewer) -> None:
+    widget, plotter = viewer
+    camera = plotter.camera
+    camera.focal_point = (0.5, 0.5, 0.5)
+    camera.GetDirectionOfProjection = lambda: (1.0, 0.0, 0.0)
+    camera.GetViewUp = lambda: (0.0, 0.0, 1.0)
+    widget.set_model(_model())
+
+    def scale_after_resize(width: int, height: int) -> float:
+        plotter.resize(width, height)
+        widget.resizeEvent(QtGui.QResizeEvent(QtCore.QSize(), QtCore.QSize()))
+        return camera.parallel_scale
+
+    large = scale_after_resize(1600, 1200)
+    # The labels keep their size, so a small view needs more room for them.
+    small = scale_after_resize(400, 200)
+    assert small > large
+    assert scale_after_resize(200, 400) > large
+    assert scale_after_resize(1600, 1200) == pytest.approx(large)
+
+    camera.parallel_scale = 0.3 * large
+    assert scale_after_resize(400, 200) == pytest.approx(0.3 * large)
+    widget.fit_view()
+    plotter.camera_position = ((9.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 1.0))
+    widget.fit_view()
+    fitted = camera.parallel_scale
+    camera.focal_point = (0.5, 0.9, 0.5)
+    assert scale_after_resize(1600, 1200) == pytest.approx(fitted)
+
+
+def test_scale_with_labels_fits_the_points_and_their_labels() -> None:
+    points = np.array([[-1.0, -2.0], [3.0, 1.0]])
+    margins = (80.0, 50.0, 70.0)
+    # Without labels, the largest extent fills half the view.
+    assert scale_with_labels(points, (400.0, 200.0), 0.0, margins) == pytest.approx(2.0)
+    assert scale_with_labels(points, (200.0, 200.0), 0.0, margins) == pytest.approx(3.0)
+    for size in ((400.0, 200.0), (200.0, 400.0), (900.0, 300.0)):
+        scale = scale_with_labels(points, size, 1.5, margins)
+        pixels, label_size = size[1] / (2.0 * scale), 1.5 / scale
+        room = [
+            size[0] / 2.0 - 3.0 * pixels - 80.0 * label_size,
+            size[0] / 2.0 - 1.0 * pixels - 80.0 * label_size,
+            size[1] / 2.0 - 1.0 * pixels - 50.0 * label_size,
+            size[1] / 2.0 - 2.0 * pixels - 70.0 * label_size,
+        ]
+        assert min(room) == pytest.approx(0.0)
 
 
 def test_lights_follow_camera_and_markers_stay_bright(viewer) -> None:
@@ -426,15 +472,76 @@ print("done", flush=True)
 """
 
 
-def test_grid_does_not_depend_on_what_was_drawn_before() -> None:
+def _draw_in_own_process(script: str) -> None:
+    """Run a drawing script, because VTK can crash where nothing can be drawn."""
     pytest.importorskip("pyvista")
-    # In its own process, because VTK can crash where nothing can be drawn.
     result = subprocess.run(
-        [sys.executable, "-c", _DRAW_GRID_LABELS], capture_output=True, text=True, timeout=120
+        [sys.executable, "-c", script], capture_output=True, text=True, timeout=120
     )
     if "can draw" not in result.stdout:
         pytest.skip("VTK cannot draw off screen here")
     assert "done" in result.stdout, result.stderr
+
+
+def test_grid_does_not_depend_on_what_was_drawn_before() -> None:
+    _draw_in_own_process(_DRAW_GRID_LABELS)
+
+
+_DRAW_LABELS_AT_THE_EDGE = """
+from types import SimpleNamespace
+
+import numpy as np
+import pyvista as pv
+
+pv.Plotter(off_screen=True).screenshot(return_img=True)
+print("can draw", flush=True)
+
+from cadmetrics.gui.viewer import ModelViewer
+from cadmetrics.gui.viewer_geometry import camera_geometry
+
+
+class Viewer(SimpleNamespace):
+    def __getattr__(self, name):
+        return getattr(ModelViewer, name).__get__(self)
+
+    def _device_pixel_ratio(self):
+        return 1.0
+
+    def _view_size(self):
+        return tuple(self._plotter.window_size)
+
+
+box = pv.Box((0.0, 1.0, 0.0, 2.0, 0.0, 3.0))
+plotter = pv.Plotter(off_screen=True, window_size=(600, 300))
+plotter.render_window.SetMultiSamples(0)
+plotter.set_background("white")
+plotter.add_mesh(box, color="gray")
+viewer = Viewer(
+    _plotter=plotter,
+    _mesh_polydata=box,
+    _model=SimpleNamespace(vertices=np.asarray(box.points), vertex_count=box.n_points),
+    _front_renderer=None,
+    _component_preview_shown=False,
+    _grid_layout=None,
+    _overlay_reserve=0.0,
+    _options=SimpleNamespace(show_grid=True),
+)
+viewer._add_grid([3, 3, 3])
+plotter.renderer.AddObserver("StartEvent", lambda *_args: viewer._sync_grid_labels())
+for direction in ((-1.0, -1.0, 1.0), (-1.0, 0.0, 0.0), (0.0, 1.0, 0.0)):
+    viewer._set_camera(*camera_geometry(box.points, np.array(direction)))
+    plotter.render()
+    drawn = (plotter.screenshot(return_img=True) < 200).any(axis=2)
+    assert drawn.any()
+    assert not (drawn[0].any() or drawn[-1].any() or drawn[:, 0].any() or drawn[:, -1].any()), (
+        direction
+    )
+print("done", flush=True)
+"""
+
+
+def test_grid_labels_are_not_cut_off_in_a_small_view() -> None:
+    _draw_in_own_process(_DRAW_LABELS_AT_THE_EDGE)
 
 
 def test_frames_drawn_while_clearing_do_not_make_a_grid(viewer, monkeypatch) -> None:
@@ -582,8 +689,8 @@ def test_unapplied_component_changes_preview_per_component(viewer) -> None:
     assert previews[0]["color"] != previews[1]["color"]
     assert previews[1]["opacity"] < 0.5
     filter_disabled_color = previews[1]["color"]
-    texts = [entry[1] for entry in plotter.active("text").values()]
-    assert any("Update 3D View" in text for text in texts)
+    assert "Update 3D View" in widget._component_preview_notice_text()
+    assert len(plotter.active("overlay")) == 1
 
     widget.set_component_selection(((1,), "subtract"))
     previews = [kwargs for actor, kwargs in _meshes(plotter, widget) if actor is not union]
@@ -594,7 +701,7 @@ def test_unapplied_component_changes_preview_per_component(viewer) -> None:
     assert widget.component_preview_active is False
     assert union.visible is True
     assert len(_meshes(plotter, widget)) == 1
-    assert not any("Update 3D View" in entry[1] for entry in plotter.active("text").values())
+    assert not plotter.active("overlay")
 
 
 def test_loading_a_model_with_the_new_selection_ends_the_preview(viewer) -> None:
@@ -707,8 +814,13 @@ def test_resizing_during_a_component_preview_only_moves_the_notice(viewer, qtbot
     assert resize_render_requests(700) == without_preview
     assert set(widget._component_preview_actors) == previews
     assert tuple(widget._grid_actor.bounds) == preview_bounds
-    texts = [entry[1] for entry in plotter.active("text").values()]
-    assert sum("Update 3D View" in text for text in texts) == 1
+    assert len(plotter.active("overlay")) == 1
+    assert "Update 3D View" in widget._component_preview_notice_text()
+    # The notice stays in the middle of the view.
+    left, right, bottom, *_ = widget._component_preview_notice.GetMapper().GetInput().GetBounds()
+    ratio = widget._device_pixel_ratio()
+    assert (left + right) / 2.0 == pytest.approx(plotter.width() * ratio / 2.0, abs=1.0)
+    assert bottom == pytest.approx(OVERLAY_MARGIN * ratio, abs=1.0)
 
 
 def test_projection_updates_keep_the_grid_on_the_component_preview(viewer) -> None:
@@ -739,8 +851,8 @@ def test_component_preview_never_shows_coarse_mesh_edges(viewer) -> None:
     union = widget._mesh_actor
     previews = [kwargs for actor, kwargs in _meshes(plotter, widget) if actor is not union]
     assert previews and not any(kwargs.get("show_edges") for kwargs in previews)
-    texts = [entry[1] for entry in plotter.active("text").values()]
-    assert any("Mesh edges show after the update" in text for text in texts)
+    assert "Mesh edges show after the update" in widget._component_preview_notice_text()
+    assert len(plotter.active("overlay")) == 1
 
 
 def test_subtract_preview_notice_and_overlay_name_the_applied_values(viewer) -> None:
@@ -748,8 +860,8 @@ def test_subtract_preview_notice_and_overlay_name_the_applied_values(viewer) -> 
     widget.display_options.show_overlay.setChecked(True)
     widget.set_model(_component_model((1, 2)))
     widget.set_component_selection(((1,), "subtract"))
-    texts = [entry[1] for entry in plotter.active("text").values()]
-    assert any("red parts will be cut away" in text for text in texts)
+    assert "red parts will be cut away" in widget._component_preview_notice_text()
+    assert len(plotter.active("overlay")) == 2
     assert widget._overlay_content().note == "Values: applied 2/2 components"
 
     widget.set_component_selection(((1, 2), "subtract"))

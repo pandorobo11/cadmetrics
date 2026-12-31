@@ -71,7 +71,9 @@ def test_details_button_opens_the_model_details_and_counts_warnings(qtbot, tmp_p
     qtbot.waitExposed(panel)
     panel.details_button.click()
     assert panel.details_popup.isVisible()
-    assert "Mesh is not watertight." in panel.model_info.toPlainText()
+    # Warnings come first, because the button names them.
+    text = panel.model_info.toPlainText().split("\n")
+    assert [part for part in text if part][:2] == ["Warnings", "Mesh is not watertight."]
     panel.details_popup.close()
 
 

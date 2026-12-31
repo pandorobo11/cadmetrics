@@ -95,8 +95,7 @@ def overlay_content(
     path = source.path if isinstance(source, ModelData) else Path(source.file)
     rows = [("File", format_model_file_label(path))]
     if model is not None:
-        assembly = " assembly" if model.is_assembly else ""
-        rows.append(("Format", f"{model.source_format.upper()}{assembly}"))
+        rows.append(("Format", _format_name(model)))
     rows.append(("Surface area", metric_with_unit(source.surface_area, f"{unit}²")))
     if detailed:
         rows.append(
@@ -105,22 +104,11 @@ def overlay_content(
     rows.append(("Base area", metric_with_unit(source.base_area, f"{unit}²")))
     rows.append(("Volume", metric_with_unit(source.volume, f"{unit}³")))
     if detailed:
-        for axis, low, high in (
-            ("X", source.x_min, source.x_max),
-            ("Y", source.y_min, source.y_max),
-            ("Z", source.z_min, source.z_max),
-        ):
-            span = "n/a"
-            if low is not None and high is not None:
-                span = f"{format_metric(low)} to {format_metric(high)} {unit}"
-            rows.append((f"{axis} range", span))
+        rows.extend(_range_rows(source))
         if row is not None:
             rows.extend(_result_detail_rows(row))
-            if model is not None and 0 < len(model.selected_components) < len(
-                model.component_names
-            ):
-                subtracted = row.step_component_mode == "subtract"
-                rows.append(("Unchecked components", "Subtracted" if subtracted else "Excluded"))
+            if model is not None:
+                rows.extend(_unchecked_component_rows(model, row.step_component_mode))
         elif request is not None:
             rows.extend(_request_detail_rows(request))
         version = f"{source.cadmetrics_version} ({source.cadmetrics_hash})"
@@ -212,36 +200,53 @@ def result_attitude_text(row: MeasurementRow, request: CalculationRequest | None
     return f"Alpha {format_metric(row.alpha_deg)}°  ·  Beta {format_metric(row.beta_deg)}°"
 
 
-def model_info_text(model: ModelData) -> str:
-    lines = [
-        f"file: {format_model_file_label(model.path)}",
-        f"format: {model.source_format}",
-        f"vertices: {model.vertex_count}",
-        f"faces: {model.face_count}",
-        f"x: [{format_metric(model.x_min)}, {format_metric(model.x_max)}]",
-        f"y: [{format_metric(model.y_min)}, {format_metric(model.y_max)}]",
-        f"z: [{format_metric(model.z_min)}, {format_metric(model.z_max)}]",
-        f"volume: {format_metric(model.volume)}",
-        f"surface_area: {format_metric(model.surface_area)}",
-        f"base_area: {format_metric(model.base_area)}",
-        f"watertight: {model.is_watertight}",
-    ]
+def model_details(model: ModelData) -> list[tuple[str, str]]:
+    """Name and describe the values in the Details window, warnings first."""
+    unit = model.output_unit
+    rows = [("Warnings", "\n".join(map(_warning_label, model.warnings)))] if model.warnings else []
+    rows.append(("File", format_model_file_label(model.path)))
+    rows.append(("Format", _format_name(model)))
     if model.component_names:
-        lines.insert(
-            3,
-            f"components: {len(model.selected_components)} of {len(model.component_names)} selected",
-        )
-    if model.step_component_mode:
-        lines.append(f"component_mode: {model.step_component_mode}")
+        count = f"{len(model.selected_components)} of {len(model.component_names)} selected"
+        rows.append(("Components", count))
+        rows.extend(_unchecked_component_rows(model, model.step_component_mode))
+    rows.append(("Volume", metric_with_unit(model.volume, f"{unit}³")))
+    rows.append(("Surface area", metric_with_unit(model.surface_area, f"{unit}²")))
     if model.newly_exposed_surface_area is not None:
-        lines.append(
-            f"newly_exposed_surface_area: {format_metric(model.newly_exposed_surface_area)}"
-        )
-    if model.is_assembly:
-        lines.insert(1, "assembly: True")
-    if model.warnings:
-        lines.append(f"warnings: {'; '.join(model.warnings)}")
-    return "\n".join(lines)
+        exposed = metric_with_unit(model.newly_exposed_surface_area, f"{unit}²")
+        rows.append(("Newly exposed area", exposed))
+    rows.append(("Base area", metric_with_unit(model.base_area, f"{unit}²")))
+    rows.extend(_range_rows(model))
+    watertight = {True: "Yes", False: "No", None: "n/a"}[model.is_watertight]
+    rows.append(("Watertight", watertight))
+    rows.append(("Vertices", f"{model.vertex_count:,}"))
+    rows.append(("Faces", f"{model.face_count:,}"))
+    return rows
+
+
+def _format_name(model: ModelData) -> str:
+    return f"{model.source_format.upper()}{' assembly' if model.is_assembly else ''}"
+
+
+def _range_rows(source: MeasurementRow | ModelData) -> list[tuple[str, str]]:
+    rows = []
+    for axis, low, high in (
+        ("X", source.x_min, source.x_max),
+        ("Y", source.y_min, source.y_max),
+        ("Z", source.z_min, source.z_max),
+    ):
+        span = "n/a"
+        if low is not None and high is not None:
+            span = f"{format_metric(low)} to {format_metric(high)} {source.output_unit}"
+        rows.append((f"{axis} range", span))
+    return rows
+
+
+def _unchecked_component_rows(model: ModelData, mode: str | None) -> list[tuple[str, str]]:
+    """Say what happened to unchecked components, if there are any."""
+    if not 0 < len(model.selected_components) < len(model.component_names):
+        return []
+    return [("Unchecked components", "Subtracted" if mode == "subtract" else "Excluded")]
 
 
 def format_metric(value: float | None) -> str:
