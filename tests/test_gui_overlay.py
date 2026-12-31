@@ -73,6 +73,18 @@ def test_long_values_wrap_and_are_elided(qapp, text) -> None:
     assert max(line.y for line in wrapped) < layout.lines[-1].y
 
 
+@pytest.mark.parametrize("character", ["\U0001f680", "\U00020bb7"])
+def test_characters_of_two_utf16_units_wrap_like_others(qapp, character) -> None:
+    name = f"{character * 12}.step"
+    layout = _fit(OverlayContent(rows=(("File", name),)), width=180.0)
+    assert layout.width <= 181.0
+    label, *parts = _texts(layout)
+    assert len(parts) > 1 and "".join(parts) == name
+
+    elided = _texts(_fit(OverlayContent(rows=(("File", character * 80),)), width=180.0))[1:]
+    assert len(elided) == 3 and set("".join(elided)) == {character, "…"}
+
+
 def test_panel_image_follows_the_pixel_ratio(qapp) -> None:
     layout = _fit(CONTENT)
     for ratio in (1.0, 1.5, 2.0):
@@ -84,11 +96,13 @@ def test_panel_image_follows_the_pixel_ratio(qapp) -> None:
 _DRAW_PANEL = """
 import numpy as np
 import pyvista as pv
-from PySide6 import QtGui
-from cadmetrics.gui.overlay import overlay_actor
 
 pv.Plotter(off_screen=True).screenshot(return_img=True)
 print("can draw", flush=True)
+
+from PySide6 import QtGui
+from cadmetrics.gui.overlay import overlay_actor
+
 image = QtGui.QImage(31, 17, QtGui.QImage.Format.Format_ARGB32_Premultiplied)
 image.fill(QtGui.QColor("#204060"))
 image.setPixelColor(0, 0, QtGui.QColor("#ff0000"))
@@ -119,4 +133,4 @@ def test_vtk_shows_the_panel_pixel_by_pixel() -> None:
     )
     if "can draw" not in result.stdout:
         pytest.skip("VTK cannot draw off screen here")
-    assert "done" in result.stdout, result.stderr
+    assert "done" in result.stdout and result.returncode == 0, result.stderr

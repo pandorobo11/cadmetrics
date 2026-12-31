@@ -144,6 +144,7 @@ def test_detailed_overlay_describes_the_selected_result() -> None:
         projected_area=6.0,
         is_watertight=True,
         method="stl-mesh-projection",
+        warnings=("Could not find an Xmax base face; base_area set to 0.",),
     )
 
     content = _overlay_content(row, model=None, request=None, detailed=True)
@@ -160,6 +161,7 @@ def test_detailed_overlay_describes_the_selected_result() -> None:
     assert rows["Direction"] == "(1, 0, 0)"
     assert rows["Centroid"] == "(4, 5, 6) m"
     assert rows["Method"] == "STL mesh, mesh projection"
+    assert rows["Warnings"] == "Could not find an Xmax base face; base area set to 0."
 
 
 @pytest.mark.parametrize(

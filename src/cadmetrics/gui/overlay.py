@@ -204,9 +204,16 @@ def _wrap(text: str, font: QtGui.QFont, width: float) -> list[str]:
         line.setLineWidth(width)
         starts.append(line.textStart())
     layout.endLayout()
-    parts = [text[start:end].rstrip() for start, end in zip(starts, [*starts[1:], len(text)])]
+    # Qt counts UTF-16 units, so an emoji or a rare kanji is two of them.
+    encoded = text.encode("utf-16-le", "surrogatepass")
+
+    def between(start: int, end: int | None) -> str:
+        stop = None if end is None else 2 * end
+        return encoded[2 * start : stop].decode("utf-16-le", "surrogatepass")
+
+    parts = [between(*ends).rstrip() for ends in zip(starts, [*starts[1:], None])]
     if len(parts) > _MAX_LINES_PER_VALUE:
-        rest = text[starts[_MAX_LINES_PER_VALUE - 1] :]
+        rest = between(starts[_MAX_LINES_PER_VALUE - 1], None)
         elided = QtGui.QFontMetricsF(font).elidedText(
             rest, QtCore.Qt.TextElideMode.ElideRight, width
         )

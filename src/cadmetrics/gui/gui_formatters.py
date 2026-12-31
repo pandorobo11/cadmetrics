@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import textwrap
 from collections.abc import Sequence
 from pathlib import Path
@@ -125,7 +126,7 @@ def overlay_content(
         version = f"{source.cadmetrics_version} ({source.cadmetrics_hash})"
         rows.append(("Cadmetrics", version))
         if source.warnings:
-            rows.append(("Warnings", "; ".join(source.warnings)))
+            rows.append(("Warnings", "; ".join(map(_warning_label, source.warnings))))
     if row is None:
         return OverlayContent(rows=tuple(rows))
     return OverlayContent(
@@ -175,6 +176,11 @@ def _request_detail_rows(request: CalculationRequest) -> list[tuple[str, str]]:
         ("Alpha", _format_sweep(request.alpha_start, request.alpha_end, request.alpha_step)),
         ("Beta", _format_sweep(request.beta_start, request.beta_end, request.beta_step)),
     ]
+
+
+def _warning_label(warning: str) -> str:
+    """Name a value the way the overlay does, as in "base_area set to 0"."""
+    return re.sub(r"\b(base|surface)_area (?=set |was )", r"\1 area ", warning)
 
 
 def _method_label(method: str) -> str:

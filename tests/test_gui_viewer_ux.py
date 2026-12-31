@@ -538,8 +538,9 @@ def test_overlay_is_anchored_to_render_area_below_toolbar(viewer) -> None:
     (actor,) = plotter.active("overlay")
     ratio = widget._device_pixel_ratio()
     left, _, _, top, _, _ = actor.GetMapper().GetInput().GetBounds()
-    assert left == pytest.approx(OVERLAY_MARGIN * ratio)
-    assert top == pytest.approx(plotter.height() * ratio - OVERLAY_MARGIN * ratio)
+    # The panel sits on whole pixels.
+    assert left == pytest.approx(OVERLAY_MARGIN * ratio, abs=0.5)
+    assert top == pytest.approx((plotter.height() - OVERLAY_MARGIN) * ratio, abs=0.5)
 
 
 def _component_model(selected: tuple[int, ...], mode: str = "filter") -> ModelData:
