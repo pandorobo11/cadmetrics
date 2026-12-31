@@ -160,7 +160,8 @@ class ModelViewer(QtWidgets.QWidget):
         self._front_renderer: Any | None = None
         self._overlay_actor: Any | None = None
         self._overlay_reserve = 0.0
-        self._fit_radius = 1.0
+        # The scale at which VTK shows everything without a margin.
+        self._reset_scale = 1.0
         # The scale and the focal point of the last fitted view.
         self._fitted_view: tuple[float, tuple[float, ...]] | None = None
         self._empty_state_actor: Any | None = None
@@ -395,7 +396,7 @@ class ModelViewer(QtWidgets.QWidget):
         if self._component_preview_shown:
             self._update_component_preview_notice()
         if self._view_is_fitted():
-            self._fit_scale()
+            self.fit_view()
         self._sync_grid_bounds()
         self._plotter.render()
 
@@ -990,17 +991,12 @@ class ModelViewer(QtWidgets.QWidget):
             self._ensure_front_renderer()
         self._plotter.enable_parallel_projection()
         self._plotter.reset_camera()
-        self._fit_radius = self._plotter.camera.parallel_scale * self._narrowness()
+        self._reset_scale = self._plotter.camera.parallel_scale
         self._fit_scale()
         try:
             self._plotter.reset_camera_clipping_range()
         except AttributeError:
             pass
-
-    def _narrowness(self) -> float:
-        """Return the view's width relative to its height, at most 1."""
-        width, height = self._view_size()
-        return min(width / height, 1.0)
 
     def _fit_scale(self) -> None:
         """Fit what is shown, the grid labels around it, and the overlay in the view."""
@@ -1008,7 +1004,7 @@ class ModelViewer(QtWidgets.QWidget):
         camera = self._plotter.camera
         free = 1.0 - self._overlay_reserve
         # Half the height that a parallel projection shows, in model units.
-        scale = self._fit_radius / (self._narrowness() * 0.9 * free)
+        scale = self._reset_scale / (0.9 * free)
         camera.parallel_scale = scale
         try:
             camera.SetWindowCenter(-self._overlay_reserve, 0.0)
@@ -1018,9 +1014,9 @@ class ModelViewer(QtWidgets.QWidget):
         except AttributeError:
             self._fitted_view = None
             return
-        if self._model is not None and self._model.vertex_count > 0:
+        if self._mesh_polydata is not None:
             width, height = self._view_size()
-            corners = box_corners(self._model.vertices) - np.asarray(camera.focal_point)
+            corners = box_corners(self._shown_bounds()) - np.asarray(camera.focal_point)
             labelled = scale_with_labels(
                 corners @ np.column_stack((np.cross(forward, up), up)),
                 (width * free, height),
@@ -1052,18 +1048,23 @@ class ModelViewer(QtWidgets.QWidget):
         # The mode only changes the geometry when some component is unchecked.
         return mode != model.step_component_mode and len(loaded) < count
 
+    def _shown_bounds(self) -> tuple[float, ...]:
+        """Return the bounds of the model and of the components in a preview."""
+        assert self._mesh_polydata is not None
+        bounds = [tuple(self._mesh_polydata.bounds)]
+        if self._component_preview_shown:
+            bounds.extend(self._component_preview_bounds)
+        return tuple(
+            function(values)
+            for function, values in zip((min, max) * 3, zip(*bounds, strict=True), strict=True)
+        )
+
     def _sync_grid_bounds(self) -> None:
         # PyVista refits the grid to every actor (including the projection arrow and
         # highlight offsets) when actors change; keep it on the geometry shown.
         if self._grid_actor is None or self._mesh_polydata is None:
             return
-        bounds = [tuple(self._mesh_polydata.bounds)]
-        if self._component_preview_shown:
-            bounds.extend(self._component_preview_bounds)
-        shown = tuple(
-            function(values)
-            for function, values in zip((min, max) * 3, zip(*bounds, strict=True), strict=True)
-        )
+        shown = self._shown_bounds()
         if tuple(self._grid_actor.bounds) != shown:
             self._grid_actor.bounds = shown
             self._grid_layout = None  # Changing the bounds also remade the labels.
@@ -1111,6 +1112,7 @@ class ModelViewer(QtWidgets.QWidget):
     def _update_component_preview(self, *, render: bool) -> None:
         if self._plotter is None:
             return
+        shown = None if self._mesh_polydata is None else self._shown_bounds()
         # PyVista renders on every actor change by default; with hundreds of components
         # that queues hundreds of full renders, so render at most once at the end.
         for actor in self._component_preview_actors:
@@ -1141,7 +1143,9 @@ class ModelViewer(QtWidgets.QWidget):
             self._update_component_preview_notice()
         if overlay_changed and self._model is not None and self._model.vertex_count > 0:
             self._update_overlay()
-        self._sync_grid_bounds()
+        self._sync_grid_bounds()  # Fitting includes the grid.
+        if shown is not None and shown != self._shown_bounds() and self._view_is_fitted():
+            self.fit_view()
         if render:
             self._plotter.render()
 

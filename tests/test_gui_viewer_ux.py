@@ -85,7 +85,6 @@ class _Plotter(QtWidgets.QWidget):
         if name in {
             "set_background",
             "add_axes",
-            "reset_camera",
             "reset_camera_clipping_range",
             "enable_parallel_projection",
             "remove_bounds_axes",
@@ -95,6 +94,10 @@ class _Plotter(QtWidgets.QWidget):
 
     def render(self) -> None:
         self.render_requests += 1
+
+    def reset_camera(self) -> None:
+        # Like VTK, which shows everything also in a view that is taller than wide.
+        self.camera.parallel_scale = max(1.0, self.height() / self.width())
 
     def remove_all_lights(self) -> None:
         self.lights.clear()
@@ -232,6 +235,32 @@ def test_resizing_refits_the_view_until_the_user_zooms_or_pans(viewer) -> None:
     fitted = camera.parallel_scale
     camera.focal_point = (0.5, 0.9, 0.5)
     assert scale_after_resize(1600, 1200) == pytest.approx(fitted)
+
+
+def test_component_preview_refits_a_fitted_view_when_it_shows_other_parts(
+    viewer, monkeypatch
+) -> None:
+    widget, plotter = viewer
+    camera = plotter.camera
+    camera.focal_point = (0.5, 0.5, 0.5)
+    camera.GetDirectionOfProjection = lambda: (1.0, 0.0, 0.0)
+    camera.GetViewUp = lambda: (0.0, 0.0, 1.0)
+    fits = []
+    # VTK includes the grid when it fits the view, so the grid must be up to date by then.
+    monkeypatch.setattr(widget, "fit_view", lambda: fits.append(tuple(widget._grid_actor.bounds)))
+
+    # Only component 1 is loaded; the preview also shows component 2 beside it.
+    widget.set_model(_component_model((1,)))
+    widget.set_component_selection(((1, 2), "filter"))
+    assert fits == [(0.0, 3.0, 0.0, 1.0, 0.0, 1.0)]
+    widget.set_component_selection(((2,), "filter"))
+    assert len(fits) == 1
+    widget.set_component_selection(((1,), "filter"))
+    assert fits[1:] == [(0.0, 1.0, 0.0, 1.0, 0.0, 1.0)]
+
+    camera.parallel_scale *= 0.5  # The user zoomed in.
+    widget.set_component_selection(((1, 2), "filter"))
+    assert len(fits) == 2
 
 
 def test_scale_with_labels_fits_the_points_and_their_labels() -> None:
@@ -400,6 +429,7 @@ class Viewer:
     _options = SimpleNamespace(show_grid=True)
     _add_grid = ModelViewer._add_grid
     _update_grid = ModelViewer._update_grid
+    _shown_bounds = ModelViewer._shown_bounds
     _sync_grid_bounds = ModelViewer._sync_grid_bounds
     _sync_grid_labels = ModelViewer._sync_grid_labels
 
@@ -497,7 +527,7 @@ pv.Plotter(off_screen=True).screenshot(return_img=True)
 print("can draw", flush=True)
 
 from cadmetrics.gui.viewer import ModelViewer
-from cadmetrics.gui.viewer_geometry import camera_geometry
+from cadmetrics.gui.viewer_geometry import box_corners, camera_geometry
 
 
 class Viewer(SimpleNamespace):
@@ -515,7 +545,7 @@ box = pv.Box((0.0, 1.0, 0.0, 2.0, 0.0, 3.0))
 plotter = pv.Plotter(off_screen=True, window_size=(600, 300))
 plotter.render_window.SetMultiSamples(0)
 plotter.set_background("white")
-plotter.add_mesh(box, color="gray")
+plotter.add_mesh(box, color="#eeeeee", lighting=False)
 viewer = Viewer(
     _plotter=plotter,
     _mesh_polydata=box,
@@ -528,14 +558,47 @@ viewer = Viewer(
 )
 viewer._add_grid([3, 3, 3])
 plotter.renderer.AddObserver("StartEvent", lambda *_args: viewer._sync_grid_labels())
-for direction in ((-1.0, -1.0, 1.0), (-1.0, 0.0, 0.0), (0.0, 1.0, 0.0)):
+
+
+def check(direction):
     viewer._set_camera(*camera_geometry(box.points, np.array(direction)))
     plotter.render()
+    # Only the grid and its labels are dark.
     drawn = (plotter.screenshot(return_img=True) < 200).any(axis=2)
-    assert drawn.any()
-    assert not (drawn[0].any() or drawn[-1].any() or drawn[:, 0].any() or drawn[:, -1].any()), (
-        direction
-    )
+    columns, rows = np.nonzero(drawn.any(axis=0))[0], np.nonzero(drawn.any(axis=1))[0]
+    ends = np.array((columns[0], 599 - columns[-1], rows[0], 299 - rows[-1]))
+    assert ends.min() > 0, (direction, ends)
+    # The labels are there: something sticks out of the box that the grid lines stay in.
+    camera = plotter.camera
+    up = np.array(camera.GetViewUp())
+    right = np.cross(camera.GetDirectionOfProjection(), up)
+    corners = box_corners(viewer._shown_bounds()) - np.array(camera.focal_point)
+    x, y = corners @ right, corners @ up
+    box_ends = np.array((x.min(), -x.max(), -y.max(), y.min())) * 150 / camera.parallel_scale
+    assert (box_ends + (300, 300, 150, 150) - ends).max() > 15, (direction, ends)
+
+
+for direction in ((-1.0, -1.0, 1.0), (-1.0, 0.0, 0.0), (0.0, 1.0, 0.0)):
+    check(direction)
+
+# A preview can show components outside the loaded model.
+viewer._component_preview_shown = True
+part = pv.Box((0.0, 1.0, 0.0, 1.0, -12.0, 0.0))
+viewer._component_preview_bounds = [part.bounds]
+actor = plotter.add_mesh(part, color="#eeeeee", lighting=False)
+check((-1.0, 0.0, 0.0))
+viewer._component_preview_shown = False
+plotter.remove_actor(actor)
+
+# Resizing gives the same view as fitting at the new size.
+check((-1.0, 0.0, 0.0))
+fresh = plotter.camera.parallel_scale, plotter.camera.distance
+plotter.window_size = (200, 600)
+viewer.fit_view()
+assert viewer._view_is_fitted()
+plotter.window_size = (600, 300)
+viewer.fit_view()
+assert np.allclose((plotter.camera.parallel_scale, plotter.camera.distance), fresh)
 print("done", flush=True)
 """
 

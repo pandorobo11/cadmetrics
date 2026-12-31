@@ -147,10 +147,9 @@ def camera_geometry(
     return position, center, view_up
 
 
-def box_corners(vertices: np.ndarray) -> np.ndarray:
-    """Return the 8 corners of the box around the vertices."""
-    ends = np.column_stack((vertices.min(axis=0), vertices.max(axis=0)))
-    return np.array(np.meshgrid(*ends)).reshape(3, -1).T
+def box_corners(bounds: Sequence[float]) -> np.ndarray:
+    """Return the 8 corners of a box given as (x_min, x_max, y_min, y_max, z_min, z_max)."""
+    return np.array(np.meshgrid(*np.reshape(bounds, (3, 2)))).reshape(3, -1).T
 
 
 def scale_with_labels(

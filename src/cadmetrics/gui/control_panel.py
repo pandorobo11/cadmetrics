@@ -1465,7 +1465,7 @@ class ControlPanel(QtWidgets.QWidget):
 def _details_table(rows: list[tuple[str, str]]) -> str:
     cells = "".join(
         f'<tr><td style="color: #5f6b78; padding-right: 14px; white-space: nowrap">{escape(label)}'
-        f"</td><td>{escape(value).replace(chr(10), '<br>')}</td></tr>"
+        f'</td><td style="white-space: pre-wrap">{escape(value)}</td></tr>'
         for label, value in rows
     )
     return f'<table cellspacing="0" cellpadding="1">{cells}</table>'
