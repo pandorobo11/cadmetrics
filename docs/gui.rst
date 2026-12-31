@@ -95,11 +95,11 @@ After a file opens, the file field shows only its name. Hover over it to see the
 
 The line below the file field summarizes the loaded model, such as ``STEP · 4 components · results in m``
 (or ``STL · read as m · results in m`` for an STL file). Click ``Details`` beside it to open a small
-window showing the format, vertex and face counts, bounds, volume, surface area, base area,
-whether the shape is closed (``Watertight``, meaning it has no holes or gaps), the number of
-selected components, and any warnings. When the model has warnings, the button reads ``1 warning`` or
-``2 warnings`` instead of ``Details``. Check it after loading if a value looks wrong; see
-:doc:`Troubleshooting <troubleshooting>` for common warnings.
+window showing any warnings first, followed by the file, format, selected components, volume,
+surface area, base area, bounds (``X range``, ``Y range``, ``Z range``), whether the shape is closed
+(``Watertight``, meaning it has no holes or gaps), and vertex and face counts. When the model has
+warnings, the button reads ``1 warning`` or ``2 warnings`` instead of ``Details``. Check it after
+loading if a value looks wrong; see :doc:`Troubleshooting <troubleshooting>` for common warnings.
 
 .. _gui-set-the-attitude:
 
@@ -288,7 +288,8 @@ model. In ``Projected area`` mode, this menu also includes ``Auto-align`` (on by
 automatically points the camera along each selected result row's projection direction; uncheck it to
 inspect a sweep from a fixed viewing angle.
 
-- ``Fit`` re-centers and fits the model without changing the current viewing angle.
+- ``Fit`` re-centers and fits the model without changing the current viewing angle. Resizing the
+  window fits the model again in the same way, unless you have zoomed or panned since the last fit.
 - ``Display`` chooses which model features and annotations are drawn (see below).
 - ``Save View…`` above the view, or ``File`` > ``Save View Image…`` (⇧⌘S / Ctrl+Shift+S), saves the
   current view as PNG.
@@ -308,9 +309,10 @@ Because the key values are shown above the 3D view, the overlay panel in the upp
 the view is off by default. Turn on ``Display`` > ``Overlay`` to show it inside the 3D view and
 include the values in images saved with ``Save View…``.
 
-The overlay shows the file, units, surface area, base area, and volume, plus the selected result's
-attitude and projected area (or section position and area in ``Sections`` mode). Values that are not
-available are shown as ``n/a``.
+The overlay puts the selected result's attitude and projected area (or section position and area in
+``Sections`` mode) first in large type, followed by the file, format, surface area, base area, and
+volume. Values that are not available are shown as ``n/a``. If the view is too small for all rows,
+the last ones are left out and the overlay says how many.
 
 Display options
 ~~~~~~~~~~~~~~~
