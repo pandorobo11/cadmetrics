@@ -23,7 +23,7 @@ from cadmetrics.gui.control_panel import (  # noqa: E402
     STL_ONLY_TOOLTIP,
     ControlPanel,
 )
-from cadmetrics.gui.gui_formatters import default_export_path, overlay_content  # noqa: E402
+from cadmetrics.gui.gui_formatters import default_export_path, model_details, overlay_content  # noqa: E402
 from cadmetrics.gui.display_options import DisplayOptions  # noqa: E402
 from cadmetrics.gui.gui_types import ModelLoadKey, OperationState  # noqa: E402
 from cadmetrics.gui.jobs import CalculationRequest  # noqa: E402
@@ -786,6 +786,28 @@ def test_detailed_overlay_describes_section_inputs() -> None:
         None, model=_model(Path("model.stl")), request=transonic, detailed=True
     )
     assert "Roll angles" not in dict(content.rows)
+
+
+def test_model_details_use_readable_names_and_units() -> None:
+    model = replace(
+        _model(Path("model.step"), ("a", "b"), "step"),
+        selected_components=(1,),
+        step_component_mode="subtract",
+        is_watertight=False,
+        volume=None,
+        warnings=("Could not find an Xmax base face; base_area set to 0.", "<b>"),
+    )
+    rows = model_details(model)
+    assert rows[0] == (
+        "Warnings",
+        "Could not find an Xmax base face; base area set to 0.\n<b>",
+    )
+    details = dict(rows)
+    assert details["Components"] == "1 of 2 selected"
+    assert details["Unchecked components"] == "Subtracted"
+    assert details["Volume"] == "n/a" and details["Surface area"] == "6 m²"
+    assert details["X range"] == "n/a" and details["Watertight"] == "No"
+    assert not any("_" in label for label in details)
 
 
 def test_detailed_overlay_says_what_became_of_unchecked_components() -> None:

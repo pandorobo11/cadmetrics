@@ -96,7 +96,7 @@ After a file opens, the file field shows only its name. Hover over it to see the
 The line below the file field summarizes the loaded model, such as ``STEP · 4 components · results in m``
 (or ``STL · read as m · results in m`` for an STL file). Click ``Details`` beside it to open a small
 window showing the format, vertex and face counts, bounds, volume, surface area, base area,
-whether the shape is closed (``watertight``, meaning it has no holes or gaps), the number of
+whether the shape is closed (``Watertight``, meaning it has no holes or gaps), the number of
 selected components, and any warnings. When the model has warnings, the button reads ``1 warning`` or
 ``2 warnings`` instead of ``Details``. Check it after loading if a value looks wrong; see
 :doc:`Troubleshooting <troubleshooting>` for common warnings.

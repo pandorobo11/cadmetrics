@@ -15,17 +15,19 @@ from cadmetrics.gui.flow_layout import FlowLayout
 from cadmetrics.gui.gui_formatters import default_export_path, overlay_content
 from cadmetrics.gui.gui_types import OverlayContent, SectionDisplay, ViewerOptions
 from cadmetrics.gui.jobs import CalculationRequest
-from cadmetrics.gui.overlay import draw_overlay, fit_overlay, overlay_actor
+from cadmetrics.gui.overlay import OverlayLayout, draw_overlay, fit_overlay, overlay_actor
 from cadmetrics.gui.viewer_geometry import (
     axis_label_count,
     axis_label_decimals,
     base_face_polydata,
+    box_corners,
     camera_geometry,
     newly_exposed_surface_polydata,
     overlay_reserved_fraction,
     projection_arrow_geometry,
     projection_camera_geometry,
     row_centroid_point,
+    scale_with_labels,
     section_plane_corners,
 )
 from cadmetrics.orientation import Orientation, parse_vector, projection_direction_for_orientation
@@ -80,7 +82,6 @@ AUTO_ALIGN_TOOLTIP = (
 
 # Text sizes are logical pixels so the grid labels and empty-state hint keep
 # their size relative to the Qt UI on HiDPI screens.
-NOTICE_FONT_SIZE = 12
 EMPTY_STATE_FONT_SIZE = 15
 GRID_LABEL_FONT_SIZE = 12
 OVERLAY_MARGIN = 10
@@ -88,13 +89,14 @@ OVERLAY_MARGIN = 10
 _GRID_LABEL_DIGIT_WIDTH = 0.78 * GRID_LABEL_FONT_SIZE
 _GRID_LABEL_SIGN_WIDTH = 0.35 * GRID_LABEL_FONT_SIZE
 _GRID_LABEL_GAP = 0.8 * GRID_LABEL_FONT_SIZE
+# Room for the labels and titles of the grid beside, above, and below the model, in logical
+# pixels for a label size of 1; measured on models seen from 14 directions.
+_GRID_LABEL_MARGINS = (82.0, 56.0, 80.0)
 # The overlay takes no more than this share of the view width, unless the view is very narrow.
 _OVERLAY_MAX_WIDTH_FRACTION = 0.42
 _OVERLAY_MIN_WIDTH = 180
 _TEXT_COLOR = "#1f2933"
 _MUTED_TEXT_COLOR = "#52606d"
-_PANEL_COLOR = "#ffffff"
-_PANEL_BORDER_COLOR = "#cfd8e1"
 _UI_FONT_CANDIDATES = {
     "darwin": (
         "/System/Library/Fonts/SFNS.ttf",
@@ -158,6 +160,10 @@ class ModelViewer(QtWidgets.QWidget):
         self._front_renderer: Any | None = None
         self._overlay_actor: Any | None = None
         self._overlay_reserve = 0.0
+        # The scale at which VTK shows everything without a margin.
+        self._reset_scale = 1.0
+        # The scale and the focal point of the last fitted view.
+        self._fitted_view: tuple[float, tuple[float, ...]] | None = None
         self._empty_state_actor: Any | None = None
         self._grid_actor: Any | None = None
         # Bounds and label counts that the grid was made for.
@@ -389,6 +395,8 @@ class ModelViewer(QtWidgets.QWidget):
             self._update_overlay()
         if self._component_preview_shown:
             self._update_component_preview_notice()
+        if self._view_is_fitted():
+            self.fit_view()
         self._sync_grid_bounds()
         self._plotter.render()
 
@@ -865,14 +873,7 @@ class ModelViewer(QtWidgets.QWidget):
         if layout is None:
             self._set_overlay_reserve(0.0)
             return
-        ratio = self._device_pixel_ratio()
-        actor = overlay_actor(
-            draw_overlay(layout, ratio),
-            left=OVERLAY_MARGIN * ratio,
-            top=(view_height - OVERLAY_MARGIN) * ratio,
-        )
-        self._plotter.add_actor(actor, reset_camera=False, pickable=False, render=False)
-        self._overlay_actor = actor
+        self._overlay_actor = self._add_panel(layout, OVERLAY_MARGIN, view_height - OVERLAY_MARGIN)
         self._set_overlay_reserve(
             overlay_reserved_fraction(
                 layout.width + 2 * OVERLAY_MARGIN,
@@ -880,6 +881,14 @@ class ModelViewer(QtWidgets.QWidget):
                 limit=_OVERLAY_MAX_WIDTH_FRACTION + 0.03,
             )
         )
+
+    def _add_panel(self, layout: OverlayLayout, left: float, top: float) -> Any:
+        """Show a panel of text with its top-left corner at a point counted from the bottom."""
+        assert self._plotter is not None
+        ratio = self._device_pixel_ratio()
+        actor = overlay_actor(draw_overlay(layout, ratio), left=left * ratio, top=top * ratio)
+        self._plotter.add_actor(actor, reset_camera=False, pickable=False, render=False)
+        return actor
 
     def _view_size(self) -> tuple[int, int]:
         """Size of the 3D render area in logical pixels, excluding the toolbar."""
@@ -908,7 +917,6 @@ class ModelViewer(QtWidgets.QWidget):
             color=_MUTED_TEXT_COLOR,
             horizontal="center",
             vertical="center",
-            panel=False,
         )
 
     def _style_text(
@@ -919,7 +927,6 @@ class ModelViewer(QtWidgets.QWidget):
         color: str,
         horizontal: str,
         vertical: str,
-        panel: bool,
     ) -> None:
         try:
             prop = actor.GetTextProperty()
@@ -939,12 +946,6 @@ class ModelViewer(QtWidgets.QWidget):
             prop.SetLineSpacing(1.2)
             prop.SetJustification({"left": 0, "center": 1, "right": 2}[horizontal])
             prop.SetVerticalJustification({"bottom": 0, "center": 1, "top": 2}[vertical])
-            if panel:
-                prop.SetBackgroundColor(Color(_PANEL_COLOR).float_rgb)
-                prop.SetBackgroundOpacity(0.86)
-                prop.SetFrame(True)
-                prop.SetFrameColor(Color(_PANEL_BORDER_COLOR).float_rgb)
-                prop.SetFrameWidth(max(round(self._device_pixel_ratio()), 1))
         except (AttributeError, ImportError):
             pass
 
@@ -953,6 +954,9 @@ class ModelViewer(QtWidgets.QWidget):
         previous = self._overlay_reserve
         self._overlay_reserve = reserve
         if self._plotter is None or reserve == previous:
+            return
+        if self._view_is_fitted():
+            self._fit_scale()
             return
         camera = self._plotter.camera
         try:
@@ -987,16 +991,50 @@ class ModelViewer(QtWidgets.QWidget):
             self._ensure_front_renderer()
         self._plotter.enable_parallel_projection()
         self._plotter.reset_camera()
-        # Leave room for grid labels outside the geometry bounds and for the overlay panel.
-        self._plotter.camera.zoom(0.9 * (1.0 - self._overlay_reserve))
-        try:
-            self._plotter.camera.SetWindowCenter(-self._overlay_reserve, 0.0)
-        except AttributeError:
-            pass
+        self._reset_scale = self._plotter.camera.parallel_scale
+        self._fit_scale()
         try:
             self._plotter.reset_camera_clipping_range()
         except AttributeError:
             pass
+
+    def _fit_scale(self) -> None:
+        """Fit what is shown, the grid labels around it, and the overlay in the view."""
+        assert self._plotter is not None
+        camera = self._plotter.camera
+        free = 1.0 - self._overlay_reserve
+        # Half the height that a parallel projection shows, in model units.
+        scale = self._reset_scale / (0.9 * free)
+        camera.parallel_scale = scale
+        try:
+            camera.SetWindowCenter(-self._overlay_reserve, 0.0)
+            forward = np.asarray(camera.GetDirectionOfProjection())
+            up = np.asarray(camera.GetViewUp())
+            distance, view_angle = camera.distance, camera.view_angle
+        except AttributeError:
+            self._fitted_view = None
+            return
+        if self._mesh_polydata is not None:
+            width, height = self._view_size()
+            corners = box_corners(self._shown_bounds()) - np.asarray(camera.focal_point)
+            labelled = scale_with_labels(
+                corners @ np.column_stack((np.cross(forward, up), up)),
+                (width * free, height),
+                distance * math.tan(math.radians(view_angle) / 2.0),
+                _GRID_LABEL_MARGINS,
+            )
+            camera.parallel_scale = max(scale, labelled)
+        self._fitted_view = (camera.parallel_scale, tuple(camera.focal_point))
+
+    def _view_is_fitted(self) -> bool:
+        """Whether the view still has the fitted scale, so neither zoomed nor panned."""
+        if self._plotter is None or self._fitted_view is None:
+            return False
+        scale, focal_point = self._fitted_view
+        camera = self._plotter.camera
+        return math.isclose(camera.parallel_scale, scale) and np.allclose(
+            camera.focal_point, focal_point, rtol=0.0, atol=1.0e-6 * scale
+        )
 
     def _component_preview_pending(self) -> bool:
         model = self._model
@@ -1010,18 +1048,23 @@ class ModelViewer(QtWidgets.QWidget):
         # The mode only changes the geometry when some component is unchecked.
         return mode != model.step_component_mode and len(loaded) < count
 
+    def _shown_bounds(self) -> tuple[float, ...]:
+        """Return the bounds of the model and of the components in a preview."""
+        assert self._mesh_polydata is not None
+        bounds = [tuple(self._mesh_polydata.bounds)]
+        if self._component_preview_shown:
+            bounds.extend(self._component_preview_bounds)
+        return tuple(
+            function(values)
+            for function, values in zip((min, max) * 3, zip(*bounds, strict=True), strict=True)
+        )
+
     def _sync_grid_bounds(self) -> None:
         # PyVista refits the grid to every actor (including the projection arrow and
         # highlight offsets) when actors change; keep it on the geometry shown.
         if self._grid_actor is None or self._mesh_polydata is None:
             return
-        bounds = [tuple(self._mesh_polydata.bounds)]
-        if self._component_preview_shown:
-            bounds.extend(self._component_preview_bounds)
-        shown = tuple(
-            function(values)
-            for function, values in zip((min, max) * 3, zip(*bounds, strict=True), strict=True)
-        )
+        shown = self._shown_bounds()
         if tuple(self._grid_actor.bounds) != shown:
             self._grid_actor.bounds = shown
             self._grid_layout = None  # Changing the bounds also remade the labels.
@@ -1069,6 +1112,7 @@ class ModelViewer(QtWidgets.QWidget):
     def _update_component_preview(self, *, render: bool) -> None:
         if self._plotter is None:
             return
+        shown = None if self._mesh_polydata is None else self._shown_bounds()
         # PyVista renders on every actor change by default; with hundreds of components
         # that queues hundreds of full renders, so render at most once at the end.
         for actor in self._component_preview_actors:
@@ -1099,7 +1143,9 @@ class ModelViewer(QtWidgets.QWidget):
             self._update_component_preview_notice()
         if overlay_changed and self._model is not None and self._model.vertex_count > 0:
             self._update_overlay()
-        self._sync_grid_bounds()
+        self._sync_grid_bounds()  # Fitting includes the grid.
+        if shown is not None and shown != self._shown_bounds() and self._view_is_fitted():
+            self.fit_view()
         if render:
             self._plotter.render()
 
@@ -1160,24 +1206,18 @@ class ModelViewer(QtWidgets.QWidget):
         if self._plotter is None:
             return
         self._remove_actor("_component_preview_notice", render=False)
-        ratio = self._device_pixel_ratio()
         view_width, _ = self._view_size()
-        actor = self._plotter.add_text(
-            self._component_preview_notice_text(),
-            position=(view_width * ratio / 2, OVERLAY_MARGIN * ratio),
-            font_size=NOTICE_FONT_SIZE,
-            color=_MUTED_TEXT_COLOR,
-            shadow=False,
-            render=False,
+        lines = self._component_preview_notice_text().splitlines()
+        layout = fit_overlay(
+            OverlayContent(rows=tuple((line, "") for line in lines)),
+            self.font(),
+            view_width - 2 * OVERLAY_MARGIN,
+            math.inf,
         )
-        self._component_preview_notice = actor
-        self._style_text(
-            actor,
-            font_size=self._text_font_size(NOTICE_FONT_SIZE),
-            color=_MUTED_TEXT_COLOR,
-            horizontal="center",
-            vertical="bottom",
-            panel=True,
+        if layout is None:
+            return
+        self._component_preview_notice = self._add_panel(
+            layout, (view_width - layout.width) / 2, OVERLAY_MARGIN + layout.height
         )
 
     def _component_preview_notice_text(self) -> str:

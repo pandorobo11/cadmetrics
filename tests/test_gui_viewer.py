@@ -22,8 +22,7 @@ class _Property:
 
 
 class _Camera:
-    def zoom(self, factor) -> None:
-        pass
+    parallel_scale = 1.0
 
 
 class _Actor:

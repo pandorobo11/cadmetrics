@@ -71,8 +71,14 @@ def test_details_button_opens_the_model_details_and_counts_warnings(qtbot, tmp_p
     qtbot.waitExposed(panel)
     panel.details_button.click()
     assert panel.details_popup.isVisible()
-    assert "Mesh is not watertight." in panel.model_info.toPlainText()
+    # Warnings come first, because the button names them.
+    text = panel.model_info.toPlainText().split("\n")
+    assert [part for part in text if part][:2] == ["Warnings", "Mesh is not watertight."]
     panel.details_popup.close()
+
+    # Names that differ only in spaces, or look like markup, are shown as they are.
+    panel.set_model(_model(tmp_path / "Wing  <b>A.stl", fmt="stl"))
+    assert "Wing  <b>A.stl" in panel.model_info.toPlainText()
 
 
 def test_run_disabled_with_message_when_inputs_invalid(qtbot, tmp_path: Path) -> None:
