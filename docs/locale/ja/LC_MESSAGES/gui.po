@@ -119,8 +119,8 @@ msgstr "読み込みが終わると、すぐに 3D ビューにモデルが表�
 msgid "After a file opens, the file field shows only its name. Hover over it to see the full path."
 msgstr "ファイルを開いた後、ファイル欄にはファイル名だけが表示されます。カーソルを合わせるとフルパスを確認できます。"
 
-msgid "The line below the file field summarizes the loaded model, such as ``STEP · 4 components · results in m`` (or ``STL · read as m · results in m`` for an STL file). Click ``Details`` beside it to open a small window showing the format, vertex and face counts, bounds, volume, surface area, base area, whether the shape is closed (``Watertight``, meaning it has no holes or gaps), the number of selected components, and any warnings. When the model has warnings, the button reads ``1 warning`` or ``2 warnings`` instead of ``Details``. Check it after loading if a value looks wrong; see :doc:`Troubleshooting <troubleshooting>` for common warnings."
-msgstr "ファイル欄の下には、読み込んだモデルの 1 行概要（``STEP · 4 components · results in m`` や、STL ファイルでは ``STL · read as m · results in m`` など）が表示されます。横の ``Details`` をクリックすると小さなウィンドウが開き、形式、頂点数と面数、範囲、体積、表面積、ベース面積、閉じた形状（``Watertight``：穴や隙間がないか）の判定、選択中のコンポーネント数、および警告を確認できます。モデルに警告があるときは、ボタンの表示が ``Details`` の代わりに ``1 warning`` や ``2 warnings`` になります。読み込み後に数値がおかしいと感じたら確認してください。よくある警告は\\ :doc:`トラブルシューティング <troubleshooting>`\\ で解説しています。"
+msgid "The line below the file field summarizes the loaded model, such as ``STEP · 4 components · results in m`` (or ``STL · read as m · results in m`` for an STL file). Click ``Details`` beside it to open a small window showing any warnings first, followed by the file, format, selected components, volume, surface area, base area, bounds (``X range``, ``Y range``, ``Z range``), whether the shape is closed (``Watertight``, meaning it has no holes or gaps), and vertex and face counts. When the model has warnings, the button reads ``1 warning`` or ``2 warnings`` instead of ``Details``. Check it after loading if a value looks wrong; see :doc:`Troubleshooting <troubleshooting>` for common warnings."
+msgstr "ファイル欄の下には、読み込んだモデルの 1 行概要（``STEP · 4 components · results in m`` や、STL ファイルでは ``STL · read as m · results in m`` など）が表示されます。横の ``Details`` をクリックすると小さなウィンドウが開き、警告がある場合は最初に警告が表示され、続けてファイル、形式、選択中のコンポーネント、体積、表面積、ベース面積、範囲（``X range``、``Y range``、``Z range``）、閉じた形状（``Watertight``：穴や隙間がないか）の判定、頂点数と面数を確認できます。モデルに警告があるときは、ボタンの表示が ``Details`` の代わりに ``1 warning`` や ``2 warnings`` になります。読み込み後に数値がおかしいと感じたら確認してください。よくある警告は\\ :doc:`トラブルシューティング <troubleshooting>`\\ で解説しています。"
 
 msgid "Set the attitude"
 msgstr "姿勢を設定する"
@@ -332,8 +332,8 @@ msgstr "Shift+ドラッグ（または中ボタンドラッグ）: 平行移動"
 msgid "Click ``View`` in the toolbar above the 3D view to choose where the camera looks from: ``Angled from above (-X-Y+Z)``, ``Angled from below (+X+Y-Z)``, ``From +X``, ``From -X``, ``From +Y``, ``From -Y``, ``From +Z``, or ``From -Z``. The chosen view is kept when you open another model. In ``Projected area`` mode, this menu also includes ``Auto-align`` (on by default), which automatically points the camera along each selected result row's projection direction; uncheck it to inspect a sweep from a fixed viewing angle."
 msgstr "3D ビュー上部のツールバーにある ``View`` をクリックすると、カメラの視点方向を選べます（``Angled from above (-X-Y+Z)``、``Angled from below (+X+Y-Z)``、``From +X``、``From -X``、``From +Y``、``From -Y``、``From +Z``、``From -Z``）。選んだ視点は別のモデルを開いても維持されます。``Projected area`` モードでは、このメニューに ``Auto-align``\\ （既定でオン）も含まれており、結果の行を選ぶたびにカメラをその行の投影方向に自動で合わせます。固定した視点のままスイープ結果を確認したいときはチェックを外してください。"
 
-msgid "``Fit`` re-centers and fits the model without changing the current viewing angle."
-msgstr "``Fit``: 現在の視線の向きを変えずに、モデルを中央に収めます。"
+msgid "``Fit`` re-centers and fits the model without changing the current viewing angle. Resizing the window fits the model again in the same way, unless you have zoomed or panned since the last fit."
+msgstr "``Fit``: 現在の視線の向きを変えずに、モデルを中央に収めます。最後に中央に収めた後から拡大・縮小や平行移動をしていない限り、ウィンドウのサイズを変更したときも同じようにモデルを収め直します。"
 
 msgid "``Display`` chooses which model features and annotations are drawn (see below)."
 msgstr "``Display``: 表示するモデルの要素や注釈を選びます（後述）。"
@@ -353,8 +353,8 @@ msgstr "オーバーレイ"
 msgid "Because the key values are shown above the 3D view, the overlay panel in the upper-left corner of the view is off by default. Turn on ``Display`` > ``Overlay`` to show it inside the 3D view and include the values in images saved with ``Save View…``."
 msgstr "主な値は 3D ビューの上に表示されるため、3D ビュー左上のオーバーレイパネルは既定でオフになっています。``Display`` > ``Overlay`` をオンにすると 3D ビュー内に表示され、``Save View…`` で保存する画像にも値が入ります。"
 
-msgid "The overlay shows the file, units, surface area, base area, and volume, plus the selected result's attitude and projected area (or section position and area in ``Sections`` mode). Values that are not available are shown as ``n/a``."
-msgstr "オーバーレイには、ファイル名、単位、表面積、ベース面積（後端の平らな面の面積）、体積に加えて、選択中の結果の姿勢角と投影面積（``Sections`` モードでは断面の位置と面積）が表示されます。取得できない値は ``n/a`` と表示されます。"
+msgid "The overlay puts the selected projected area (or section area in ``Sections`` mode) first in large type, with its attitude (or section position) above it, followed by the file, format, surface area, base area, and volume. Values that are not available are shown as ``n/a``. If the view is too small for all rows, the last ones are left out and the overlay says how many."
+msgstr "オーバーレイでは、最初に選択中の投影面積（``Sections`` モードでは断面積）が大きく表示され、その上に姿勢角（または断面の位置）が付きます。その下にファイル名、形式、表面積、ベース面積（後端の平らな面の面積）、体積が続きます。取得できない値は ``n/a`` と表示されます。3D ビューが狭くてすべての行が収まらない場合は、末尾の行が省略され、省略された項目数がオーバーレイに表示されます。"
 
 msgid "Display options"
 msgstr "Display オプション"
